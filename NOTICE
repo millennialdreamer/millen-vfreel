@@ -1,0 +1,21 @@
+FactReel
+Copyright 2026 millennialdreamer
+
+本项目原创代码和文档采用 Apache License 2.0。完整条文见根目录 LICENSE。
+
+本项目可能随源码一同分发以下字体；它们不属于 Apache License 2.0 的授权范围：
+
+* Noto Sans SC（`vidfactory/visual/remotion/public/fonts/NotoSansSC-Variable.ttf`）
+  Copyright 2014-2021 Adobe. SIL Open Font License 1.1；保留名称：Source。
+* Noto Serif SC（`vidfactory/visual/remotion/public/fonts/NotoSerifSC[wght].ttf` 与
+  `NotoSerifSC-GB.woff2`）
+  Copyright 2017-2024 Adobe. SIL Open Font License 1.1。
+* Lora（`vidfactory/visual/remotion/public/fonts/Lora[wght].ttf` 与
+  `Lora-Italic[wght].ttf`）
+  Copyright 2011 The Lora Project Authors. SIL Open Font License 1.1；保留名称：Lora。
+
+各字体的完整 OFL 1.1 文本和版权声明在 `LICENSES/` 下（OFL-NotoSansSC.txt、OFL-NotoSerifSC.txt、OFL-Lora.txt）。
+`NotoSerifSC-GB.woff2` 是用 fontTools 从 Noto Serif SC 裁出的子集（GB2312 汉字、ASCII 和常用标点）。
+
+画面工程通过包管理器安装第三方依赖。各依赖和可选模型的许可、版权与使用条件见
+`THIRD_PARTY.md`；模型、云服务及用户自行提供的素材不因本 NOTICE 获得授权。

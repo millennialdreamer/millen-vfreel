@@ -1,0 +1,75 @@
+"""./vf doctor：这台机器能不能出片。
+
+分三块报：必需（缺了出不了片）/ 声音（现在出片会用哪个声音）/ 可选（没有也能出片）。
+只有「必需」缺了才算失败（返回 1）。只看文件和命令在不在：不联网、不启动模型、不打印任何钥匙。
+"""
+from __future__ import annotations
+import importlib.util
+import shutil
+import subprocess
+import sys
+from typing import Callable
+
+from . import local
+from .paths import REMOTION_DIR
+from .util import StageError
+
+PACKAGES = (("numpy", "numpy"), ("scipy", "scipy"), ("PIL", "Pillow"))      # (import 名, 安装名)，和 requirements.txt 一致
+BINARIES = (("ffmpeg", "合成声音和视频"), ("ffprobe", "读音视频信息"), ("node", "跑画面渲染"), ("npx", "调用 Remotion"))
+INSTALL = "跑 ./setup.sh，或看 README「安装」"
+
+
+def _node_major() -> int:
+    try:
+        v = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
+        return int(v.lstrip("v").split(".")[0])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
+
+
+def run(out: Callable[[str], object] = print) -> int:
+    from .tts import azure, catalog, qwen3, volc
+    missing = 0
+
+    def need(ok: bool, name: str, fix: str) -> None:
+        nonlocal missing
+        missing += 0 if ok else 1
+        out(f"  ✓ {name}" if ok else f"  ✗ {name}：{fix}")
+
+    def optional(ok: bool, name: str, note: str) -> None:
+        out(f"  ✓ {name}" if ok else f"  – {name}：{note}")
+
+    out("必需（缺了出不了片）")
+    need(sys.version_info >= (3, 11), f"Python {sys.version_info.major}.{sys.version_info.minor}", "要 3.11 或更新")
+    for mod, pip_name in PACKAGES:
+        need(importlib.util.find_spec(mod) is not None, f"Python 包 {pip_name}", INSTALL)
+    for b, what in BINARIES:
+        need(bool(shutil.which(b)), f"{b}（{what}）", "没装。macOS：brew install ffmpeg node；Ubuntu：sudo apt install ffmpeg nodejs npm")
+    if shutil.which("node"):
+        major = _node_major()
+        need(major >= 18, f"Node.js 版本 {major or '读不到'}", "要 18 或更新")
+    need((REMOTION_DIR / "node_modules" / "remotion").exists(), "Remotion 依赖", f"在 {REMOTION_DIR.name} 目录里还没装：{INSTALL}")
+    need((REMOTION_DIR / "public" / "fonts" / "NotoSansSC-Variable.ttf").exists(), "中文字体", "仓库文件不全，重新克隆一遍")
+
+    out("声音（按顺序找第一个能用的）")
+    try:
+        _, report = catalog.auto_voice()
+        why = f"（{report['退回原因']}）" if report["退回原因"] else ""
+        out(f"  ✓ 现在出片会用：{report['实际']}{why}")
+    except StageError as exc:
+        out("  ✗ " + str(exc).replace("\n", "\n    "))
+    names = catalog.local_names()
+    optional(not qwen3.ready(), "本机配音模型", "没装（不花钱、用自己的声音：见技能的 声音/用自己的本机声音.md）")
+    optional(bool(names), f"本机声音 {len(names)} 个", "还没有（放一段自己的录音就行，见同一份说明）")
+    optional(not volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts"), "火山引擎钥匙（新版音色）", "没放（见技能的 声音/怎么开通和付费.md）")
+    optional(not volc.ready("BV701_streaming"), "火山引擎钥匙（老版音色）", "没放")
+    optional(not azure.ready(), "微软语音钥匙", "没放")
+    optional(bool(shutil.which("say")), "系统自带朗读", "只有 macOS 有；只够试跑")
+
+    out("可选（没有也能出片）")
+    optional(local.ace_python().exists(), "本机配乐模型 ACE-Step", "没装：配乐改用自己放的 audio/bgm 文件，或程序合成的垫乐")
+    optional(bool(local.claude_bin()), "claude 命令行", "没找到：./vf hot produce 全自动那条路要它；在 Claude Code 里对话出片或手动一步步做不受影响")
+    optional(importlib.util.find_spec("playwright") is not None, "playwright（自动截出处网页）", "没装：pip install -r requirements-optional.txt")
+    optional(bool(local.get("VF_INSIGHT_URL")), "云端选题工作台", "没接：用 ./vf hot produce --local <选题.json> 或直接在 Claude Code 里说题目")
+    out("都齐了，可以出片。" if not missing else f"必需的还缺 {missing} 样。")
+    return 1 if missing else 0

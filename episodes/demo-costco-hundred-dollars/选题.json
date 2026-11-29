@@ -1,0 +1,87 @@
+{
+  "id": "t_demo_costco_hundred_dollars",
+  "title": "开市客2024年报：利润薄，就一定便宜吗？",
+  "angle_choice": 1,
+  "深度": "快讯",
+  "insight": {
+    "角度": [
+      {
+        "观众问题": "公司每百美元收入赚不到三美元，就能说明我买得便宜吗？",
+        "钩子": "开市客年报里，百美元收入却赚不到三美元。",
+        "逻辑链": [
+          "先把2024财年全球合并利润表按每100美元总收入换算。",
+          "说明收入含卖货和会员费，再依次扣商品成本、销售及管理费用。",
+          "把利息等收支和所得税算完，得到约2.90美元净利润。",
+          "承认公司利润薄，但总账没有同款商品的竞店价格，不能据此断言每件便宜。",
+          "落到同款、同量、计入同一期间年费的个人花费比较。"
+        ],
+        "最强反方": "公司净利润薄确实可能与低价策略相容；但利润也受成本、费用等影响，总账不足以证明每件商品更便宜。本片不做贵贱排名。",
+        "可用": true,
+        "带网址的陈述": [
+          {
+            "id": "C1",
+            "陈述": "2024财年总收入254453百万美元，净利润7367百万美元。",
+            "kind": "fact",
+            "网址": [
+              "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C2",
+            "陈述": "2024财年截至2024-09-01，共52周；财报是公司全球合并口径。",
+            "kind": "fact",
+            "网址": [
+              "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C3",
+            "陈述": "总收入254453百万美元，包含商品净销售额249625百万美元和会员费4828百万美元。",
+            "kind": "fact",
+            "网址": [
+              "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C4",
+            "陈述": "2024财年商品成本为222358百万美元。",
+            "kind": "fact",
+            "网址": [
+              "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C5",
+            "陈述": "2024财年销售、一般及管理费用为22810百万美元；年报说明这类费用含工资、水电及折旧等。",
+            "kind": "fact",
+            "网址": [
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C6",
+            "陈述": "2024财年利息费用169、利息收入及其他净额624、所得税费用2373，单位均为百万美元。",
+            "kind": "fact",
+            "网址": [
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ]
+          },
+          {
+            "id": "C7",
+            "陈述": "每100美元总收入，商品成本87.39美元，销售及管理费用8.96美元，净利润2.90美元，低于3美元。",
+            "kind": "inference",
+            "网址": [
+              "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+              "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm"
+            ],
+            "计算": "222358/254453*100=87.3867…；22810/254453*100=8.9643…；7367/254453*100=2.8952…；249625/254453*100=98.1026…；4828/254453*100=1.8974…"
+          }
+        ]
+      }
+    ]
+  }
+}

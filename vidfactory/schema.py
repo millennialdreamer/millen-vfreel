@@ -1,0 +1,264 @@
+"""script.json 的结构与校验。字段定义见 docs/script-schema.md。"""
+from __future__ import annotations
+import json
+import re
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+from typing import Any
+
+DEFAULT_FORMAT = {"width": 1080, "height": 1920, "fps": 30}
+DEFAULT_VOICE = {"provider": "qwen3", "speaker": "ryan"}   # 剧本没写 voice 时读进来的占位；真配音前 cli.pick_voice 会按这台机器的情况换掉。Qwen3-TTS（Apache-2.0）；备选 {"provider": "say", "voice": "Tingting"}
+DEFAULT_MUSIC = {"bpm": 100, "seed": 0, "bed_db": -16, "duck_db": -10, "pause_lift_db": 3}   # 程序合成 BGM：句子起点吸附到拍；人声时压 duck_db，停顿抬 pause_lift_db
+MAX_LINE_CHARS = 40          # 一句旁白超过这个长度基本必超 5 秒
+WARN_LINE_CHARS = 24
+CAP_MODES = ("full", "quiet", "hidden", "pop", "plain")   # 字幕显示档：full 正常 / quiet 弱化（顶部大字在说时让位）/ hidden 不显示
+COLUMNS = ("假如你是X", "为什么会这样", "同题比赛", "")
+CLAIM_KINDS = ("fact", "inference", "analogy", "hypothesis", "simulation")
+CLAIM_STATUSES = ("verified", "unverified", "disputed")
+
+
+@dataclass
+class Line:
+    id: str
+    text: str                              # 旁白原文 = 字幕显示（可含阿拉伯数字、%）
+    tts_text: str = ""                     # 给 TTS 读的版本（空则读 text）；数字写成中文可避免读错
+    on_screen: str = ""                    # 屏幕大字（空则用 text）
+    visual_prompt: str = ""                # 给写组件的人/AI 的画面描述
+    broll_keywords: list[str] = field(default_factory=list)
+    pause_after: float = 0.35              # 这句读完后的停顿秒数（画面仍属于这句）
+    data: dict[str, Any] = field(default_factory=dict)   # 图表数字等结构化数据，组件直接取用
+    en: str = ""                           # 英文副字幕（Vibe 夜曲风：中文宋体 + 英文 Lora Italic）
+    emph: str = ""                         # 这句字幕里唯一染金的词（一句最多一处）
+    sfx: list[dict[str, Any]] = field(default_factory=list)   # 音效事件 [{"at": 相对本句起点秒, "name": "tick", ...}]
+    beat: str = ""                         # 情绪角色 hook/build/drop/breath/payoff（music.mode=score 时驱动配乐段落，画面也可读）
+    silent: bool = False                   # 无旁白卡（标题卡/结尾卡）：不合成配音，时长 = pause_after
+    cap: str = "full"                      # 字幕档 full/quiet/hidden（2026-11-19，反对者审视第 6 条：大字和字幕别说同一句）
+    claims: list[str] = field(default_factory=list)  # 本句使用的事实/推论编号
+    assets: list[str] = field(default_factory=list)  # 本句使用的素材编号
+    visual: dict[str, Any] = field(default_factory=dict)  # 可执行的讲解组件输入
+
+
+@dataclass
+class Script:
+    slug: str
+    title: str
+    lines: list[Line]
+    lang: str = "zh-CN"
+    theme: str = "ink"
+    format: dict[str, int] = field(default_factory=lambda: dict(DEFAULT_FORMAT))
+    voice: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_VOICE))
+    description: str = ""
+    tags: list[str] = field(default_factory=list)
+    music: dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_MUSIC))
+    # 2026-11-19 选题与结构（反对者审视第 1、4 条），都可选，旧剧本不写照常通过
+    stop_reason: str = ""                  # 一句话：观众凭什么停下来
+    structure: str = ""                    # 结构名，从 docs/structures.md 的结构库里选
+    hero: str = ""                         # 画面主角：一个具体物件或角色（开头出现、中途变形、结尾回来）
+    column: str = ""                       # 栏目：三档之一；空值表示旧剧本未归类
+    mechanisms: list[str] = field(default_factory=list)
+    main_claim: str = ""
+    takeaway: str = ""
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    claims: list[dict[str, Any]] = field(default_factory=list)
+    assets: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+class ScriptError(ValueError):
+    pass
+
+
+def load_script(path: Path) -> Script:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise ScriptError(f"找不到剧本: {path}")
+    except json.JSONDecodeError as e:
+        raise ScriptError(f"剧本不是合法 JSON: {path}: {e}")
+    return parse_script(raw)
+
+
+def parse_script(raw: dict) -> Script:
+    for key in ("slug", "title", "lines"):
+        if key not in raw:
+            raise ScriptError(f"剧本缺少字段 {key!r}")
+    if not isinstance(raw["lines"], list) or not raw["lines"]:
+        raise ScriptError("lines 必须是非空数组")
+    column = raw.get("column", "")
+    if column is None:
+        column = ""
+    if not isinstance(column, str) or column not in COLUMNS:
+        raise ScriptError("column 只能是 假如你是X/为什么会这样/同题比赛/空字符串")
+
+    def ids(value: Any, name: str, pattern: str | None = None) -> list[str]:
+        if value is None:
+            return []
+        if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
+            raise ScriptError(f"{name} 必须是非空字符串数组")
+        result = [x.strip() for x in value]
+        if len(set(result)) != len(result):
+            raise ScriptError(f"{name} 不能有重复项")
+        if pattern and any(not re.fullmatch(pattern, x) for x in result):
+            raise ScriptError(f"{name} 的编号格式不合法")
+        return result
+
+    mechanisms = ids(raw.get("mechanisms"), "mechanisms", r"M\d{3}")
+    def records(value: Any, name: str, required: tuple[str, ...]) -> list[dict[str, Any]]:
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise ScriptError(f"{name} 必须是对象数组")
+        result = []
+        seen_ids: set[str] = set()
+        for i, row in enumerate(value):
+            if not isinstance(row, dict):
+                raise ScriptError(f"{name}[{i}] 不是对象")
+            item = dict(row)
+            for key in required:
+                if not isinstance(item.get(key), str) or not item[key].strip():
+                    raise ScriptError(f"{name}[{i}].{key} 必须是非空字符串")
+                item[key] = item[key].strip()
+            if item["id"] in seen_ids:
+                raise ScriptError(f"{name} 有重复 id: {item['id']}")
+            seen_ids.add(item["id"])
+            result.append(item)
+        return result
+
+    sources = records(raw.get("sources"), "sources", ("id",))
+    claims = records(raw.get("claims"), "claims", ("id", "text", "kind", "status"))
+    assets = records(raw.get("assets"), "assets", ("id", "path"))
+    for claim in claims:
+        if claim["kind"] not in CLAIM_KINDS:
+            raise ScriptError(f"claim {claim['id']}: kind 不合法")
+        if claim["status"] not in CLAIM_STATUSES:
+            raise ScriptError(f"claim {claim['id']}: status 不合法")
+        claim["sources"] = ids(claim.get("sources"), f"claim {claim['id']}.sources")
+    for asset in assets:
+        commercial = asset.get("commercial")
+        if commercial is not None and not isinstance(commercial, bool):
+            raise ScriptError(f"asset {asset['id']}: commercial 必须是布尔值")
+
+    lines: list[Line] = []
+    seen: set[str] = set()
+    for i, item in enumerate(raw["lines"]):
+        if not isinstance(item, dict):
+            raise ScriptError(f"lines[{i}] 不是对象")
+        lid = str(item.get("id") or f"L{i+1:02d}")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", lid):
+            raise ScriptError(f"lines[{i}].id 只能用字母数字下划线: {lid!r}")
+        if lid in seen:
+            raise ScriptError(f"重复的 line id: {lid}")
+        seen.add(lid)
+        text = str(item.get("text", "")).strip()
+        if not text:
+            raise ScriptError(f"{lid}: text 为空")
+        if len(text) > MAX_LINE_CHARS:
+            raise ScriptError(f"{lid}: 旁白 {len(text)} 字，超过 {MAX_LINE_CHARS} 字上限，请拆句")
+        kw = item.get("broll_keywords") or []
+        if isinstance(kw, str):
+            kw = [k.strip() for k in re.split(r"[,，;；/]", kw) if k.strip()]
+        line_claims = ids(item.get("claims"), f"{lid}.claims")
+        line_assets = ids(item.get("assets"), f"{lid}.assets")
+        visual = item.get("visual") or {}
+        if not isinstance(visual, dict):
+            raise ScriptError(f"{lid}: visual 必须是对象")
+        if visual and (not isinstance(visual.get("type"), str) or not visual["type"].strip()):
+            raise ScriptError(f"{lid}: visual.type 必须是组件名")
+        lines.append(Line(
+            id=lid,
+            text=text,
+            tts_text=str(item.get("tts_text", "")).strip(),
+            on_screen=str(item.get("on_screen", "")).strip(),
+            visual_prompt=str(item.get("visual_prompt", "")).strip(),
+            broll_keywords=[str(k) for k in kw],
+            pause_after=float(item.get("pause_after", 0.35)),
+            data=dict(item.get("data") or {}),
+            en=str(item.get("en", "")).strip(),
+            emph=str(item.get("emph", "")).strip(),
+            sfx=[dict(e) for e in (item.get("sfx") or [])],
+            silent=bool(item.get("silent", False)),
+            beat=str(item.get("beat", "")).strip(),
+            cap=str(item.get("cap") or "full").strip(),
+            claims=line_claims, assets=line_assets, visual=dict(visual),
+        ))
+        if lines[-1].cap not in CAP_MODES:
+            raise ScriptError(f"{lid}: cap 只能是 full/quiet/hidden/pop/plain，现在是 {lines[-1].cap!r}")
+        if lines[-1].beat and lines[-1].beat not in ("hook", "build", "drop", "breath", "payoff"):
+            raise ScriptError(f"{lid}: beat 只能是 hook/build/drop/breath/payoff")
+        if lines[-1].emph and lines[-1].emph not in text:
+            raise ScriptError(f"{lid}: emph「{lines[-1].emph}」不在 text 里")
+        for e in lines[-1].sfx:
+            if "at" not in e or "name" not in e:
+                raise ScriptError(f"{lid}: sfx 每项要有 at 和 name")
+    fmt = dict(DEFAULT_FORMAT); fmt.update(raw.get("format") or {})
+    voice = dict(DEFAULT_VOICE); voice.update(raw.get("voice") or {})
+    music = dict(DEFAULT_MUSIC); music.update(raw.get("music") or {})
+    for k in ("width", "height", "fps"):
+        if not isinstance(fmt[k], int) or fmt[k] <= 0:
+            raise ScriptError(f"format.{k} 必须是正整数")
+    extra = {}
+    for k in ("stop_reason", "structure", "hero", "main_claim", "takeaway"):
+        v = raw.get(k, "")
+        if v is None: v = ""
+        if not isinstance(v, str):
+            raise ScriptError(f"{k} 必须是一句字符串（现在是 {type(v).__name__}）")
+        extra[k] = v.strip()
+    source_ids = {row["id"] for row in sources}
+    claim_ids = {row["id"] for row in claims}
+    asset_ids = {row["id"] for row in assets}
+    for claim in claims:
+        unknown = set(claim["sources"]) - source_ids
+        if unknown:
+            raise ScriptError(f"claim {claim['id']}: 引用了不存在的 source: {', '.join(sorted(unknown))}")
+    for line in lines:
+        unknown_claims = set(line.claims) - claim_ids
+        unknown_assets = set(line.assets) - asset_ids
+        if unknown_claims:
+            raise ScriptError(f"{line.id}: 引用了不存在的 claim: {', '.join(sorted(unknown_claims))}")
+        if unknown_assets:
+            raise ScriptError(f"{line.id}: 引用了不存在的 asset: {', '.join(sorted(unknown_assets))}")
+    return Script(
+        slug=str(raw["slug"]), title=str(raw["title"]), lines=lines,
+        lang=str(raw.get("lang", "zh-CN")), theme=str(raw.get("theme", "ink")),
+        format=fmt, voice=voice, description=str(raw.get("description", "")),
+        tags=[str(t) for t in (raw.get("tags") or [])], music=music,
+        column=column, mechanisms=mechanisms, sources=sources, claims=claims, assets=assets, **extra,
+    )
+
+
+def warnings_for(script: Script) -> list[str]:
+    out = []
+    for ln in script.lines:
+        if len(ln.text) > WARN_LINE_CHARS:
+            out.append(f"{ln.id}: {len(ln.text)} 字，可能超过 5 秒，建议拆句")
+        if not ln.visual_prompt:
+            out.append(f"{ln.id}: 没写 visual_prompt，画面只能用默认大字")
+    return out
+
+
+def skeleton(slug: str, title: str) -> dict:
+    return {
+        "slug": slug, "title": title, "lang": "zh-CN", "theme": "ink",
+        "description": "", "tags": [],
+        "stop_reason": "观众凭什么停下来（一句话，先填这个再写 lines）",
+        "structure": "从 docs/structures.md 里选一个结构名",
+        "hero": "画面主角：一个具体物件或角色",
+        "column": "为什么会这样",
+        "mechanisms": ["M001"],
+        "main_claim": "一句话主张",
+        "takeaway": "观众带走的判断工具",
+        "sources": [{"id": "S1", "url": "https://example.com", "title": "来源标题", "org": "机构"}],
+        "claims": [{"id": "C1", "text": "一条可核查主张", "kind": "fact", "sources": ["S1"], "status": "verified"}],
+        "assets": [{"id": "A1", "path": "assets/example.jpg", "license": "CC0", "commercial": True}],
+        "format": dict(DEFAULT_FORMAT),      # 不写 voice：配音那步自己找这台机器上能用的声音（见 vidfactory/tts/catalog.py 的 auto_voice），找到后写回来
+        "music": {**DEFAULT_MUSIC, "natural": True},
+        "lines": [{
+            "id": "L01", "text": "第一句旁白，二十字以内。", "tts_text": "", "on_screen": "屏幕大字",
+            "visual_prompt": "描述画面：用什么组件、强调什么数字、什么动效",
+            "broll_keywords": ["关键词"], "data": {},
+            "en": "English subline", "emph": "", "sfx": [{"at": 0.0, "name": "tick"}],
+            "claims": ["C1"], "assets": ["A1"], "visual": {"type": "CausalChain"},
+        }],
+    }

@@ -1,0 +1,30 @@
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+.DS_Store
+
+# 每条片的产物（可重建，体积大）；剧本、选题、说明留着
+episodes/*/audio/
+episodes/*/visuals/
+episodes/*/qa/
+episodes/*/assets/
+episodes/*/final.mp4
+episodes/*/captions.srt
+/hot/
+
+# 渲染时自动生成的
+vidfactory/visual/remotion/out/
+vidfactory/visual/remotion/build/
+vidfactory/visual/remotion/public/episode/
+vidfactory/visual/remotion/src/current-props.json
+vidfactory/visual/remotion/src/episodes/*
+!vidfactory/visual/remotion/src/episodes/.gitkeep
+
+# 只对一台机器成立的：本机页、试听录音、钥匙
+.claude/skills/vf-make/本机.md
+.claude/skills/vf-make/声音/试听/
+.env
+.env.*
+*.env

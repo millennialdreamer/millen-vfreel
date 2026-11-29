@@ -1,0 +1,556 @@
+{
+  "slug": "demo-costco-hundred-dollars",
+  "title": "开市客2024年报：利润薄，就一定便宜吗？",
+  "lang": "zh-CN",
+  "theme": "ink",
+  "base": "E",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "description": "用开市客2024财年公开年报，把百美元收入拆成成本、费用和净利润，再区分公司利润与个人省钱。",
+  "tags": [
+    "开市客",
+    "年报",
+    "收入与利润",
+    "购物比价"
+  ],
+  "stop_reason": "每百美元收入赚不到三美元，钱去哪了；利润薄又能不能证明自己买得便宜？",
+  "structure": "一个物件贯穿",
+  "hero": "一张写着100美元总收入的账单",
+  "column": "为什么会这样",
+  "mechanisms": [],
+  "main_claim": "2024财年每100美元总收入，开市客净利润约2.90美元；这个比例不能证明每件商品更便宜。",
+  "takeaway": "比个人花费时，拿同款同量的购物篮，再计入同一期间的年费。",
+  "cover": {
+    "kind": "word",
+    "kicker": "开市客",
+    "lines": [
+      "进账100美元",
+      "净赚不到3元"
+    ],
+    "bed": "grid"
+  },
+  "music": {
+    "mode": "score",
+    "bpm": 108
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://investor.costco.com/news/news-details/2024/Costco-Wholesale-Corporation-Reports-Fourth-Quarter-and-Fiscal-Year-2024-Operating-Results/default.aspx",
+      "title": "Costco Wholesale Corporation Reports Fourth Quarter and Fiscal Year 2024 Operating Results",
+      "org": "Costco Wholesale Corporation",
+      "published": "2024-09-26",
+      "locator": "年度业绩段；合并利润表的52 Weeks Ended September 1, 2024列；单位百万美元；公告表为未经审计口径。"
+    },
+    {
+      "id": "S2",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/cost-20240901.htm",
+      "title": "Costco Wholesale Corporation 2024 Form 10-K",
+      "org": "Costco Wholesale Corporation / SEC",
+      "published": "2024-10-09",
+      "locator": "印刷页36：合并利润表；印刷页47：收入确认；印刷页48：销售、一般及管理费用。"
+    },
+    {
+      "id": "S3",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983224000049/0000909832-24-000049-index.html",
+      "title": "Costco 2024 Form 10-K Filing Detail",
+      "org": "SEC",
+      "published": "2024-10-09",
+      "locator": "Filing Date与Period of Report。"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "2024财年总收入254453百万美元，净利润7367百万美元。",
+      "kind": "fact",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "status": "verified",
+      "scope": "全球合并；截至2024-09-01的52周；收入含会员费；不是现金流。"
+    },
+    {
+      "id": "C2",
+      "text": "2024财年截至2024-09-01，共52周；财报是公司全球合并口径。",
+      "kind": "fact",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "C3",
+      "text": "总收入254453百万美元，包含商品净销售额249625百万美元和会员费4828百万美元。",
+      "kind": "fact",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "C4",
+      "text": "2024财年商品成本为222358百万美元。",
+      "kind": "fact",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "C5",
+      "text": "2024财年销售、一般及管理费用为22810百万美元；年报说明这类费用含工资、水电及折旧等。",
+      "kind": "fact",
+      "sources": [
+        "S2"
+      ],
+      "status": "verified",
+      "scope": "费用合计，画面不拆分各项金额。"
+    },
+    {
+      "id": "C6",
+      "text": "2024财年利息费用169、利息收入及其他净额624、所得税费用2373，单位均为百万美元。",
+      "kind": "fact",
+      "sources": [
+        "S2"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "C7",
+      "text": "每100美元总收入，商品成本87.39美元，销售及管理费用8.96美元，净利润2.90美元，低于3美元。",
+      "kind": "inference",
+      "sources": [
+        "S1",
+        "S2"
+      ],
+      "status": "verified",
+      "formula": "222358/254453*100=87.3867…；22810/254453*100=8.9643…；7367/254453*100=2.8952…；249625/254453*100=98.1026…；4828/254453*100=1.8974…",
+      "scope": "本片按整张合并利润表换算。不是每件商品或每张小票的利润；不是现金收付。"
+    },
+    {
+      "id": "C8",
+      "text": "全球合并利润表没有同款商品的竞店价格，单凭净利润占总收入不到3%，推不出每件商品更便宜。",
+      "kind": "inference",
+      "sources": [
+        "S2"
+      ],
+      "status": "verified",
+      "scope": "证据边界判断；不主张开市客比其他店贵或便宜。"
+    },
+    {
+      "id": "C9",
+      "text": "一家店少赚钱，顾客的购物篮未必省钱，用来区分公司利润与个人花费。",
+      "kind": "analogy",
+      "sources": [],
+      "status": "unverified",
+      "scope": "生活类比，不是真实门店或购物篮的调查；实测没核实。"
+    },
+    {
+      "id": "C10",
+      "text": "若要比较个人花费，可比较同款、同量的购物篮，并把年费计入总花费。",
+      "kind": "inference",
+      "sources": [
+        "S2"
+      ],
+      "status": "verified",
+      "scope": "本片提出的比较方法，不是年报的结论。年费按同一比较期间计入，不能给每件商品重复加一次完整年费。"
+    }
+  ],
+  "assets": [],
+  "lines": [
+    {
+      "id": "L01",
+      "text": "开市客年报里，百美元收入却赚不到三美元。",
+      "tts_text": "开市客年报里，百美元收入却赚不到三美元。",
+      "visual_prompt": "每百美元的净利润，一开始即显示2.90美元。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "hook",
+      "claims": [
+        "C1",
+        "C7"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Slam",
+        "value": "2.90",
+        "unit": "美元",
+        "sub": "每100美元总收入",
+        "stamp": "本片计算",
+        "at": -1.0,
+        "tpl": "Slam",
+        "ask": "新闻",
+        "heat": "cold",
+        "bed": "bars",
+        "band": false
+      }
+    },
+    {
+      "id": "L02",
+      "text": "说的是2024财年，全球合并的账。",
+      "tts_text": "说的是二零二四财年，全球合并的账。",
+      "visual_prompt": "明确全球口径和财年，避免理解成单店或最新数据。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C2"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Compare",
+        "top": {
+          "title": "范围",
+          "value": "全球合并"
+        },
+        "bottom": {
+          "title": "期间",
+          "value": "2024财年"
+        },
+        "sign": "·",
+        "tpl": "Compare",
+        "ask": "对比",
+        "heat": "cold",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L03",
+      "text": "买东西花的钱，都去哪了？",
+      "tts_text": "",
+      "visual_prompt": "挂住费用去向的问题，先展示总收入再接费用。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C1",
+        "C3"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Flow",
+        "nodes": [
+          "总收入",
+          "扣哪些费用？",
+          "净利润"
+        ],
+        "title": "钱去了哪里",
+        "say": "收入怎样变利润",
+        "sayHl": "利润",
+        "tpl": "Flow",
+        "ask": "问题",
+        "heat": "cold",
+        "bed": "bars",
+        "band": false
+      }
+    },
+    {
+      "id": "L04",
+      "text": "这里的收入，包括卖货和会员费。",
+      "tts_text": "",
+      "visual_prompt": "占比环拆开总收入，卖货98.10%，会员费1.90%。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C3",
+        "C7"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Share",
+        "parts": [
+          {
+            "label": "卖货",
+            "value": 98.1
+          },
+          {
+            "label": "会员费",
+            "value": 1.9
+          }
+        ],
+        "center": "总收入",
+        "unit": "%",
+        "hi": 1,
+        "title": "2024财年·年报换算",
+        "say": "两笔进账",
+        "sayHl": "两笔",
+        "tpl": "Share",
+        "ask": "比例",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L05",
+      "text": "按百美元算，商品成本约87美元。",
+      "tts_text": "按百美元算，商品成本约八十七美元。",
+      "visual_prompt": "商品成本柱与100美元总收入参考线对照。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C4",
+        "C7"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Bars",
+        "bars": [
+          {
+            "label": "商品成本",
+            "value": 87.39
+          }
+        ],
+        "hi": 0,
+        "line": 100,
+        "lineLabel": "每100美元总收入",
+        "title": "年报换算·单位：美元",
+        "stamp": "本片计算",
+        "fmt": "raw",
+        "tpl": "Bars",
+        "ask": "数字",
+        "heat": "hot",
+        "bed": "bars",
+        "band": false
+      }
+    },
+    {
+      "id": "L06",
+      "text": "销售和管理费用，又占了约9美元。",
+      "tts_text": "销售和管理费用，又占了约九美元。",
+      "visual_prompt": "依次出现费用例子，最后显示合计8.96美元，不虚构分项金额。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C5",
+        "C7"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Steps",
+        "steps": [
+          {
+            "label": "工资水电"
+          },
+          {
+            "label": "折旧等"
+          },
+          {
+            "label": "合计",
+            "big": "8.96美元"
+          }
+        ],
+        "tpl": "Steps",
+        "ask": "经过",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L07",
+      "text": "利息收支和税算完，净利润剩约3美元。",
+      "tts_text": "利息收支和税算完，净利润剩约三美元。",
+      "visual_prompt": "完整算账顺序，利息收入不能漏掉，最后落到2.90美元。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "drop",
+      "claims": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Flow",
+        "nodes": [
+          "扣营业费用",
+          "加减利息等",
+          "扣所得税",
+          "剩2.90美元"
+        ],
+        "title": "2024财年·本片计算",
+        "say": "算完才是净赚",
+        "sayHl": "净赚",
+        "tpl": "Flow",
+        "ask": "原理",
+        "heat": "hot",
+        "bed": "bars",
+        "band": true
+      }
+    },
+    {
+      "id": "L08",
+      "text": "可利润薄，就代表你买得便宜吗？",
+      "tts_text": "",
+      "visual_prompt": "天平两边是公司利润和个人花费，保持水平，不暗示实测谁更便宜。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C7",
+        "C8"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Balance",
+        "left": "公司利润",
+        "right": "你的花费",
+        "tilt": "none",
+        "say": "能画等号？",
+        "sayHl": "等号",
+        "tpl": "Balance",
+        "ask": "问题",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L09",
+      "text": "光凭这份全球总账，推不出每件都比别家便宜。",
+      "tts_text": "",
+      "visual_prompt": "总账到单件低价的推断链标断，说明证据到这里止步。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "payoff",
+      "claims": [
+        "C8"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Flow",
+        "nodes": [
+          "公司全球总账",
+          "每件商品更便宜"
+        ],
+        "cut": 0,
+        "say": "证据还不够",
+        "sayHl": "不够",
+        "tpl": "Flow",
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "bars",
+        "band": true
+      }
+    },
+    {
+      "id": "L10",
+      "text": "就像一家店少赚钱，你的购物篮未必省钱。",
+      "tts_text": "",
+      "visual_prompt": "一个重音词作视觉停顿，旁白明确是生活类比。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "breath",
+      "claims": [
+        "C9"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "BigWord",
+        "word": "两本账",
+        "tpl": "BigWord",
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "none",
+        "band": false
+      }
+    },
+    {
+      "id": "L11",
+      "text": "真要比，还得同款、同量，加上年费。",
+      "tts_text": "",
+      "visual_prompt": "三个可操作的比较条件，年费按同一期间计入。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "payoff",
+      "claims": [
+        "C10"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Steps",
+        "steps": [
+          {
+            "label": "同款"
+          },
+          {
+            "label": "同量"
+          },
+          {
+            "label": "含年费"
+          }
+        ],
+        "tpl": "Steps",
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L12",
+      "text": "回到开市客，这张表说的是它赚多少。",
+      "tts_text": "",
+      "visual_prompt": "回到开场利润表，区分公司赚多少与个人省多少。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "payoff",
+      "claims": [
+        "C1",
+        "C7",
+        "C8"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Compare",
+        "top": {
+          "title": "公司这本账",
+          "value": "赚多少"
+        },
+        "bottom": {
+          "title": "你的购物篮",
+          "value": "省多少"
+        },
+        "sign": "≠",
+        "tpl": "Compare",
+        "ask": "对比",
+        "heat": "cold",
+        "bed": "bars",
+        "band": false
+      }
+    },
+    {
+      "id": "L13",
+      "text": "开市客省不省钱，你会拿哪件常买的东西比？",
+      "tts_text": "",
+      "visual_prompt": "以常买的商品收尾，让观众带入自己的比较对象。",
+      "pause_after": 0.1,
+      "cap": "plain",
+      "beat": "breath",
+      "claims": [],
+      "assets": [],
+      "visual": {
+        "type": "BigWord",
+        "word": "比哪件",
+        "tpl": "BigWord",
+        "ask": "问题",
+        "heat": "cold",
+        "bed": "none",
+        "band": false
+      }
+    }
+  ]
+}

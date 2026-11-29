@@ -1,0 +1,43 @@
+{
+  "name": "vidfactory-remotion",
+  "version": "0.2.0",
+  "private": true,
+  "description": "vf-make 画面层：React 组件 + Remotion 渲染",
+  "license": "Apache-2.0",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --no-open",
+    "render": "remotion render src/index.ts Episode",
+    "typecheck": "tsc",
+    "upgrade": "remotion upgrade"
+  },
+  "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@react-three/fiber": "9.8.1",
+    "@remotion/cli": "4.0.529",
+    "@remotion/fonts": "4.0.529",
+    "@remotion/layout-utils": "4.0.529",
+    "@remotion/light-leaks": "4.0.529",
+    "@remotion/motion-blur": "4.0.529",
+    "@remotion/noise": "4.0.529",
+    "@remotion/paths": "4.0.529",
+    "@remotion/starburst": "4.0.529",
+    "@remotion/three": "4.0.529",
+    "@remotion/transitions": "4.0.529",
+    "@tabler/icons-react": "3.53.0",
+    "d3-geo": "3.1.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.529",
+    "three": "0.186.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "3.1.0",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.186.0",
+    "@types/topojson-client": "3.1.5",
+    "typescript": "5.9.3"
+  }
+}

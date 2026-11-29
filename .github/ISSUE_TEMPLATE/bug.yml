@@ -1,0 +1,43 @@
+name: 问题报告
+description: 报告可复现的问题
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题是什么？
+      description: 简短说明遇到的问题。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请提供最少的复现步骤和输入。
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统与版本
+      description: 操作系统、Python、Node.js 版本；不要贴个人路径。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志
+      description: 提交前删除钥匙、个人信息和本机文件路径。
+      render: text
+    validations:
+      required: false
