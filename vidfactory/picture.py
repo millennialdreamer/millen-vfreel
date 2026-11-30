@@ -4,6 +4,8 @@
 from __future__ import annotations
 import json
 import re
+
+from .paths import asset_file
 from pathlib import Path
 
 BED_KINDS = ("people", "grid", "bars", "none")
@@ -61,7 +63,7 @@ def plan_beds(lines: list[dict], assets: Path) -> dict[int, str]:
     3. 其余以字为主的句子 → 照片：铺离这句最近出现过的那张（接着上文的画面），不和这句自己摆出来的图重复，
        也不和上一句的铺底重复；只有一张照片可用又刚铺过，就铺同一张的另一种裁法（文件名后加 #2：镜像、推近）。
     4. 没有任何照片 → 网格。"""
-    ok = lambda name: isinstance(name, str) and bool(name) and (assets / name.split("#")[0].removeprefix("assets/")).is_file()
+    ok = lambda name: asset_file(assets, name) is not None
     memo: dict[str, bool] = {}
     def photo(name) -> bool:                                         # 截图、带大字的图：字会透出来，不适合铺底
         if not ok(name) or "shots/" in name:

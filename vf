@@ -1,5 +1,5 @@
 #!/bin/sh
-# video-factory 非技术入口：./vf <stage> <episode> [options]
+# 入口：./vf <命令> [参数]。用仓库里 ./setup.sh 装好的 .venv；想用别的 Python 就设 VF_PYTHON。
 set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PY="${VF_PYTHON:-}"
@@ -9,11 +9,6 @@ fi
 if [ -z "$PY" ]; then
   echo "还没装环境：先在仓库根目录跑 ./setup.sh（或用 VF_PYTHON 指定一个装好依赖的 Python）" >&2
   exit 1
-fi
-if [ -z "$PY" ]; then
-  for c in /opt/homebrew/bin/python3.12 python3.12 python3; do
-    if command -v "$c" >/dev/null 2>&1; then PY="$c"; break; fi
-  done
 fi
 cd "$ROOT_DIR"
 exec "$PY" -m vidfactory.cli "$@"

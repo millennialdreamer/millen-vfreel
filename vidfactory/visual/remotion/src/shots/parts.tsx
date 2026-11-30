@@ -179,7 +179,11 @@ export const Rule: React.FC<{ x: number; y: number; w: number; d: number; at?: n
 };
 
 /** Head 怎么断行：只在中文逗号、或后面不是数字的英文逗号处断（「5,380」这种千分位不断） */
-export const headLines = (text: string) => text.split(/，|,(?!\d{3})/).map((t) => t.trim()).filter(Boolean);
+export const headLines = (text: string) => {
+  const parts = text.split(/，|,(?!\d{3})/).map((t) => t.trim()).filter(Boolean);
+  // 最多两行：各镜头的版式都是按「大字最多两行」留的地方。写了两个以上逗号的，从第二段起并成一行（字号会按这行的长度自动收小）
+  return parts.length > 2 ? [parts[0], parts.slice(1).join("，")] : parts;
+};
 /** Head 会把这段字排成几行、多大字号、一共多高。往它下面摆东西时用这个算位置，别写死
  *  （11-30 真跑：图标镜头的小字位置写死，大字一排两行就压在大字上）。 */
 export const headBox = (text: string, max: number, w: number, lh = 1.16) => {

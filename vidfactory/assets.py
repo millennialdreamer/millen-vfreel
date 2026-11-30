@@ -249,3 +249,71 @@ def fetch(slug: str, source: str, identifier: str, asset_id: str | None = None, 
             script_tmp.unlink(missing_ok=True)
         raise
     return record
+
+
+# ── 从出处网页取图（给排画面那一步用）：先列出页面里有哪些图，再点名下某一张。
+# 只走公网（vidfactory/net.py），只收能解码成图片的东西，统一转成 jpg 放进本集 assets/素材/。登记出处和署名是写稿人的事。
+PAGE_LIMIT, IMG_LIMIT, MAX_PIXELS = 3_000_000, 15_000_000, 60_000_000
+
+
+class _Imgs(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows: list[tuple[str, str]] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "img":
+            src = a.get("src") or a.get("data-src") or ""
+            best = (a.get("srcset") or a.get("data-srcset") or "").split(",")[-1].strip().split(" ")[0]
+            if best or src:
+                self.rows.append((best or src, a.get("alt") or ""))
+        elif tag == "meta" and a.get("property") in ("og:image", "twitter:image") and a.get("content"):
+            self.rows.insert(0, (a["content"], "页面主图"))
+
+
+def page_images(url: str, getter=None) -> list[dict]:
+    """列出一个网页里的图片地址和它们的说明文字（最多 40 张，去重，相对地址补全）。"""
+    from urllib.parse import urljoin
+    from . import net
+    body, ctype, final = (getter or net.get)(url, PAGE_LIMIT, "text/html,*/*")
+    if "html" not in ctype.lower():
+        raise AssetError(f"这个地址不是网页（{ctype or '没有类型'}）")
+    parser = _Imgs()
+    parser.feed(body.decode("utf-8", "replace"))
+    out, seen = [], set()
+    for src, alt in parser.rows:
+        full = urljoin(final, html.unescape(src.strip()))
+        if not full.startswith("http") or full in seen or full.lower().split("?")[0].endswith((".svg", ".gif")):
+            continue
+        seen.add(full)
+        out.append({"图": full, "说明": " ".join(alt.split())[:120]})
+    return out[:40]
+
+
+def grab_image(slug: str, url: str, name: str, *, getter=None, episode_dir: Path | None = None) -> Path:
+    """把一张图下到本集 assets/素材/<name>.jpg。不是图片、太大、指向内网的都不要。"""
+    import io
+    from PIL import Image
+    from . import net
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name or ""):
+        raise AssetError("文件名只用英文、数字、下划线和连字符（不带扩展名），最长 40 个字符")
+    directory = episode_dir or Episode(slug).dir
+    out = directory / "assets" / "素材"
+    if (directory / "assets").is_symlink() or out.is_symlink():
+        raise AssetError("assets 目录是符号链接，拒绝写入")
+    body, ctype, _ = (getter or net.get)(url, IMG_LIMIT, "image/*")
+    try:
+        im = Image.open(io.BytesIO(body))
+        if im.width * im.height > MAX_PIXELS:
+            raise AssetError("图太大，不要")
+        im = im.convert("RGB")
+    except AssetError:
+        raise
+    except Exception:
+        raise AssetError(f"取回来的不是能用的图片（{ctype or '没有类型'}）；可能是验证页或登录页，换一张")
+    out.mkdir(parents=True, exist_ok=True)
+    dst = out / f"{name}.jpg"
+    im.save(dst, "JPEG", quality=90)
+    return dst
+

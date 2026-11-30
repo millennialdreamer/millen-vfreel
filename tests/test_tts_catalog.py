@@ -212,3 +212,16 @@ def test_manual_tts_finds_a_voice_itself_and_writes_it_back(no_keys, monkeypatch
     s2 = SimpleNamespace(voice=saved["voice"])
     cli.pick_voice(ep, s2)
     assert s2.voice == catalog.SAY                                                    # 定过就不再变，重跑还是同一个声音
+
+
+def test_linux_system_voice_uses_espeak_ng(tmp_path, monkeypatch):
+    """Linux 没有 say：装了 espeak-ng 就拿它当系统朗读，零配置也能试跑一条。"""
+    from vidfactory.tts import macos_say
+    monkeypatch.setattr(macos_say.shutil, "which", lambda b: "/usr/bin/espeak-ng" if b == "espeak-ng" else None)
+    cmds = []
+    monkeypatch.setattr(macos_say, "run", lambda cmd, **k: cmds.append(cmd))
+    macos_say.synthesize("你好", tmp_path / "a.wav", rate=240)
+    assert cmds[0][:5] == ["espeak-ng", "-v", "cmn", "-s", "240"] and cmds[1][0] == "ffmpeg"
+    monkeypatch.setattr(macos_say.shutil, "which", lambda b: None)
+    with pytest.raises(StageError, match="espeak-ng"):
+        macos_say.synthesize("你好", tmp_path / "b.wav")

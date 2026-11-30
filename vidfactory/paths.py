@@ -7,6 +7,19 @@ DIST = ROOT / "dist"
 REMOTION_DIR = ROOT / "vidfactory" / "visual" / "remotion"
 
 
+def asset_file(assets: Path, name) -> Path | None:
+    """剧本里写的素材名 → 本集 assets/ 里的那个文件；写了绝对路径、带 .. 往外走、或顺着链接出了素材目录的，一律当没有。"""
+    if not isinstance(name, str) or not name:
+        return None
+    f = assets / name.split("#")[0].removeprefix("assets/")
+    try:
+        if f.is_file() and f.resolve().is_relative_to(assets.resolve()):
+            return f
+    except OSError:
+        pass
+    return None
+
+
 class Episode:
     """一集的所有路径都从这里取，别在别处拼字符串。"""
 
@@ -28,8 +41,6 @@ class Episode:
     def lines_dir(self) -> Path: return self.audio_dir / "lines"
     @property
     def bgm_wav(self) -> Path: return self.audio_dir / "bgm_synth.wav"
-    @property
-    def beats(self) -> Path: return self.audio_dir / "beats.json"
     @property
     def sfx_wav(self) -> Path: return self.audio_dir / "sfx.wav"
     @property

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from . import picture
+from .paths import asset_file
 
 KINDS = ("face", "versus", "number", "post", "word")
 LINE_MAX, KICKER_MAX = 8, 8        # 每行最多几个字（英文数字算半个多）；主体名小标最多几个字
@@ -38,7 +39,7 @@ def plan(script: dict, assets: Path) -> dict:
     """剧本的 cover → 一份能直接渲的封面。主体 kind 不写就按手里有什么定：
     两张人物照 → versus 对峙；一张照片 → face 满屏；一张原帖截图 → post；一个大数 → number；都没有 → word。
     整个 cover 没写：用新闻图（不带大字的才用）+ 开场那句的大字凑一张。"""
-    ok = lambda n: isinstance(n, str) and bool(n) and (assets / n.removeprefix("assets/")).is_file()
+    ok = lambda n: asset_file(assets, n) is not None
     c = {k: v for k, v in (script.get("cover") or {}).items() if v not in (None, "", [])}
     for k in ("img", "img2", "shot"):
         if k in c and not ok(c[k]):
@@ -118,7 +119,9 @@ def render(assets: Path, cover: dict, dst: Path) -> None:
     props = dict(cover)
     for k in ("img", "img2", "shot"):
         if props.get(k):
-            f = assets / str(props[k]).removeprefix("assets/")
+            f = asset_file(assets, str(props[k]))
+            if f is None:                                   # 不在本集素材目录里的文件不读（剧本可能是别人给的）
+                props.pop(k); continue
             mime = mimetypes.guess_type(f.name)[0] or "image/jpeg"
             props[k] = f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode()
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:

@@ -1,27 +1,31 @@
-<p align="center"><img src="docs/media/cover.png" alt="FactReel: one trending topic in, one sourced vertical explainer out" width="880"></p>
+<p align="center"><img src="docs/media/cover-en.png" alt="FactReel: one topic in, a sourced vertical explainer out" width="880"></p>
 
 <p align="center">English · <a href="README.md">中文</a></p>
 
 # FactReel
 
-**One trending topic in → one 30–90 second vertical explainer out. Every frame is drawn by code, every line of narration carries a source.**
+**Give it a topic. Get a 30–90 second vertical explainer video. Every frame is drawn by code, and every factual line has to carry a registered source or the checks fail.**
 
-<p align="center"><img src="docs/media/demo.gif" alt="First 15 seconds of the bundled example" width="300"></p>
-
+[![CI](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Node.js 18+](https://img.shields.io/badge/Node.js-18%2B-339933.svg)](https://nodejs.org/)
+[![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
 [![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/vf-make/SKILL.md)
 
-FactReel is a Claude Code skill (the skill is named `vf-make`, the CLI is `./vf`) plus a rendering pipeline for short news explainers: topic → fact chain → script with per-line sources → voice-over → shots → cover → self-review → publish bundle. You decide three things — which topic, which angle, how deep. The pipeline does the rest.
+<table align="center">
+<tr>
+<td align="center"><img src="docs/media/demo.gif" alt="Opening of the bundled example" width="260"><br><sub>Bundled example: a ready-made script, no model calls</sub></td>
+<td align="center"><img src="docs/media/demo-auto.gif" alt="Opening of a fully automatic run" width="260"><br><sub>Fully automatic: a model wrote the script,<br>laid out the shots and reviewed the result<br>(images: NASA)</sub></td>
+</tr>
+</table>
 
-The skill pages, the shot fields and the narration are written in Chinese, because the pipeline was built for Chinese-language short video (Douyin-style 9:16). The code runs anywhere; adapting the skill pages to another language is on the roadmap.
+> **Chinese-first.** The skill pages, the shot fields, the narration and the on-screen text are all Chinese, and the tool is designed for Chinese short video. The code is plain Python and TypeScript, so adapting it to another language is possible, but nobody has done it yet.
 
-![One narration line, five visual bases](docs/media/bases.jpg)
+- **What you give it:** a topic, a news URL, or a script you already wrote.
+- **What you get:** a publish package in `dist/<episode>/` with a 1080×1920 video, a cover image, subtitles, a source list and post copy. Uploading is up to you.
+- **What it is:** a Claude Code skill (named `vf-make`) plus a command-line pipeline (`./vf`). You decide three things: which topic, which angle, how deep.
 
-## Your first video in three minutes
-
-Requirements: macOS or Linux, Python 3.11+, Node.js 18+, ffmpeg. No API keys and no models needed.
+## Your first example video in a few minutes
 
 ```bash
 git clone https://github.com/millennialdreamer/factreel.git
@@ -30,95 +34,167 @@ cd factreel
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
 
-`./setup.sh` installs the Python packages and Remotion dependencies and downloads the headless browser used for rendering (about 100 MB, once). If that download stalls, rerun `./setup.sh`, or run `cd vidfactory/visual/remotion && npx remotion browser ensure`.
+The last command takes a script that ships with the repo and runs voice-over, rendering and packaging without calling any model. The result lands in `dist/demo-costco-hundred-dollars/`. Measured on an Apple-silicon Mac: setup takes about a minute, plus a one-time download of the ~100 MB headless browser used for rendering; the example itself takes about three minutes.
 
-The last command takes a bundled example script and runs voice-over, rendering and packaging without calling any model. The result lands in `dist/demo-costco-hundred-dollars/`. With nothing configured, macOS falls back to the built-in system voice (good enough for a trial run only) and a code-synthesised music bed. See "Voice: three routes" below for a real voice.
+`选题.json` means "topic.json". It is a real filename, so copy it exactly as shown.
 
-Then make your own. Open Claude Code in the repo and say:
+Install these first:
 
-> 用 FactReel 做一条片：<a topic or a news URL>
+| System | What to install | Status |
+|---|---|---|
+| macOS | `brew install python@3.12 node ffmpeg` | Verified. With no voice configured it falls back to the built-in `say` voice, which is only good enough for a trial run |
+| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng` | **Not yet run on a real Linux machine.** `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
+| Windows | Not supported natively (the entry point is a shell script). Under WSL2, follow the Ubuntu row | Untested |
 
-## What makes it different
+Then run `./vf doctor`. It lists what is required, which voice a run would use right now, and which optional parts are missing.
 
-- **Sources per line.** The script is built on a fact chain; every claim points to a URL that was actually opened. Pages behind a login or a CAPTCHA are skipped, never worked around, and a guess is never promoted to a fact.
-- **Code-drawn visuals.** Numbers, charts, timelines, maps and kinetic type are React components rendered with Remotion. No AI image or video generation. Renders are deterministic: change one line, re-render one segment.
-- **One visual base per video.** Five bases each fix colour, type, how evidence is placed and how emphasis is marked. The base is chosen from what the video is answering, then every line picks one of 23 shot types.
-- **Motion follows the voice.** Voice-over is synthesised first; frame ranges, captions and sound effects are derived from the real audio timing.
-- **A review you can audit.** Before packaging, the pipeline extracts first frames, per-line stills, four-frame motion strips and two measured numbers (longest gap without anything new on screen, share of the frame that has content), has a model look at every image, fixes what it flags and repeats.
+> **Remotion licensing.** Frames are rendered with [Remotion](https://www.remotion.dev/), which `./setup.sh` installs. Remotion is not Apache-2.0: individuals (including commercial use) and for-profit organisations with up to 3 employees can use it for free; larger organisations need a Company License. Read [the licence of the pinned version](https://github.com/remotion-dev/remotion/blob/v4.0.529/LICENSE.md) before you start.
+
+To make your own video, open Claude Code in the repo and say (the skill is written in Chinese, so the Chinese prompt is the tested one):
+
+> 用 FactReel 做一条片：<topic or news URL>
+
+## How a video gets made
+
+![The seven steps](docs/media/pipeline.png)
+
+Seven steps: topic → script → assets → look → shots → voice and music → review and packaging. You do step 0; the rest runs on its own. Two gates sit on top: a factual line without a registered source fails the checks, and a review loop looks at the rendered frames, lists problems, fixes the shots and re-renders, for at most four rounds.
+
+The package in `dist/<episode>/` contains the video, the cover, subtitles, the source list (`sources.md`) and post copy. `sources.md` is written by `./vf facts`; rerun it after you change the script.
+
+## It does not pretend to pass
+
+![A real fully automatic run](docs/media/review.png)
+
+The chart is from a real fully automatic run, started from a fresh clone: one 42-second video in about an hour. In each round the reviewing model opens dozens of extracted frames one by one, while the program measures how empty each shot is and how long it goes without anything new on screen. After four rounds the list was not empty, so the pipeline wrote the remaining items into the handover note instead of reporting success.
+
+So: **it does not promise a polished video in one go. Watch and listen to the result yourself before you publish.**
+
+## How it differs from typical auto-video tools
+
+- **Factual lines must register a source.** Each factual statement in the script points to a source; analogies, inferences and questions are labelled as such. `./vf facts` checks that the links and registrations exist. **It does not open the source and verify it for you.** Whether a source really supports a line is for the writer (human or model) to check against the original.
+- **Frames are drawn by code.** Numbers, charts, timelines, maps, stick figures and kinetic type are rendered with Remotion. No AI image or AI video generation. News photos and screenshots of pages and posts are used only as attributed material.
+- **One look per video.** Five looks, each with fixed colours, fonts, ways of placing evidence and ways of emphasising, so the style does not jump around inside one video.
+- **Motion follows the narration.** Voice-over is synthesised first; shot timing and captions are built from the real duration of each line.
+- **Review leaves a trail.** First frame, cover, one frame per line and a motion strip per line are checked for empty screens, overlapping text and picture–narration mismatch. Whatever is not fixed is written down.
 
 ## Three ways in
 
-| Entry | How | For |
+| Entry | How | For whom |
 |---|---|---|
-| Say it in Claude Code | "用 FactReel 做一条片：<topic or URL>" in the repo directory | Letting Claude follow the nine skill pages end to end |
-| One command | `./vf hot produce --local <选题.json>` (script, shots and review call your local `claude` CLI). Add `--no-agent` to skip all model calls and produce from an existing `script.json` | You already have a topic file or a finished script |
-| Step by step | `./vf new <slug> --title "…"`, fill in the script, then `./vf tts`, `./vf visuals`, `./vf mux`, `./vf qa`, `./vf publish` | Checking every stage yourself |
+| One sentence in Claude Code | In the repo, say "用 FactReel 做一条片：<topic or URL>" | You want to discuss angle and depth as you go |
+| One command, fully automatic | `./vf hot produce --local <topic.json>`. Script writing, shot layout and review call your local `claude` CLI. Add `--no-agent` to skip the model; this requires a finished `episodes/<episode>/script.json` | You already have a topic file or a finished script |
+| Step by step | `./vf new <episode> --title "…"` → fill in `script.json` (including the top-level `base` and each line's `visual`) → `./vf validate <episode>` → `./vf scriptlint <episode>` → `./vf facts <episode>` → `./vf tts <episode>` → `./vf visuals <episode>` → `./vf mux <episode>` → `./vf qa <episode>` → `./vf publish <episode>` | You want to inspect every stage |
 
-Nothing connects to any cloud service. The topic file format is described in [docs/选题格式.md](docs/选题格式.md).
+- The topic file can be written by hand or by Claude. Format: [docs/选题格式.md](docs/选题格式.md) (Chinese); a starting point: [docs/选题示例.json](docs/选题示例.json).
+- Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from 剧本` (script), `配音` (voice), `画面` (shots), `出片` (mix), `自审` (review) or `打包` (package) to redo from that step. When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
+- To write your own React scenes instead of using the built-in shots, run `./vf scaffold <episode>` after `./vf tts` and fill in the generated components before rendering.
+
+What touches the network: setup downloads dependencies and the browser; the three automatic steps call the Claude account you are logged into locally; official voices call their provider's API when configured; fetching images and screenshots visits the source URLs you supplied (public addresses only). The `--no-agent` route with a system voice produces a video without any network access.
 
 ## Voice: three routes
 
-The pipeline walks a fixed order and uses the first voice that works: the one you picked → your default local voice → the local preset voice → an official voice whose key is present → the macOS system voice. Which voice was used, and why it fell back, is recorded in `voice_report` inside the script.
+The program walks a fixed order, uses the first voice that works, and records "picked / actually used / why it fell back" in the script's `voice_report`.
 
-| Route | Needs | Cost | Notes |
+| Route | What you need | Cost | Notes |
 |---|---|---|---|
-| System voice | macOS `say` | Free | Trial runs only |
-| Paid official voices | Your own Volcengine or Azure Speech key, kept in `~/.config/vidfactory/` | Volcengine: about CNY 3 per 10k characters for the new voices, CNY 5.5 per 1k calls for the classic ones; Azure has a free monthly tier. Check each provider's console for current prices | 21 voices commonly heard on Douyin / CapCut are catalogued in [`声音/清单.json`](.claude/skills/vf-make/声音/清单.json); sign-up steps in [`声音/怎么开通和付费.md`](.claude/skills/vf-make/声音/怎么开通和付费.md) |
-| Your own local voice | An Apple-silicon Mac, the MLX build of Qwen3-TTS, and a short recording of **your own voice or one you are licensed to use** | Free | See [`声音/用自己的本机声音.md`](.claude/skills/vf-make/声音/用自己的本机声音.md) |
+| System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only. The `espeak-ng` path has not been verified on a real machine |
+| Paid official voices | A Volcengine or Azure account and keys, kept in your own config directory, never in the repo | Prices recorded in the docs: Volcengine new API ¥3 per 10k characters, old API ¥5.5 per 1k calls (non-free voices on the old API: ¥1,000 per voice per month plus per-call fees); Azure free tier 500k characters per month. Check the provider's console for current prices | 21 candidate voices and sign-up steps: [official voices and costs](.claude/skills/vf-make/声音/怎么开通和付费.md) (Chinese). Implemented from the official docs and unit-tested; **never called with real keys** |
+| Your own local voice | An Apple-silicon Mac, local Qwen3-TTS (MLX build), and a recording of your own voice or one you are authorised to use | No per-call fee; you pay for installation and hardware | The install steps have been verified on one machine only. See [using your own local voice](.claude/skills/vf-make/声音/用自己的本机声音.md) (Chinese) |
 
-Keys never go into the repo, the chat or the logs.
+Use only your own voice or a voice you have explicit permission to use. An open-source model licence does not give you the right to imitate a person.
 
 ## Music
 
-In order: a track generated by a local ACE-Step install (optional) → your own `episodes/<slug>/audio/bgm.*` → a code-synthesised bed. Or set `music.mode = "platform"` to ship without music and add it in the platform's editor.
+In order of availability: a track generated by a local ACE-Step install → your own `audio/bgm.*` in the episode folder → a code-synthesised bed. If the local music model fails, the program retries once and then falls back to the synthesised bed, noting the reason in the handover. You can also set `music.mode = "platform"` to ship without music and add it on the platform.
 
-## Five bases, 23 shots
+## Five looks, 23 shots
 
-| Base | Look | Best for |
+![One narration line in five looks](docs/media/bases.jpg)
+
+| Look | Style | The question it suits |
 |---|---|---|
-| A Investigation file | Near-black, monochrome evidence, red marks | "Is this actually true?" |
-| B Swiss grid | White, black type, Klein blue, big numbers | "What is it? How big is the number?" |
-| C Constructivist montage | Paper, black and red, halftone photos, slanted bands | "Why did this blow up?" |
-| D Line drawing on white | Warm white, thin black lines, a touch of orange | "How does it work?" |
-| E Financial paper | Salmon paper, serif headlines, thin-line charts | "Where does the money go?" |
+| A Dossier | Near-black, monochrome evidence, red annotations | Is this actually true? |
+| B Swiss grid | White, black type, Klein blue, lots of space | What is it? How big is the number? |
+| C Constructivist montage | Paper, black and red, halftone photos, slanted bands | Why did it blow up? |
+| D Line drawing | Warm white paper, thin black lines, a touch of orange | How does it work? |
+| E Financial paper | Salmon paper, serif headlines, hairline charts and sources | Where does the money go? How did the data move? |
 
-Shot types include evidence close-up, quote, big number, comparison, three steps, collage wall, timeline, line chart, balance, dot grid, bars, stick figures, map, icon, causal chain, satellite map, crowd scene, money flow, share ring, ranking, chat log, plus two accents (stress word, section break).
+23 shots: evidence close-up, quote, big number, comparison, three steps, collage wall, timeline, line chart, balance, dot grid, bar chart, stick-figure scene, map, icon, mechanism chain, satellite map, crowd, money flow, share ring, ranking, chat log, accent word, chapter card. The news-photo opener is counted separately. Fields for every shot: [docs/script-schema.md](docs/script-schema.md) (Chinese).
 
 ## Local configuration
 
-Machine-specific paths live in environment variables or in `~/.config/vidfactory/local.env` (one `NAME=value` per line; the environment wins). Nothing machine-specific is hard-coded.
+Put settings in `~/.config/vidfactory/local.env`, one `NAME=value` per line. Environment variables win.
 
-| Variable | What | Default |
+| Name | Purpose | Default |
 |---|---|---|
-| `VF_QWEN3_HOME` | Local TTS model and `voices/` | `~/.local/share/vidfactory/qwen3-tts` |
-| `VF_BREEZE_HOME` | Python env shared by local TTS, plus the ASR model | `~/.local/share/vidfactory/breeze-tts-2` |
-| `VF_ACE_HOME` | ACE-Step install | `~/.local/share/vidfactory/ace-step` |
-| `VF_CLAUDE_BIN`, `VF_CLAUDE_MODEL` | `claude` CLI and model for the one-command route | found on `PATH`; `opus` |
+| `VF_QWEN3_HOME` | Local TTS model and voices | `~/.local/share/vidfactory/qwen3-tts` |
+| `VF_BREEZE_HOME` | Shared Python environment for TTS and the transcription model | `~/.local/share/vidfactory/breeze-tts-2` |
+| `VF_ACE_HOME` | ACE-Step music model | `~/.local/share/vidfactory/ace-step` |
+| `VF_CLAUDE_BIN` | Path to the `claude` CLI | Looked up on PATH |
+| `VF_CLAUDE_MODEL` | Model used by the automatic steps | `opus` |
+| `VF_PRODUCE_AGENT` | Swap the writer for your own tool (path to a Python file) | The `claude` CLI |
+| `VF_INSIGHT_URL` | Optional cloud topic workspace (not part of this public release) | Not connected |
 
-Run `./vf doctor` at any time: it reports what is required, which voice a render would use right now, and which optional pieces are missing.
+## Security notes
+
+In automatic mode the writing and reviewing model reads web pages, posts and image captions from outside, which may contain instructions aimed at it. It is therefore restricted: it can read only this repository, write only the current episode folder, and run only seven named `./vf` subcommands (validate, check sources, lint, screenshot, list and fetch images, preview the cover). No Python, no arbitrary shell, no web tools. Voice API keys are not passed into its process. Image and screenshot fetching only visits public addresses.
+
+That stops the "one sentence on a web page makes the model run things on your machine" class of problem. It does not protect you if you feed it an untrusted topic file, script or episode folder yourself; look at packages from other people before running them. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## FAQ
+
+**Can I make a video with no API keys at all?** Yes. macOS uses the system voice, and Linux works with `espeak-ng`; both are trial quality. If no voice is available at all, the program stops and lists the three routes.
+
+**`./setup.sh` hangs at the browser download.** Rendering uses a headless browser that is downloaded once (~100 MB). If only that step failed, retry it alone: `cd vidfactory/visual/remotion && npx remotion browser ensure`. Rerunning the whole `./setup.sh` reinstalls the Node dependencies and downloads the browser again.
+
+**How long does a fully automatic run take, and what does it cost?** One measured run: about an hour for a 42-second video, most of it model review and rework. The cost is usage on your own Claude account; it was not measured separately.
+
+**I changed the script but got the old video back.** Running the same topic again resumes. Add `--from 剧本` (or the step your change affects).
+
+**A page will not open, needs a login, or shows a CAPTCHA.** Skip that source. No logins, no bypassing. If no publicly accessible source can be found, drop the claim or leave it for a human.
+
+**Can I just use news photos?** Registering such an image as "新闻引用" (news quotation) in the script is an internal usage label. **It does not mean you have a licence.** Prefer your own images and images that are clearly public domain or licensed for your use. Whether someone else's news photo counts as permitted quotation depends on the case and the jurisdiction; if unsure, do not use it. Clear rights first for commercial, advertising or client work.
+
+**Does it add an AI label?** No. FactReel writes no AI label or metadata. Before publishing, check the law where you are and the platform's current rules, declare AI-generated content yourself, and use the platform's labelling feature. Do not remove, hide or alter existing labels. Check especially when AI voice, AI music or AI-written scripts are involved.
+
+**Does it publish automatically?** No. It only builds a local package.
+
+**Vertical only?** Yes. 1080×1920 at 30 fps.
+
+**Has the review already watched the video for me?** The review looks at extracted frames, a motion strip per line and a few measured numbers. It is not full video understanding, and nobody has listened to the audio. With `--no-agent` there is no model review at all; the check images are produced and left for you.
 
 ## Honest notes
 
-- The Volcengine and Azure voice modules follow the official docs and are covered by tests, but have not been called with real keys yet.
-- The local TTS install steps are only known to work on the author's machine.
-- Output is vertical 1080×1920 only. Nothing is published automatically. The video carries no AI watermark: tick "AI-generated content" yourself when you upload.
-- The self-review looks at stills and motion strips, not at the moving video, and nobody has listened to the audio for you.
-- Windows is untested.
+- The fully automatic command has been run end to end once from a fresh clone, on macOS. It has not been run on Linux or Windows.
+- The Volcengine and Azure voice integrations follow the official docs and have unit tests, but have never been called with real keys.
+- The local TTS install steps have been verified on one machine.
+- This public release does not include automatic image or post discovery by topic. Given source URLs, the model can use `./vf asset page` and `./vf asset grab` to take images from the source pages; otherwise it falls back to icons, stick figures, charts and type.
+- Skill pages, shot fields and narration are Chinese; the tool is currently designed for Chinese short video only.
+- Review and rework can chase their own tail: fixing one thing may surface another. The loop is capped at four rounds and the rest is written into the handover note.
 
 ## What it will not do
 
-- Publish to any platform for you.
-- Log in to sites or get around CAPTCHAs, login walls or platform risk controls.
+- Publish to any platform.
+- Log in to websites or get around CAPTCHAs, login walls or platform risk controls.
 - Clone someone else's voice.
+- Judge copyright or likeness rights for you.
 
-## License
+## Licence and third-party notices
 
-Code is released under [Apache-2.0](LICENSE). Third-party software, fonts, models and voice services keep their own terms — see [THIRD_PARTY.md](THIRD_PARTY.md). Note that **Remotion has a separate paid license for companies**; read its terms before commercial use. You are responsible for what you make and publish with this tool; see the [disclaimer](免责声明.md).
+The project's own code and documentation are released under Apache-2.0; see [LICENSE](LICENSE). The bundled fonts (SIL OFL 1.1), the third-party stick-figure engine (MIT) and the NASA base maps are outside the Apache-2.0 grant; see [NOTICE](NOTICE). Dependencies, optional models and voice services each have their own licence or terms; see [THIRD_PARTY.md](THIRD_PARTY.md). Remotion's licence is described under the quick start above. For responsibility of use, see the [disclaimer](免责声明.md) (Chinese).
 
 ## Roadmap
 
-- A clean-machine run on Linux.
-- Real-key verification of both voice providers.
-- An install script for the local TTS model.
+- Run install and first video on a clean Linux machine.
+- Call both voice APIs once with real keys.
+- A cross-machine install script for the local TTS model.
+- A public implementation of image discovery by topic.
+- A browsable example for every look and every shot.
 - Landscape output.
-- English skill pages.
+
+## More
+
+- [Topic file format](docs/选题格式.md) · [Script fields](docs/script-schema.md) (Chinese)
+- [The nine skill pages](.claude/skills/vf-make/SKILL.md) (Chinese)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

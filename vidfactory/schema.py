@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 import re
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -62,8 +62,6 @@ class Script:
     claims: list[dict[str, Any]] = field(default_factory=list)
     assets: list[dict[str, Any]] = field(default_factory=list)
 
-    def to_dict(self) -> dict:
-        return asdict(self)
 
 
 class ScriptError(ValueError):
@@ -228,13 +226,27 @@ def parse_script(raw: dict) -> Script:
     )
 
 
+# 剧本 visual.tpl 能写的镜头名（和画面工程 src/shots/ 里登记的一致，tests/test_script_facts.py 会对着源码查）
+SHOT_NAMES = frozenset("""Closeup Compare Slam Quote Steps Mosaic Timeline Line Balance Dots Bars
+People Map Icon Flow Sat Crowd BigWord Chapter Sankey Share Rank Chat Opener""".split())
+
+
 def warnings_for(script: Script) -> list[str]:
     out = []
     for ln in script.lines:
         if len(ln.text) > WARN_LINE_CHARS:
             out.append(f"{ln.id}: {len(ln.text)} 字，可能超过 5 秒，建议拆句")
-        if not ln.visual_prompt:
+        v = ln.visual if isinstance(ln.visual, dict) else {}
+        if not ln.visual_prompt and not v:
             out.append(f"{ln.id}: 没写 visual_prompt，画面只能用默认大字")
+        tpl, typ = v.get("tpl"), v.get("type")
+        # 镜头名写错不会报错，渲染时悄悄退成纯文字——所以这里提醒出来
+        if isinstance(tpl, str) and tpl and tpl not in SHOT_NAMES:
+            out.append(f"{ln.id}: visual.tpl「{tpl}」不是已有的镜头名，会被画成纯文字（镜头名见 docs/script-schema.md）")
+        elif isinstance(tpl, str) and tpl and typ and typ != tpl:
+            out.append(f"{ln.id}: visual.type「{typ}」和 tpl「{tpl}」不一样，画面按 tpl 画")
+        if typ == "NewsPhoto" and v.get("component") != "newsphoto.NewsPhoto" and tpl != "Opener":
+            out.append(f"{ln.id}: 新闻照片开场要写 \"component\": \"newsphoto.NewsPhoto\"（不写 tpl），否则照片出不来")
     return out
 
 

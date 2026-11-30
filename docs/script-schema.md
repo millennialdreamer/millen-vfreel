@@ -1,6 +1,6 @@
 # script.json 字段
 
-`script.json` 放在 `episodes/<slug>/`。新片先运行 `./vf new <slug> --title "标题"`，再改剧本。只出竖屏 1080×1920；画面由代码生成。下面的新增字段按公开版约定写。当前代码对部分新增字段还未完整透传，见文末说明。
+`script.json` 放在 `episodes/<slug>/`。新片先运行 `./vf new <slug> --title "标题"`，再改剧本。只出竖屏 1080×1920；画面由代码生成。下面的字段按公开版约定写。`base`、`cover`、`voice_pick`、`voice_report` 四项由后面的步骤直接从文件里读，去向见「顶层」表后的说明。
 
 ## 最小例子
 
@@ -18,7 +18,7 @@
 }
 ```
 
-这个例子展示字段形状；一条可发布的片还要有完整的新闻、分析、升华和回到新闻，并经过事实检查。当前代码能否把这个最小例子从头出片：**没核实**。
+这个例子展示字段形状，已通过解析和引用检查，这只说明字段和引用合法。一条可发布的片还要有完整的新闻、分析、升华和回到新闻，并由作者核对出处。没拿这个只有一句的例子从头出过片。全自动那条路另用一道完整选题，在一份全新克隆里从头跑通过一条；没在 Linux、Windows 上跑过。
 
 ## 顶层
 
@@ -30,7 +30,7 @@
 | `lang`、`theme` | 否 | 默认 `zh-CN`、`ink`；旧主题还有 `paper`、`neon`。选了 `base` 后，热点镜头按底座画。 |
 | `format` | 否 | 默认 `width:1080`、`height:1920`、`fps:30`。公开版只支持这个竖屏规格。 |
 | `base` | 否 | `A`、`B`、`C`、`D`、`E` 五种底座。写剧本那步先不填，排画面时选。不写则走旧画面样式。 |
-| `cover` | 否 | 发布封面。`kind` 取 `face`、`versus`、`number`、`post`、`word`；`lines` 是 1–2 行大字。可填 `kicker`、`img`、`img2`、`shot`、`big`、`sign`、`bed`、`fy`、`fy2`。`bed` 取 `bars`、`people`、`grid`。图片路径相对本集 `assets/`。缺项时程序会补，但建议自己检查成图。 |
+| `cover` | 否 | 发布封面。`kind` 取 `face`、`versus`、`number`、`post`、`word`；`lines` 是 1–2 行大字。可填 `kicker`、`img`、`img2`、`shot`、`big`、`sign`、`bed`、`fy`、`fy2`。`bed` 取 `bars`、`people`、`grid`。图片路径相对本集 `assets/`。缺项时程序会补，但建议自己检查成图：`./vf cover <slug>` 单渲一张封面和主页小图，并列出程序查出的毛病。 |
 | `voice` | 否 | 配音参数对象。默认值见本机可用的声音；`provider`、`speaker` 等随供应方变。 |
 | `voice_pick` | 否 | 这条片指定的音色名字，优先于本机默认选择。写了但不可用时，自动出片按公开版的声音顺序回退并记录原因。 |
 | `voice_report` | 程序写 | 实际配音记录：`选的`、`实际`、`退回原因`。交片说明应照这份记录写。 |
@@ -40,11 +40,38 @@
 | `column` | 否 | `假如你是X`、`为什么会这样`、`同题比赛` 或空字符串。 |
 | `mechanisms` | 否 | 机制编号数组，如 `M001`。编号必须是 `M` 加三位数字。 |
 | `main_claim`、`takeaway` | 否 | 核心主张和观众带走的判断方法。 |
-| `sources` | 否 | 来源数组。每项必须有唯一非空 `id`；建议补 `url`、`title`、`org`、`published`、`retrieved`、`locator`。事实 claim 需要真实来源。 |
-| `claims` | 否 | 主张数组。每项必须有唯一 `id`、`text`、`kind`、`status`；`sources` 放已声明来源的 ID。`kind` 取 `fact`、`inference`、`analogy`、`hypothesis`、`simulation`；`status` 取 `verified`、`unverified`、`disputed`。可补 `excerpt`、`scope`、`counter`、`formula`。 |
-| `assets` | 否 | 素材数组。每项必须有唯一 `id` 和 `path`；可补 `origin`、`author`、`license`、`commercial`（布尔值）、`credit`、`sha256`、`retrieved`。 |
+| `sources` | 否 | 来源数组。每项必须有唯一非空 `id`，程序只强制这一项；`url`、`title`、`org`、`published`、`retrieved`、`locator` 要自己补全。事实 claim 必须挂真实来源，见下面「出处要做到哪一步」。 |
+| `claims` | 否 | 主张数组。每项必须有唯一 `id`、`text`、`kind`、`status`；`sources` 放已声明来源的 ID。`kind` 取 `fact`、`inference`、`analogy`、`hypothesis`、`simulation`；`status` 取 `verified`、`unverified`、`disputed`。事实写 `fact`，推断、类比、假设、模拟各标各的，不混写。可补 `excerpt`、`scope`、`counter`、`formula`。 |
+| `assets` | 否 | 素材数组。每项必须有唯一 `id` 和 `path`；可补 `origin`、`author`、`license`、`commercial`（布尔值）、`credit`、`sha256`、`retrieved`。要过 `./vf facts` 还得写授权，见下面「出处要做到哪一步」。 |
 
-`schema.py` 当前只严格校验表里的一部分字段。`base`、`cover`、`voice_pick`、`voice_report` 在原始 JSON 中给后续步骤读取，但当前 `parse_script` 不保留它们到 `Script` 对象；自动流程能否完整传到渲染：**没核实**。
+`schema.py` 当前只严格校验表里的一部分字段。`base`、`cover`、`voice_pick`、`voice_report` 不进 `Script` 对象，后面的步骤直接读 `script.json`，四项都有用：
+
+- `base`：排时间轴时读出来交给画面（`vidfactory/timeline.py`）。
+- `cover`：打发布包和 `./vf cover <slug>` 读它渲封面，并带上 `base`（`vidfactory/cover.py`、`vidfactory/publish.py`）。
+- `voice_pick`：配音前读它定声音（`vidfactory/cli.py` 的 `pick_voice`、`vidfactory/hot/produce.py`）。
+- `voice_report`：自动出片在剧本那步写；手动配音只在剧本没写声音、本机也没选过默认音色、由程序自动挑时才写。
+
+## 出处要做到哪一步
+
+分两层。第一层程序会查，第二层只能作者自己核对。
+
+**程序查的**（`./vf validate <slug>`、`./vf facts <slug>`，以 `vidfactory/schema.py`、`vidfactory/facts.py` 为准）：
+
+- 编号：`sources`、`claims`、`assets` 里的 `id` 不能重复。
+- 引用：claim 引的来源、句子引的 claim 和素材，都必须是顶层声明过的编号。
+- 登记状态：`kind` 是 `fact` 的 claim，`status` 必须是 `verified`，`sources` 至少挂一个来源。否则报错。
+- 旁白里有阿拉伯数字、这句却没挂 `claims`：只给警告，不拦。
+- 素材：每项要有非空 `license`。普通素材还要 `commercial: true`。写了 `usage: "新闻引用"` 的图要有 `origin`（来源页）和 `credit`（署名），过了也会提醒发布前自己判断授权。
+
+**程序不查的**：来源有没有填网址、网页打不打得开、原文是不是真的支持这句台词。`verified` 是作者自己填的，程序照单全收。所以检查通过只说明登记齐了，出处是否真的支持台词，要作者逐条打开来源核对。
+
+怎么标：
+
+- 事实陈述：`kind: "fact"`，登记来源。
+- 类比、推断、假设、模拟：分别标 `analogy`、`inference`、`hypothesis`、`simulation`，可以不挂来源，台词里也要说清这是类比或推断。
+- 提问、过渡句：可以不挂 claim（`claims: []`）。
+
+因此不是每一句旁白都能追到一个网址；能追到的是每一条事实陈述。
 
 ## `music.mode`
 
@@ -75,7 +102,7 @@
 | `claims`、`assets` | 可选，引用顶层已声明的 ID 数组，不可重复。 |
 | `visual` | 可选对象；有值时必须有字符串 `type`。写剧本时先用 `{"type":"Say","say":"大字","ask":"新闻"}`；排画面时填 `tpl` 和对应镜头字段。 |
 
-`visual` 的公共字段：`type` 用于剧本校验；`tpl` 是渲染器识别的镜头名，通常与 `type` 相同；`ask` 是这句在回答的问题；`heat` 可用 `cold` / `hot`；`bed` 是铺底图片路径或 `people`、`grid`、`bars`、`none`；`band` 是是否压色带。`say`、`sayHl`、`sayAt` 分别是结论大字、强调片段、入场秒数。镜头的 `at` 等时间字段均以本句起点计秒，不填会自动排节奏。图片路径相对本集 `assets/`，必须真实存在。
+`visual` 的公共字段：`type` 用于剧本校验；`tpl` 是渲染器识别的镜头名，通常与 `type` 相同；`ask` 是这句在回答的问题；`heat` 可用 `cold` / `hot`；`bed` 是铺底图片路径或 `people`、`grid`、`bars`、`none`；`band` 是是否压色带。`say`、`sayHl`、`sayAt` 分别是结论大字、强调片段、入场秒数。镜头的 `at` 等时间字段均以本句起点计秒，不填会自动排节奏。图片路径相对本集 `assets/`，必须真实存在。出处网页里的图：`./vf asset page <slug> <网页网址>` 列出页面里的图，`./vf asset grab <slug> <图片网址> --name <英文名>` 把一张下到本集 `assets/素材/`，出处和署名自己登记进顶层 `assets`。出处网页、帖子的截图：`./vf shot <slug>` 截剧本 `sources` 里的网址，加 `--url 网址…` 只截指定的几个（要装 playwright），图存在 `assets/shots/`。
 
 ## 23 种镜头字段
 
@@ -87,24 +114,35 @@
 | `Compare` | `top{title,value,img?}`, `bottom{title,value,img?}` | `sign`, `at` |
 | `Slam` | `value` | `unit`, `sub`, `img`, `at`, `stamp`, `context` |
 | `Quote` | `name`, `meta`, `quote` | `hl`, `hlAt`, `img`, `note`, `noteAt`, `say`, `sayHl`, `sayAt` |
-| `Steps` | `steps[{label,big?,img?}]` | `gap` |
-| `Mosaic` | `imgs[]`, `text` | `at` |
-| `Timeline` | `events[{date,label,hot?}]` | `title`, `at`, `gap` |
+| `Steps` | `steps[{label,big?,img?}]`（最多 3 项） | `gap` |
+| `Mosaic` | `imgs[]`（最多 4 张）, `text` | `at` |
+| `Timeline` | `events[{date,label,hot?}]`（最多 5 项） | `title`, `at`, `gap` |
 | `Line` | `points[{x,y}]` | `show`, `from`, `title`, `big`, `bigAt`, `dur`, `at`, `stamp`, `stampAt`, `img`, `unit` |
 | `Balance` | `left`, `right` | `tilt` (`none`/`left`/`right`), `at`, `say`, `sayHl`, `sayAt` |
 | `Dots` | `a{n,label}`, `b{n,label}` | `at` |
-| `Bars` | `bars[{label,value}]` | `show`, `from`, `hi`, `line`, `lineLabel`, `title`, `stamp`, `at`, `fmt` (`wanyi`/`raw`) |
-| `People` | `people[{name,hot?,pose?}]` | `act` (`stand`/`meet`/`handshake`/`argue`/`leave`/`push`/`win`), `say`, `sayHl`, `sayAt`, `at`, `note`, `noteAt` |
+| `Bars` | `bars[{label,value}]` | `show`, `from`, `hi`, `line`, `lineLabel`, `title`, `stamp`, `at`, `fmt` (`wanyi`/`raw`，默认 `wanyi`，见表后说明) |
+| `People` | `people[{name,hot?,pose?}]`（最多 3 个） | `act` (`stand`/`meet`/`handshake`/`argue`/`leave`/`push`/`win`), `say`, `sayHl`, `sayAt`, `at`, `note`, `noteAt` |
 | `Map` | `places[{name,lon,lat,hot?}]` | `route`, `title`, `say`, `sayHl`, `at`, `gap`, `pad`, `sayAt` |
 | `Icon` | `icon` | `say`, `sayHl`, `sayAt`, `sub`, `at` |
-| `Flow` | `nodes[]` | `cut`, `title`, `say`, `sayHl`, `at`, `gap`, `sayAt` |
+| `Flow` | `nodes[]`（最多 5 环） | `cut`, `title`, `say`, `sayHl`, `at`, `gap`, `sayAt` |
 | `Sat` | `places[{name,lon,lat,hot?}]` | `route`, `night`, `say`, `sayHl`, `title`, `at`, `gap`, `pad`, `sayAt` |
-| `Crowd` | `count` | `hi`, `label`, `unit`, `say`, `sayHl`, `note`, `at`, `sayAt` |
+| `Crowd` | `count`（最多摆 16000 个小人） | `hi`, `label`, `unit`, `say`, `sayHl`, `note`, `at`, `sayAt` |
 | `BigWord` | `word` | `sub`, `at`, `hl` |
 | `Chapter` | `title` | `n`, `sub`, `at` |
-| `Sankey` | `total`, `parts[{label,value}]` | `hi`, `unit`, `title`, `say`, `sayHl`, `at`, `sayAt` |
-| `Share` | `parts[{label,value}]` | `hi`, `center`, `title`, `say`, `sayHl`, `at`, `unit`, `sayAt` |
-| `Rank` | `items[{label,value?}]`, `hi` | `from`, `title`, `say`, `sayHl`, `at`, `sayAt` |
-| `Chat` | `msgs[{who,text,me?}]` | `title`, `say`, `sayHl`, `at`, `gap` |
+| `Sankey` | `total`, `parts[{label,value}]`（最多 5 项，见表后说明） | `hi`, `unit`, `title`, `say`, `sayHl`, `at`, `sayAt` |
+| `Share` | `parts[{label,value}]`（最多 5 项，见表后说明） | `hi`, `center`, `title`, `say`, `sayHl`, `at`, `unit`, `sayAt` |
+| `Rank` | `items[{label,value?}]`（最多 6 行）, `hi` | `from`, `title`, `say`, `sayHl`, `at`, `sayAt` |
+| `Chat` | `msgs[{who,text,me?}]`（最多 5 条） | `title`, `say`, `sayHl`, `at`, `gap` |
 
-例：`{"type":"Slam","tpl":"Slam","value":"384,400","unit":"公里","sub":"月地平均距离"}`。数字必须在 `claims` 与 `sources` 中找到依据。排画面后运行 `./vf validate <slug>`、`./vf facts <slug>`，再看实际画面。
+### 显示上限：超出的部分直接不画
+
+表里写了「最多 N」的，程序只取前 N 项，后面的直接丢掉。`./vf validate` 不报错，也不提醒。上限以源码为准：`vidfactory/visual/remotion/src/shots/` 下的 `shots.tsx`、`routes.tsx`、`routes2.tsx`。
+
+- `Sankey`、`Share`：只画 `parts` 的前 5 项，比例也只按这 5 项的合计算。给 6 个一样大的类别，`Share` 中心会显示 20%，而这一类在全部里只占约 16.7%。所以前 5 项的合计必须就是要展示的总体。超过 5 项时，先把尾部合成一项「其他」，或者换一种镜头。
+- `Share` 中心的数：不写 `center` 时，程序按前 5 项的合计重新算百分比；图例照写每项的 `value` 加 `unit`（默认 `%`）。`value` 不是合计 100 的百分数时，两处会对不上，要自己写 `center` 和 `unit`。
+- `Sankey` 的 `total` 是原样显示的文字，程序不拿它和 `parts` 对账。
+- `Bars`：`fmt` 不写就是 `wanyi`，柱顶的数会除以 10000、留两位小数、后面加「万亿」，等于把 `value` 当成以亿为单位。普通数量或金额请写 `"fmt": "raw"`，照原数显示。
+- `Crowd`：最多摆 16000 个小人；大字仍显示原来的 `count`（取整）。
+- `Line`、`Bars` 的 `show` 是有意只画前几个，不算截数据。
+
+例：`{"type":"Slam","tpl":"Slam","value":"384,400","unit":"公里","sub":"月地平均距离"}`。数字必须在 `claims` 与 `sources` 中找到依据。写完剧本运行 `./vf scriptlint <slug>`（有错误返回非 0）；排画面后运行 `./vf validate <slug>`、`./vf facts <slug>`，再看实际画面。

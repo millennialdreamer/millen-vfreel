@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安装和使用上的疑问
+    url: https://github.com/millennialdreamer/factreel/discussions/categories/q-a
+    about: 先看 README 的「常见问题」；还没解决就到讨论区问。
+  - name: 安全漏洞、密钥泄露、声音被冒用
+    url: https://github.com/millennialdreamer/factreel/security/advisories/new
+    about: 请走私密报告，不要开公开 issue。

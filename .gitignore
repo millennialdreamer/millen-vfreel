@@ -28,3 +28,16 @@ vidfactory/visual/remotion/src/episodes/*
 .env
 .env.*
 *.env
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+secrets.yml
+secrets.yaml
+.npmrc
+.claude/settings.local.json
+# 自己或别人的声音样本
+ref.wav

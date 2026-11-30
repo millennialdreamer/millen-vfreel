@@ -12,7 +12,7 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import coarse from "world-atlas/countries-110m.json";
 import { speedLines } from "../learn/manga";
-import { Badge, Ground, Head, Num, Tag, ease, enterStyle, fit, hitStyle, rnd, spread, units, useBase, useBeat, useShot } from "./parts";
+import { Badge, Ground, Head, Num, Tag, ease, enterStyle, fit, headBox, hitStyle, rnd, spread, units, useBase, useBeat, useShot } from "./parts";
 
 const X0 = 72, W = 936;
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -172,14 +172,15 @@ export const Chapter: React.FC<D & { n?: string; title: string; sub?: string; at
   const bg = b.id === "A" ? b.card : b.id === "D" ? b.bg : b.id === "E" ? b.bg : b.accent;
   const fg = b.id === "A" || b.id === "D" || b.id === "E" ? b.ink : b.onAccent;
   const fs = fit(title, 170, W);
+  const titleY = n ? 880 : 760;      // 副标题跟在标题下面：标题用逗号断成两行时往下让，不压在第二行上
   return (
     <Ground>
       <div style={{ position: "absolute", left: b.id === "C" ? -200 : 0, top: b.id === "C" ? 560 : 0, width: b.id === "C" ? 1480 : 1080, height: b.id === "C" ? 720 : 1920, background: bg,
         transform: b.id === "C" ? `rotate(-8deg) translateX(${(1 - p) * -1500}px)` : `translateX(${(1 - p) * -1080}px)` }} />
       {b.id === "E" || b.id === "D" ? <div style={{ position: "absolute", left: X0, top: 600, width: W * p, height: b.id === "E" ? 6 : 4, background: b.id === "E" ? b.ink : b.accent }} /> : null}
       {n ? <Num d={d} value={n} x={X0} y={640} w={W} max={220} at={at + 0.25} color={b.id === "A" || b.id === "D" || b.id === "E" ? b.accent : fg} /> : null}
-      <Head d={d} text={title} x={X0} y={n ? 880 : 760} w={W} max={fs} at={at + 0.35} color={fg} />
-      {sub ? <Head d={d} text={sub} x={X0} y={(n ? 880 : 760) + fs * 1.3} w={W} max={60} at={at + 0.55} color={b.id === "B" || b.id === "C" ? fg : b.mute} /> : null}
+      <Head d={d} text={title} x={X0} y={titleY} w={W} max={fs} at={at + 0.35} color={fg} />
+      {sub ? <Head d={d} text={sub} x={X0} y={titleY + Math.max(fs * 1.3, headBox(title, fs, W).h + 24)} w={W} max={60} at={at + 0.55} color={b.id === "B" || b.id === "C" ? fg : b.mute} /> : null}
     </Ground>
   );
 };

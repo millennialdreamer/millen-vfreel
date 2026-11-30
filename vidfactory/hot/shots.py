@@ -19,6 +19,8 @@ import re
 import sys
 from pathlib import Path
 
+from .. import net
+
 BLOCK = ("captcha", "verify you are human", "访问验证", "安全验证", "请登录", "sign in to continue", "access denied", "just a moment")
 
 
@@ -75,6 +77,11 @@ def capture(urls: dict[str, str], out: Path, timeout_ms: int = 25000, words: lis
         for sid, url in urls.items():
             if url.lower().split("?")[0].endswith(".pdf"):
                 rows.append({"id": sid, "url": url, "跳过": "PDF"})
+                continue
+            try:
+                net.check_public(url)                      # 只截公网页面：指向本机、内网的不开
+            except net.NetError as exc:
+                rows.append({"id": sid, "url": url, "跳过": str(exc)})
                 continue
             page = ctx.new_page()
             try:
@@ -330,8 +337,11 @@ def capture_posts(posts: list[dict], out: Path, timeout_ms: int = 25000) -> list
                     pics = []   # 推文自带的配图单独存一份大图，可当首帧或原件
                     for n, src in enumerate(info.get("media") or [], 1):
                         try:
-                            r = ctx.request.get(re.sub(r"name=\w+", "name=large", src), timeout=15000)
+                            big = net.check_public(re.sub(r"name=\w+", "name=large", src))
+                            r = ctx.request.get(big, timeout=15000)
                             body = r.body() if r.ok else b""
+                            if len(body) > 15_000_000:
+                                body = b""
                         except Exception:
                             body = b""
                         if len(body) > 15_000:
@@ -345,6 +355,7 @@ def capture_posts(posts: list[dict], out: Path, timeout_ms: int = 25000) -> list
                 elif k == "HN":
                     nh += 1
                     sid = f"H{nh}"
+                    net.check_public(url)
                     page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
                     page.wait_for_timeout(1500)
                     info = page.evaluate(HN_JS)

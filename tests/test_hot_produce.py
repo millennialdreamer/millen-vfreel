@@ -39,7 +39,7 @@ def clean_review(tmp_path, monkeypatch, rounds=None):
         d = tmp_path / "shots" / str(rnd)
         d.mkdir(parents=True, exist_ok=True)
         return d
-    def claude(task, prompt, cwd):
+    def claude(task, prompt, cwd, shell=True):
         (cwd / "自审.json").write_text(json.dumps({"问题": rounds.pop(0) if rounds else []}, ensure_ascii=False), "utf-8")
         return True, "ok"
     monkeypatch.setattr(produce.Job, "review_frames", frames)
@@ -59,7 +59,7 @@ def test_job_runs_all_steps_resumes_and_reports(tmp_path, monkeypatch):
     cloud = FakeCloud()
     job = produce.Job(topic(), cloud)
     assert job.run() == "待你看"
-    assert calls == ["new", "codex", "validate", "facts", "tts", "scaffold", "codex", "visuals", "mux", "qa", "publish"]
+    assert calls == ["new", "codex", "validate", "facts", "scriptlint", "tts", "scaffold", "codex", "visuals", "mux", "qa", "publish"]
     assert "自审 2 轮挑不出毛病" in cloud.posts[-1]["note"]
     assert cloud.posts[-1]["state"] == "待你看" and cloud.posts[0]["stage"] == "剧本"
     state = json.loads((tmp_path / "t_ab-12" / "状态.json").read_text("utf-8"))
@@ -106,7 +106,7 @@ def test_codex_routes_to_local_claude_by_default(tmp_path, monkeypatch):
     monkeypatch.setattr(produce.subprocess, "run", fake_run)
     assert produce._codex("x", "写剧本", tmp_path) == (True, "写好了")
     assert seen["cwd"] == tmp_path and "-p" in seen["cmd"] and "acceptEdits" in seen["cmd"]
-    assert "Bash(./vf:*)" in seen["cmd"] and "--dangerously-skip-permissions" not in seen["cmd"]
+    assert "--dangerously-skip-permissions" not in seen["cmd"] and "--add-dir" not in seen["cmd"] and "Bash(./vf:*)" not in seen["cmd"]
 
 
 def test_fast_voice_sets_quick_narration(tmp_path, monkeypatch):
@@ -282,6 +282,8 @@ def test_trash_unused_material_keeps_used(tmp_path, monkeypatch):
     monkeypatch.setattr(produce.Path, "home", lambda: tmp_path / "home")
     ep = tmp_path / "ep"
     (ep / "assets" / "素材").mkdir(parents=True)
+    assert produce.trash_unused_material(ep) == 0 and not (tmp_path / "home").exists()      # 没有废纸篓的系统：不挪文件，也不新建一个
+    (tmp_path / "home" / ".Trash").mkdir(parents=True)
     for n in ("图01.jpg", "图02.jpg"):
         (ep / "assets" / "素材" / n).write_bytes(b"x")
     (ep / "assets" / "素材" / "素材清单.json").write_text("{}", "utf-8")
@@ -370,7 +372,7 @@ def test_measure_motion_flags_nothing_new_and_empty(tmp_path):
     import shutil as sh
     import subprocess
     if not sh.which("ffmpeg"):
-        return
+        pytest.skip("需要 ffmpeg")
     v = tmp_path / "v.mp4"   # 开场 2 秒；然后 3 秒一直有新东西且铺满；最后 3 秒纯色不动
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=216x384:r=30:d=2", "-f", "lavfi", "-i", "testsrc2=s=216x384:r=30:d=3",
                     "-f", "lavfi", "-i", "color=c=black:s=216x384:r=30:d=3", "-filter_complex", "[0][1][2]concat=n=3:v=1[o]", "-map", "[o]", "-pix_fmt", "yuv420p", str(v)], check=True)
@@ -385,7 +387,7 @@ def test_slow_camera_push_does_not_count_as_something_new(tmp_path):
     import shutil as sh
     import subprocess
     if not sh.which("ffmpeg"):
-        return
+        pytest.skip("需要 ffmpeg")
     import numpy as np
     from PIL import Image
     yy, xx = np.mgrid[0:768, 0:432]   # 一张柔和的图（像压暗虚化的铺底照片），4 秒里慢慢放大 4%
@@ -403,7 +405,7 @@ def test_slowly_typed_text_counts_as_something_new(tmp_path):
     import shutil as sh
     import subprocess
     if not sh.which("ffmpeg"):
-        return
+        pytest.skip("需要 ffmpeg")
     import numpy as np
     frames = []
     for k in range(120):                 # 4 秒：深色底上每 0.2 秒多一个 20×26 的亮块（一个字），一共打 20 个
@@ -439,7 +441,7 @@ def test_local_topic_file_needs_no_cloud(tmp_path, monkeypatch):
     f.write_text(json.dumps({"title": "一个题", "insight": {"角度": [{"观众问题": "为什么", "可用": True}]}}, ensure_ascii=False), "utf-8")
     assert "slug demo-x" in produce.produce(dry_run=True, local_file=f)                # 放在 episodes/<slug>/ 里：目录名就是 slug
     ran = {}
-    monkeypatch.setattr(produce.Job, "run", lambda self: ran.update(id=self.topic["id"], slug=self.slug, cloud=self.cloud) or "待你看")
+    monkeypatch.setattr(produce.Job, "run", lambda self, restart=None: ran.update(id=self.topic["id"], slug=self.slug, cloud=self.cloud) or "待你看")
     assert produce.produce(local_file=f) == "待你看"
     assert ran == {"id": "t_local_demox", "slug": "demo-x", "cloud": None}
     bad = tmp_path / "空.json"; bad.write_text("{}", "utf-8")
@@ -523,3 +525,68 @@ def test_no_agent_uses_the_ready_script_and_never_calls_the_writer(tmp_path, mon
     assert not ok and "不会替你改稿" in why and "L01 太长" in why
     monkeypatch.setattr(produce.Job, "review_frames", lambda self, rnd: ep / "qa" / "自审" / "第1轮")
     assert job.step_自审() == (True, "") and "自己看一遍" in job.state["旁注"][0]
+
+
+def test_stuck_run_exits_nonzero_and_says_where(tmp_path, monkeypatch, capsys):
+    """出过的毛病：卡住了终端只回一个词、退出码还是 0；--no-agent 找不到稿就拿占位稿往下做。"""
+    from types import SimpleNamespace
+    from vidfactory.hot import cli_hot
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    monkeypatch.setattr(produce, "WORK", tmp_path / "hot" / "成片")
+    monkeypatch.setattr(produce, "voice_gate", lambda: "")
+    monkeypatch.setattr(produce, "_vf", lambda *a, **k: (_ for _ in ()).throw(AssertionError("没有稿不该往下做")))
+    f = tmp_path / "选题.json"
+    f.write_text(json.dumps({"id": "t_x1", "title": "题", "slug": "demo-y", "insight": {"角度": [{"钩子": "钩"}]}}, ensure_ascii=False), "utf-8")
+    args = SimpleNamespace(topic=None, url=None, dry_run=False, local=str(f), no_agent=True, restart=None)
+    with pytest.raises(SystemExit) as e:
+        cli_hot._produce(args)
+    err = capsys.readouterr().err
+    assert e.value.code == 1 and "卡在「剧本」" in err and "script.json 不存在" in err and "重跑同一条命令" in err
+    f.write_text(json.dumps({"id": "../../x", "title": "题", "insight": {"角度": [{"钩子": "钩"}]}}, ensure_ascii=False), "utf-8")
+    assert "id 只能用" in produce.produce(local_file=f)                                   # 编号会变成目录名：带路径符号的不收
+
+
+def test_from_step_redoes_that_step_and_later(tmp_path, monkeypatch):
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    monkeypatch.setattr(produce, "WORK", tmp_path / "hot" / "成片")
+    job = produce.Job({"id": "t_x2", "title": "题", "slug": "demo-z"}, None)
+    job.save(完成=list(produce.STEPS))
+    ran = []
+    for st in produce.STEPS:
+        monkeypatch.setattr(produce.Job, "step_" + st, lambda self, st=st: (ran.append(st), (True, ""))[1])
+    assert job.run() == "待你看" and ran == []                                             # 做完的题直接重跑：不重做
+    assert job.run("画面") == "待你看" and ran == ["画面", "出片", "自审", "打包"]
+
+
+def test_two_topics_never_share_one_episode_dir(tmp_path, monkeypatch):
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    monkeypatch.setattr(produce, "WORK", tmp_path / "hot" / "成片")
+    a = produce.Job({"id": "t_local_costco", "title": "甲"}, None)
+    (tmp_path / "episodes" / a.slug).mkdir(parents=True)
+    (tmp_path / "episodes" / a.slug / "选题.json").write_text(json.dumps({"id": "t_local_costco"}), "utf-8")
+    b = produce.Job({"id": "t_local_costing", "title": "乙"}, None)
+    assert produce.slug_for("t_local_costco") == produce.slug_for("t_local_costing") and b.slug != a.slug and b.slug.startswith(a.slug + "-")
+    assert produce.Job({"id": "t_local_costco", "title": "甲"}, None).slug == a.slug       # 同一道题续跑还是原来那个目录
+
+
+def test_writer_model_gets_the_narrowest_permissions(tmp_path, monkeypatch):
+    """写稿的模型会读到外面的网页和帖子。它只能读仓库、只能写这一集的目录、只能跑点名的几条 ./vf；看片那步一条命令都不给。
+    （这组参数 11-30 拿真的 claude 实测过：读仓库外、写仓库代码、python3、拼接别的命令，全被拒。）"""
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    ep = tmp_path / "episodes" / "demo-x"
+    cmd = produce.claude_cmd("claude", "写", ep)
+    allow = cmd[cmd.index("--allowedTools") + 1: cmd.index("--strict-mcp-config")]
+    assert f"Read(/{tmp_path}/**)" in allow and f"Edit(/{ep}/**)" in allow
+    assert not [a for a in allow if a in ("Read", "Write", "Edit", "Bash") or "python" in a or a.startswith("Bash(./vf:")]
+    assert all(a.startswith(("Read(", "Edit(", "Bash(../../vf ")) for a in allow) and "--add-dir" not in cmd
+    assert cmd[cmd.index("--tools") + 1] == "Read,Glob,Grep,Write,Edit,Bash"                 # 没有上网、没有子代理
+    review = produce.claude_cmd("claude", "看", ep / "qa", shell=False)
+    assert "Bash" not in review[review.index("--tools") + 1] and not [a for a in review if a.startswith("Bash(")]
+    seen = {}
+    monkeypatch.setenv("VOLC_TTS_API_KEY", "sk-secret"); monkeypatch.setenv("AZURE_TTS_KEY", "az-secret")
+    monkeypatch.setattr(produce.local, "claude_bin", lambda: "claude")
+    monkeypatch.setattr(produce.subprocess, "run", lambda cmd, **k: seen.update(k["env"]) or type("P", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    produce._claude("t", "写", ep)
+    assert seen and "VOLC_TTS_API_KEY" not in seen and "AZURE_TTS_KEY" not in seen            # 配音钥匙不带进模型的进程
+    for prompt in (produce.script_prompt("demo-x", 1), produce.scene_prompt("demo-x")):
+        assert "python3 -m" not in prompt and "../../vf validate demo-x" in prompt

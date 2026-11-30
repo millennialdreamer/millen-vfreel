@@ -19,12 +19,18 @@ BINARIES = (("ffmpeg", "合成声音和视频"), ("ffprobe", "读音视频信息
 INSTALL = "跑 ./setup.sh，或看 README「安装」"
 
 
-def _node_major() -> int:
+def _node_version() -> tuple[int, int]:
+    """Node 的 (主版本, 次版本)；读不到返回 (0, 0)。"""
     try:
         v = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
-        return int(v.lstrip("v").split(".")[0])
+        a, b = v.lstrip("v").split(".")[:2]
+        return int(a), int(b)
     except (OSError, ValueError, subprocess.SubprocessError):
-        return 0
+        return 0, 0
+
+
+def _node_major() -> int:
+    return _node_version()[0]
 
 
 def _browser() -> bool:
@@ -53,7 +59,8 @@ def run(out: Callable[[str], object] = print) -> int:
         need(bool(shutil.which(b)), f"{b}（{what}）", "没装。macOS：brew install ffmpeg node；Ubuntu：sudo apt install ffmpeg nodejs npm")
     if shutil.which("node"):
         major = _node_major()
-        need(major >= 18, f"Node.js 版本 {major or '读不到'}", "要 18 或更新")
+        ver = _node_version() if major == 18 else (major, 99)       # 画面依赖里有包要求 18.12 以上；主版本更高的不用再看次版本
+        need(major >= 18 and ver >= (18, 12), f"Node.js 版本 {major or '读不到'}", "要 18.12 或更新（macOS：brew install node；Ubuntu 系统源太旧时用 NodeSource 或 nvm）")
     need((REMOTION_DIR / "node_modules" / "remotion").exists(), "Remotion 依赖", f"在 {REMOTION_DIR.name} 目录里还没装：{INSTALL}")
     need(_browser(), "渲染用的浏览器", "还没下载（约 100MB，只下一次）：重跑 ./setup.sh，或 cd vidfactory/visual/remotion && npx remotion browser ensure")
     need((REMOTION_DIR / "public" / "fonts" / "NotoSansSC-Variable.ttf").exists(), "中文字体", "仓库文件不全，重新克隆一遍")
@@ -64,6 +71,7 @@ def run(out: Callable[[str], object] = print) -> int:
         why = f"（{report['退回原因']}）" if report["退回原因"] else ""
         out(f"  ✓ 现在出片会用：{report['实际']}{why}")
     except StageError as exc:
+        missing += 1                                         # 没有声音出不了片：算缺一样必需的
         out("  ✗ " + str(exc).replace("\n", "\n    "))
     names = catalog.local_names()
     optional(not qwen3.ready(), "本机配音模型", "没装（不花钱、用自己的声音：见技能的 声音/用自己的本机声音.md）")
@@ -71,7 +79,7 @@ def run(out: Callable[[str], object] = print) -> int:
     optional(not volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts"), "火山引擎钥匙（新版音色）", "没放（见技能的 声音/怎么开通和付费.md）")
     optional(not volc.ready("BV701_streaming"), "火山引擎钥匙（老版音色）", "没放")
     optional(not azure.ready(), "微软语音钥匙", "没放")
-    optional(bool(shutil.which("say")), "系统自带朗读", "只有 macOS 有；只够试跑")
+    optional(bool(shutil.which("say") or shutil.which("espeak-ng")), "系统自带朗读", "macOS 自带 say；Linux 装 espeak-ng（sudo apt install espeak-ng）。只够试跑")
 
     out("可选（没有也能出片）")
     optional(local.ace_python().exists(), "本机配乐模型 ACE-Step", "没装：配乐改用自己放的 audio/bgm 文件，或程序合成的垫乐")

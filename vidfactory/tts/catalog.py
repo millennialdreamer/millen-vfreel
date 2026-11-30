@@ -98,7 +98,7 @@ SAY = {"provider": "say", "voice": "Tingting", "rate": 240}   # 190 实测约 3.
 NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
   1. 付费官方音色：按 .claude/skills/vf-make/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
   2. 自己的本机声音：按 .claude/skills/vf-make/声音/用自己的本机声音.md 装本机配音模型，放一段自己的录音；
-  3. macOS 系统自带朗读（只够试跑）：这台机器上没找到 say 命令。
+  3. 系统朗读（只够试跑）：macOS 自带 say；Linux 装 espeak-ng（Ubuntu：sudo apt install espeak-ng）。这台机器上两个都没找到。
 装好后跑 ./vf doctor 看「声音」那一块。"""
 
 
@@ -132,6 +132,6 @@ def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, l
         if not ready(entry):
             return done(voice(entry, speed), f"{entry['名字']}（{entry['编号']}）")
     why.append("没放任何一家官方音色的钥匙")
-    if shutil.which("say"):
+    if shutil.which("say") or shutil.which("espeak-ng"):
         return done(SAY, "系统自带朗读（只够试跑）")
     raise StageError(NO_VOICE)

@@ -1,3 +1,4 @@
 # 跑测试用
 -r requirements.txt
 pytest>=8
+fonttools>=4.50   # tests/test_fonts.py 查字体里有没有剧本用到的字；没有它那两条测试会被跳过

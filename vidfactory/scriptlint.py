@@ -203,10 +203,13 @@ def lint_script(ep_dir: Path) -> dict:
 
 if __name__ == "__main__":
     import sys
+    failed = False
     for arg in sys.argv[1:]:
         r = lint_script(Path(arg))
+        failed = failed or bool(r["errs"])
         print(f"== {Path(arg).name}: {len(r['errs'])} 错误 / {len(r['warns'])} 警告")
         for x in r["errs"]:
             print("  ✗ " + x)
         for x in r["warns"]:
             print("  ⚠ " + x)
+    sys.exit(2 if failed else 0)      # 和 ./vf scriptlint 一样：有错误就返回 2

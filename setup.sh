@@ -48,15 +48,15 @@ echo "安装 Python 必需包…"
 if ! command -v node >/dev/null 2>&1; then
   die "没找到 Node.js。macOS 可执行 brew install node@20；Ubuntu 可按 NodeSource 官方说明安装 Node.js 20。装好后重新执行 ./setup.sh。"
 fi
-NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null) || die "Node.js 无法运行。请重新安装 Node.js 18 或更新版本。"
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null) || die "Node.js 无法运行。请重新安装 Node.js 18.12 或更新版本。"
 case "$NODE_MAJOR" in
-  ''|*[!0-9]*) die "无法识别 Node.js 版本。请安装 Node.js 18 或更新版本。" ;;
+  ''|*[!0-9]*) die "无法识别 Node.js 版本。请安装 Node.js 18.12 或更新版本。" ;;
 esac
 if [ "$NODE_MAJOR" -lt 18 ]; then
-  die "Node.js 版本过低。需要 18 或更新版本；macOS 可执行 brew install node@20，Ubuntu 请按 NodeSource 官方说明安装 Node.js 20。"
+  die "Node.js 版本过低。需要 18.12 或更新版本；macOS 可执行 brew install node@20，Ubuntu 请按 NodeSource 官方说明安装 Node.js 20。"
 fi
 if ! command -v npm >/dev/null 2>&1; then
-  die "没找到 npm。请重新安装与 Node.js 18 或更新版本配套的 Node.js。"
+  die "没找到 npm。请重新安装与 Node.js 18.12 或更新版本配套的 Node.js。"
 fi
 echo "使用 Node.js：$(node --version)"
 

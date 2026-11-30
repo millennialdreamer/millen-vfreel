@@ -154,7 +154,7 @@ def parse_v1(raw: bytes | str) -> bytes:
     try:
         row = json.loads(raw)
     except json.JSONDecodeError:
-        raise StageError(f"火山引擎配音（老接口）回的不是 JSON：{str(raw)[:200]}") from None
+        raise StageError(scrub(f"火山引擎配音（老接口）回的不是 JSON：{str(raw)[:200]}")) from None
     if row.get("code") != V1_OK:
         msg = str(row.get("message") or "")
         hint = "（这个音色还没在控制台下单）" if "access denied" in msg else ""
@@ -218,7 +218,7 @@ def parse_stream(lines) -> bytes:
             continue
         code = row.get("code", 0)
         if code not in OK_CODES:
-            raise StageError(f"火山引擎配音报错 {code}：{str(row.get('message') or '')[:300]}")
+            raise StageError(scrub(f"火山引擎配音报错 {code}：{str(row.get('message') or '')[:300]}"))
         if row.get("data"):
             audio += base64.b64decode(row["data"])
         ended = ended or code == 20000000

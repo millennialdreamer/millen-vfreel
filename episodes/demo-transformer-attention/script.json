@@ -133,7 +133,8 @@
         "sub": "词与词直接对照",
         "ask": "新闻",
         "heat": "cold",
-        "bed": "grid"
+        "bed": "grid",
+        "at": -1.0
       },
       "pause_after": 0.08
     },

@@ -258,6 +258,40 @@ def main(argv=None):
         record = asset_mod.fetch(a.slug, source, getattr(a, source), a.asset_id)
         log(f"素材已登记：{record['id']} → {record['path']}（{record['license']}，SHA256 {record['sha256']}）")
     fetch.set_defaults(fn=cmd_asset_fetch)
+    page = asset_actions.add_parser("page", help="列出一个出处网页里的图片地址（只走公网；找到想用的再 asset grab）")
+    page.add_argument("slug"); page.add_argument("url")
+    def cmd_asset_page(a):
+        for row in asset_mod.page_images(a.url):
+            print(f"{row['图']}\t{row['说明']}")
+    page.set_defaults(fn=cmd_asset_page)
+    grab = asset_actions.add_parser("grab", help="把一张图下到本集 assets/素材/<名字>.jpg（只收图片；出处和署名自己登记进 script.json）")
+    grab.add_argument("slug"); grab.add_argument("url"); grab.add_argument("--name", required=True, help="存成什么名字（英文数字，不带扩展名）")
+    def cmd_asset_grab(a):
+        dst = asset_mod.grab_image(a.slug, a.url, a.name)
+        log(f"已存 {dst.relative_to(Episode(a.slug).dir)}（剧本里写 素材/{dst.name}）")
+    grab.set_defaults(fn=cmd_asset_grab)
+    def cmd_shot(a):
+        from .hot import shots as shots_mod
+        ep = Episode(a.slug)
+        rows = shots_mod.grab(ep.dir, a.url) if a.url else shots_mod.for_episode(ep.dir)
+        for row in rows:
+            print(json.dumps(row, ensure_ascii=False))
+    sp = add("shot", cmd_shot, help="截出处网页、推文、论坛帖当素材（要装 playwright）：不带 --url 截剧本 sources 里的网址")
+    sp.add_argument("--url", nargs="+", help="只截这几个网址")
+    def cmd_cover(a):
+        from . import cover as cover_mod
+        from .paths import DIST
+        ep = Episode(a.slug)
+        script = read_json(ep.script)
+        out = DIST / ep.slug
+        out.mkdir(parents=True, exist_ok=True)
+        plan = cover_mod.plan(script, ep.dir / "assets")
+        cover_mod.render(ep.dir / "assets", plan, out / "cover.jpg")
+        cover_mod.thumb(out / "cover.jpg", out / "cover_主页小图.jpg")
+        print(f"封面：{out / 'cover.jpg'}（主体 {plan['kind']}，大字 {plan['lines']}）\n标题：{script.get('title')}")
+        for line in cover_mod.check(script, ep.dir / "assets"):
+            print("·", line)
+    add("cover", cmd_cover, help="单看封面：渲一张 + 主页小图，并列出程序查出的毛病")
     add("validate", cmd_validate, help="校验剧本")
     add("facts", cmd_facts, help="核对 claims/素材授权，并生成 dist/sources.md")
     sp = add("tts", cmd_tts, help="逐句配音，生成 master.wav + segments.json + props.json + srt"); sp.add_argument("--force", action="store_true")

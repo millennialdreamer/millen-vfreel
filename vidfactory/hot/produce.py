@@ -22,7 +22,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import notify
-from .. import cover as cover_mod, local, picture
+from .. import cover as cover_mod, local, net, picture
 try:
     from . import sync          # 云端选题工作台（可选外挂）。没有这部分时只能用 --local 拿本地选题出片
 except ImportError:
@@ -36,6 +36,14 @@ STEPS = ["剧本", "配音", "画面", "出片", "自审", "打包"]
 REVIEW_ROUNDS = 4   # 看片→挑毛病→改画面→重出，挑不出毛病才交
 CODEX_TIMEOUT = 2400
 TRIES = 2
+
+
+def say(msg: str) -> None:
+    """进度和结果说给终端听（走 stderr，不混进命令的正式输出）。原来整条流水线一个字不吐，卡住了也只回一个词。"""
+    print("[成片] " + msg, file=sys.stderr, flush=True)
+
+
+ID_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")   # 题目编号会拼进目录名和锁文件名：只收这些字符
 
 
 def slug_for(topic_id: str, now: float | None = None) -> str:
@@ -77,19 +85,32 @@ def _vf_run(*args: str, timeout: int = 3600) -> tuple[bool, str]:
 
 
 AGENT = local.get("VF_PRODUCE_AGENT", "claude")  # 默认用本机的 claude 命令行；想换别的写稿工具，设成一个 Python 文件的路径，里面写 run(task_id, prompt, write_dir, timeout) -> (成没成, 输出)
-CLAUDE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Bash(./vf:*)", "Bash(python3:*)", "Bash(npx tsc:*)", "Bash(ls:*)"]
+# 写稿、排画面、看片的模型会读到外面的网页、帖子、图片说明——里面可能藏着冲它来的指令。所以它手里的东西压到最少（11-30 实测过这组参数）：
+# 只有读、搜、写文件和跑命令这几样工具，没有上网、没有子代理、不加载任何 MCP；只许读这个仓库；只许写当前这一集的目录；
+# 命令只许跑下面这几条 ./vf 子命令（没有 python3、没有任意 shell）。仓库代码它改不了，所以它跑的 ./vf 还是原来那份。
+CLAUDE_TOOLS = "Read,Glob,Grep,Write,Edit,Bash"
+VF_FOR_AGENT = ("validate", "facts", "scriptlint", "shot", "cover", "asset page", "asset grab")
+SECRET_ENV = ("VOLC_TTS_", "AZURE_TTS_", "AWS_", "OPENAI_", "GITHUB_TOKEN", "GH_TOKEN")   # 这些环境变量不带进模型的进程
 
 
-def _claude(task_id: str, prompt: str, write: Path) -> tuple[bool, str]:
-    """本机 claude 命令行无界面跑一次：当前目录就是本集目录，只放行读写和几条检查命令。"""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"))}
+def claude_cmd(claude: str, prompt: str, write: Path, shell: bool = True) -> list[str]:
+    """无界面跑一次 claude 的完整命令行。write 是它唯一能写的目录；shell=False 时一条命令都不许跑（看片那步）。"""
+    allow = [f"Read(/{ROOT}/**)", f"Edit(/{write}/**)"]
+    if shell:
+        vf = os.path.relpath(ROOT / "vf", write)                       # 在本集目录里就是 ../../vf
+        allow += [f"Bash({vf} {sub}:*)" for sub in VF_FOR_AGENT]
+    return [claude, "-p", prompt, "--model", local.claude_model(), "--permission-mode", "acceptEdits",
+            "--tools", CLAUDE_TOOLS if shell else "Read,Glob,Grep,Write,Edit", "--allowedTools", *allow, "--strict-mcp-config"]
+
+
+def _claude(task_id: str, prompt: str, write: Path, shell: bool = True) -> tuple[bool, str]:
+    """本机 claude 命令行无界面跑一次：当前目录就是 write，权限见 claude_cmd。"""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT") + SECRET_ENV)}
     claude = local.claude_bin()
     if not claude:
         return False, "找不到 claude 命令行（写剧本、排画面、看片这三步要用它）：装好 Claude Code，或用 VF_CLAUDE_BIN 指到它"
-    cmd = [claude, "-p", prompt, "--model", local.claude_model(), "--permission-mode", "acceptEdits",
-           "--add-dir", str(ROOT), "--allowedTools", *CLAUDE_TOOLS]
     try:
-        p = subprocess.run(cmd, cwd=write, env=env, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
+        p = subprocess.run(claude_cmd(claude, prompt, write, shell), cwd=write, env=env, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False, f"{task_id} 超过 {CODEX_TIMEOUT} 秒没写完"
     except OSError as exc:
@@ -185,7 +206,6 @@ def fetch_material(topic: dict, ep: Path, limit: int = 14) -> int:
     """把素材包里的图下进本集 assets/素材/，清单标清
     每张是「原文」配图（这条新闻自己的图）还是「搜索」来的同类图、属于视频结构哪一段、用什么词搜到的；
     相关视频只记链接当参考，不下载。规矩见 .claude/skills/vf-make/2-素材.md。"""
-    from urllib.request import Request, urlopen
     mat = topic.get("material")
     if isinstance(mat, str):
         try:
@@ -235,10 +255,10 @@ def fetch_material(topic: dict, ep: Path, limit: int = 14) -> int:
         n = len(rows) + 1
         raw, jpg = out / f"图{n:02d}.raw", out / f"图{n:02d}.jpg"
         try:
-            with urlopen(Request(img["原图"], headers={"User-Agent": UA, "Accept": "image/*"}), timeout=20) as r:
-                if not r.headers.get("Content-Type", "").startswith("image/"):
-                    continue
-                raw.write_bytes(r.read(15_000_000))
+            body, ctype, _ = net.get(img["原图"], 15_000_000, "image/*")      # 只走公网、超过 15MB 不要
+            if not ctype.startswith("image/"):
+                continue
+            raw.write_bytes(body)
             ok, _ = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-frames:v", "1", "-q:v", "2", str(jpg)])
         except Exception:
             ok = False
@@ -365,6 +385,8 @@ def write_collage_index(scenes: Path, ep: Path) -> None:
 
 
 SKILL = ROOT / ".claude" / "skills" / "vf-make"   # 11-28 起：规矩只写在技能这几页，程序只叫模型去读，不在这里另写一份
+VF = "../../vf"      # 模型的当前目录是 episodes/<slug>/，它只被允许跑这个写法的几条子命令（见 claude_cmd）
+TOOLS_NOTE = "你能跑的命令只有 ../../vf 的 validate / facts / scriptlint / shot / cover / asset page / asset grab 这几条，别的命令（python3、curl、cd 等）都会被拒绝，不要试；技能页里写的 ./vf 在这里都写成 ../../vf。"
 
 
 def script_prompt(slug: str, n: int, errors: str = "") -> str:
@@ -379,7 +401,7 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
 6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-剧本.md「出处」一节。
 这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
 
-写 script.json 和 brief.md，写完在仓库根跑 ./vf validate {slug}、python3 -m vidfactory.scriptlint episodes/{slug}、./vf facts {slug}，错误清零。
+写 script.json 和 brief.md，写完在当前目录跑 {VF} validate {slug}、{VF} scriptlint {slug}、{VF} facts {slug}，错误清零。{TOOLS_NOTE}
 {('上一版机器检查没过，报错如下，逐条改掉：' + chr(10) + errors) if errors else ''}
 最后用一句中文说明写了什么。"""
 
@@ -396,14 +418,15 @@ def scene_prompt(slug: str, errors: str = "") -> str:
     return f"""你在 {ROOT} 这个仓库里给一条竖屏热点短视频排画面。画面全部由现成镜头渲染，你只填每句的 visual，不写任何代码。
 
 按顺序读、按顺序做：
-1. {SKILL}/2-素材.md：看 {ROOT}/episodes/{slug}/assets/ 下 素材/（素材清单.json）和 shots/（shots.json 是网页截图，帖子.json 是推文和论坛帖截图）里的每张图，按页里的规矩筛掉不能用的，给每句配素材，挑首帧新闻图存成 news.jpg 并在顶层 assets 登记；筛选结果写进 brief.md 的「素材」一节。已经有 news.jpg 和「素材」一节（这是按看片意见返工）就不重挑，只改被点名的句子。
+1. {SKILL}/2-素材.md：看 {ROOT}/episodes/{slug}/assets/ 下 素材/（素材清单.json）和 shots/（shots.json 是网页截图，帖子.json 是推文和论坛帖截图）里的每张图，按页里的规矩筛掉不能用的，给每句配素材；有可用的新闻原图就挑一张存成 news.jpg 并在顶层 assets 登记，没有可用原图就照这一页第五节「没有可用原图时」做（不硬找图）；筛选结果写进 brief.md 的「素材」一节。已经有 news.jpg 和「素材」一节（这是按看片意见返工）就不重挑，只改被点名的句子。
 2. {SKILL}/3-底座.md：按这集主要在回答什么、手里是什么素材，选底座写进顶层 base（已有 base 就不动）。
-3. {SKILL}/4-画面.md：每句挑镜头、填字段，写顶层 music.gen。
+3. {SKILL}/4-画面.md：每句挑镜头、填字段，写顶层 music 的 bpm 和 gen。
 4. {SKILL}/4b-封面.md：设计发布封面写进顶层 cover；封面大字和顶层 title 要互补不重复，配不上时按页里的规矩改 title。
 5. 还要看：{ROOT}/episodes/{slug}/script.json、brief.md 和 visuals/props.json（每句时长、charAt 每个字的开口秒）；字段以源码为准：{ROOT}/vidfactory/visual/remotion/src/shots/shots.tsx
 
-只许改 script.json 里每句的 visual、句子的 assets，和顶层 base、assets（只增不删）、cover、title（只为和封面互补才改）、music.gen，用 python3 读写 json（ensure_ascii=False, indent=2）；text、tts_text、claims 等其它字段一个字都不许动。
-写完在仓库根跑 ./vf validate {slug} 和 ./vf facts {slug}，错误清零。
+只许改 script.json 里每句的 visual、句子的 assets，和顶层 base、assets（只增不删）、cover、title（只为和封面互补才改）、music.bpm、music.gen，用 Edit / Write 工具改（保持 UTF-8、两格缩进、合法 JSON）；text、tts_text、claims 等其它字段一个字都不许动。
+出处网页里有能用的图：{VF} asset page {slug} <网址> 列出页面里的图，{VF} asset grab {slug} <图片网址> --name <英文名> 下到 assets/素材/，再按 2-素材.md 登记出处和署名。
+写完在当前目录跑 {VF} validate {slug} 和 {VF} facts {slug}，错误清零。{TOOLS_NOTE}
 {('上一版渲染或看片挑出的问题，逐条改掉（没点名的句子不动）：' + chr(10) + errors) if errors else ''}
 最后用一句中文说明选了哪个底座、为什么，每句用了什么镜头和素材。"""
 
@@ -416,6 +439,16 @@ class Job:
         self.state_file = self.dir / "状态.json"
         self.state = json.loads(self.state_file.read_text("utf-8")) if self.state_file.exists() else {}
         self.slug = self.state.get("slug") or topic.get("slug") or slug_for(topic["id"])
+        if not self.state.get("slug") and not topic.get("slug"):
+            # 自动起的集名只取题目编号的前 8 个字，两道题可能撞名：那个目录已经是别的题的，就在后面加这道题编号的摘要
+            owner = ROOT / "episodes" / self.slug / "选题.json"
+            try:
+                taken = owner.exists() and json.loads(owner.read_text("utf-8")).get("id") != topic["id"]
+            except (OSError, ValueError):
+                taken = True
+            if taken:
+                import hashlib
+                self.slug += "-" + hashlib.sha1(str(topic["id"]).encode("utf-8")).hexdigest()[:4]
 
     def save(self, **kw):
         self.state.update(kw, slug=self.slug, 更新=datetime.now(TOKYO).isoformat(timespec="seconds"))
@@ -435,15 +468,22 @@ class Job:
         if state in ("待你看", "卡住"):
             notify.banner("成片" + state, f"{self.topic.get('title', '')}：{note or stage}")
 
-    def run(self) -> str:
+    def run(self, restart: str | None = None) -> str:
         done = self.state.get("完成", [])
-        for step in STEPS:
+        if restart in STEPS:      # 改了稿子、素材或声音想重做：从这一步起后面的都重做
+            done = [x for x in done if STEPS.index(x) < STEPS.index(restart)]
+            self.save(完成=done)
+        elif all(x in done for x in STEPS):
+            say(f"这道题上次已经做完，发布包在 dist/{self.slug}/。改过稿子或素材想重做：加 --from 剧本（或 {'、'.join(STEPS[1:])}），从那一步起重做。")
+        for i, step in enumerate(STEPS, 1):
             if step in done:
                 continue
+            say(f"第 {i}/{len(STEPS)} 步 {step}…")
             self.report(step, "进行中")
             ok, why = getattr(self, "step_" + step)()
             if not ok:
                 self.report(step, "卡住", why)
+                say(f"卡在「{step}」：{why}\n修好后重跑同一条命令，会从这一步接着做（做完的不重做）。")
                 return "卡住"
             done.append(step)
             self.save(完成=done)
@@ -454,11 +494,15 @@ class Job:
             tail += "；画面以外：" + "；".join(self.state["旁注"])
         if self.state.get("配乐说明"):
             tail += "；配乐：" + self.state["配乐说明"]
-        self.report("打包", "待你看", f"发布包在 dist/{self.slug}/，看完满意再手动上传" + tail)
+        note = f"发布包在 dist/{self.slug}/，看完满意再手动上传" + tail
+        self.report("打包", "待你看", note)
+        say(note)
         return "待你看"
 
     def step_剧本(self):
         ep = ROOT / "episodes" / self.slug
+        if not self.agent and not (ep / "script.json").exists():
+            return False, f"episodes/{self.slug}/script.json 不存在。--no-agent 不写稿，要先把写好的剧本放在那儿（字段见 docs/script-schema.md）；想让模型写就去掉 --no-agent"
         if not (ep / "script.json").exists():
             ok, out = _vf("new", self.slug, "--title", self.topic.get("title") or self.slug)
             if not ok:
@@ -485,7 +529,7 @@ class Job:
                     errors = "写稿工具没有完成：" + out
                     continue
             checks = [_vf("validate", self.slug), _vf("facts", self.slug),
-                      _run([sys.executable, "-m", "vidfactory.scriptlint", f"episodes/{self.slug}"])]
+                      _vf("scriptlint", self.slug)]
             bad = [out for ok, out in checks if not ok]
             if not bad:
                 fast_voice(ep / "script.json")
@@ -601,7 +645,7 @@ class Job:
         chars = sum(sum(1 for c in x["text"] if "\u4e00" <= c <= "\u9fff" or c.isalnum()) for x in segs)
         moved = measure_motion(ep / "final.mp4", segs)   # 11-29：画面动没动、空不空，用数说话
         (out / "测量.json").write_text(json.dumps({"总秒数": segs[-1]["end"], "字每秒": round(chars / segs[-1]["end"], 2),
-            "说明": "最久没新东西秒＝这句里最长隔多久才有新东西出现（镜头慢推不算）；有内容占比＝字幕以上的画面里有东西的地方占多少。「不达标」必须报，「提醒」对着图判断。标准见 6-自审.md。",
+            "说明": "最久没新东西秒＝这句里最长隔多久才有新东西出现（镜头慢推不算）；有内容占比＝字幕以上的画面里有东西的地方占多少。「不达标」要报（例外见 6-自审.md），「提醒」对着图判断。标准见 6-自审.md。",
             "素材提醒": picture.photo_notes(script_lines, ep / "assets"),
             "封面": cover_note,
             "句子": [{"id": x["id"], "秒": [x["start"], x["end"]], "旁白": x["text"], **moved.get(x["id"], {})} for x in segs]}, ensure_ascii=False, indent=2), "utf-8")
@@ -633,7 +677,7 @@ class Job:
             return True, ""
         for rnd in range(1, REVIEW_ROUNDS + 2):
             shots = self.review_frames(rnd)
-            ok, out = _claude(f"{self.slug}-自审{rnd}", review_prompt(self.slug, shots), shots)
+            ok, out = _claude(f"{self.slug}-自审{rnd}", review_prompt(self.slug, shots), shots, shell=False)
             try:
                 verdict = json.loads((shots / "自审.json").read_text("utf-8"))
             except (OSError, ValueError):
@@ -689,11 +733,15 @@ def trash_unused_material(ep: Path) -> int:
         used = (ep / "script.json").read_text("utf-8")
     except OSError:
         return 0
+    if not (Path.home() / ".Trash").is_dir():      # 没有废纸篓的系统（Linux）：不替人挪文件，原样留着
+        return 0
     trash = Path.home() / ".Trash" / f"vf未用素材_{ep.name}_{datetime.now().strftime('%m%d%H%M%S')}"
     moved = 0
     for folder in ("素材", "news"):
+        if (ep / "assets" / folder).is_symlink():
+            continue
         for f in sorted((ep / "assets" / folder).glob("*.jpg")):
-            if f"{folder}/{f.name}" in used:
+            if f.is_symlink() or f"{folder}/{f.name}" in used:
                 continue
             trash.mkdir(parents=True, exist_ok=True)
             shutil.move(str(f), str(trash / f"{folder}_{f.name}"))
@@ -827,6 +875,8 @@ def load_local(path: Path) -> dict:
         raise StageError(f"slug 只能用小写英文、数字和连字符：{slug!r}")
     if not str(topic.get("id") or "").strip():
         topic["id"] = "t_local_" + (re.sub(r"[^a-z0-9]", "", (slug or path.stem).lower())[:24] or "topic")
+    if not isinstance(topic["id"], str) or not ID_OK.fullmatch(topic["id"]):
+        raise StageError(f"选题的 id 只能用英文、数字、下划线和连字符（它会变成目录名）：{topic['id']!r}")
     return topic
 
 
@@ -844,7 +894,7 @@ def voice_gate() -> str:
     return ""
 
 
-def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool = False, local_file: str | Path | None = None, agent: bool = True) -> str:
+def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool = False, local_file: str | Path | None = None, agent: bool = True, restart: str | None = None) -> str:
     from ..util import StageError
     WORK.mkdir(parents=True, exist_ok=True)
     if local_file:
@@ -867,7 +917,7 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
         if not held:
             return "这道题已经有别的进程在做，这次跳过"
         _HOLD.append(held)
-        return Job(topic, None, agent=agent).run()
+        return Job(topic, None, agent=agent).run(restart)
     if sync is None:
         return "这个版本不带云端选题工作台：用 ./vf hot produce --local <选题.json> 拿本地选题出片（格式见 docs/选题格式.md）"
     cloud = sync.Cloud(ROOT, url)
@@ -905,4 +955,6 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
     if dry_run:
         n, a = pick_angle(topic)
         return f"会做：{topic['title']}（角度{n}：{a.get('观众问题') or a.get('钩子')}），slug {slug_for(topic['id'])}，排队 {len(ids)} 题"
-    return Job(topic, cloud).run()
+    if not isinstance(topic.get("id"), str) or not ID_OK.fullmatch(topic["id"]):
+        return f"选题的 id 不合规（只能用英文、数字、下划线和连字符）：{topic.get('id')!r}"
+    return Job(topic, cloud).run(restart)

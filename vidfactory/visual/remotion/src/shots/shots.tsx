@@ -167,6 +167,12 @@ export const Timeline: React.FC<D & { events: Evt[]; title?: string; at?: number
   const b = useBase(); const sh = useShot(); const ev = events.slice(0, 5), n = ev.length; const gap = gap0 ?? spread(sh, n, at, 0.8);
   const y0 = 360, y1 = n <= 2 ? 930 : n === 3 ? 1120 : 1250, step = n > 1 ? (y1 - y0) / (n - 1) : 0, LX = X0 + 24, ds = n <= 2 ? 60 : n === 3 ? 50 : 42;
   const p = ease(d, at, Math.max(0.4, (n - 1) * gap + 0.2));
+  // 每条事件的字不能伸到下一条的日期里：这条用逗号断成两行时，按两条之间剩下的高度把字收小
+  const labelMax = (e: { label: string; hot?: boolean }, i: number) => {
+    const base = (n <= 2 ? 200 : n === 3 ? 136 : n === 4 ? 104 : 86) * (e.hot ? 1 : 0.84);
+    if (i >= n - 1 || !step) return base;
+    return Math.min(base, Math.floor((step - 12 - ds - 16) / (headBox(e.label, base, W - 110).lines * 1.16)));
+  };
   return <Ground>
     {title ? <Tag d={d} text={title} x={X0} y={196} strong /> : null}
     <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
@@ -177,7 +183,7 @@ export const Timeline: React.FC<D & { events: Evt[]; title?: string; at?: number
       return <React.Fragment key={i}>
         <div style={{ position: "absolute", left: LX - 20, top: y - 20, width: 40, height: 40, borderRadius: b.id === "B" || b.id === "E" ? 0 : 20, background: e.hot ? b.accent : b.id === "A" ? b.ink : b.ink, transform: `scale(${k})` }} />
         <div style={{ position: "absolute", left: LX + 60, top: y - 30 - ds, fontFamily: b.mono, fontWeight: 700, fontSize: ds, lineHeight: 1, color: e.hot ? b.accent : b.mute, opacity: lin(d, t, 0.15) }}>{e.date}</div>
-        <Head d={d} text={e.label} x={LX + 60} y={y - 18} w={W - 110} max={(n <= 2 ? 200 : n === 3 ? 136 : n === 4 ? 104 : 86) * (e.hot ? 1 : 0.84)} at={t + 0.08} color={e.hot ? b.accent : undefined} />
+        <Head d={d} text={e.label} x={LX + 60} y={y - 18} w={W - 110} max={labelMax(e, i)} at={t + 0.08} color={e.hot ? b.accent : undefined} />
       </React.Fragment>; })}
   </Ground>;
 };
@@ -270,7 +276,7 @@ export const Dots: React.FC<D & { a: { n: number; label: string }; b: { n: numbe
   const f = (v: number) => v.toLocaleString("zh-CN");
   const sq = b.id === "B" || b.id === "E";
   return <Ground>
-    <Head d={d} text={`${a.label} ${f(a.n)}`} x={X0} y={220} w={W} max={110} at={0.05} color={b.accent} />
+    <Head d={d} text={`${a.label} ${f(a.n)}`} x={X0} y={220} w={W} max={Math.min(110, Math.floor(202 / (headBox(`${a.label} ${f(a.n)}`, 110, W).lines * 1.16)))} at={0.05} color={b.accent} />
     <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
       {Array.from({ length: 100 }, (_, i) => { const row = Math.floor(i / 10), col = i % 10; const t = at + row * 0.06 + col * 0.012;
         const k = interpolate(d - t, [0, 0.12, 0.2], [0, 1.15, 1], cl); const on = i < ka;

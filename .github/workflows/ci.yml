@@ -5,6 +5,11 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# 同一个分支或 PR 连着推：只跑最新那次，旧的取消
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python:
     name: Python 测试（${{ matrix.os }}）
@@ -20,6 +25,8 @@ jobs:
       TZ: Asia/Tokyo
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -47,6 +54,8 @@ jobs:
         working-directory: vidfactory/visual/remotion
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 18

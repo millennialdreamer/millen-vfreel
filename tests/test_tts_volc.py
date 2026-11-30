@@ -58,7 +58,7 @@ def test_keys_come_from_file_or_env_and_missing_is_explained(tmp_path, monkeypat
 
 def test_synthesize_writes_48k_mono_wav(tmp_path, monkeypatch):
     if not shutil.which("ffmpeg"):
-        return
+        pytest.skip("需要 ffmpeg")
     mp3 = tmp_path / "src.mp3"   # 假装接口返回的 mp3：1 秒的音
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=220:d=1", "-ar", "24000", str(mp3)], check=True)
     seen = {}

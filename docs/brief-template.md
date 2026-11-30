@@ -1,6 +1,6 @@
-# brief 模板（每集开工前写进 episodes/<slug>/brief.md；vf jury 会把它一起交给评委）
+# brief 模板（每集开工前写进 episodes/<slug>/brief.md；筛素材、选底座的记录也记在这份里）
 
-> 来源：Xilo 抖音 XML 模板（采集 002）、Winhao 六步（017）、xilo-opus-video brief-template（MIT）。写完再写 script.json。
+> 写法参考了 xilo-opus-video 的 brief-template（MIT）。写完再写 script.json。
 
 ```xml
 <role>你是这条片的导演、动态设计师和工程师。award-shortlist / 高端商业水准；一个干净但像模板的结果算失败。</role>
@@ -19,22 +19,22 @@ hero：画面主角，一个具体物件或角色（一张彩票、一枚硬币�
 主题：……
 看完要记住的一句话：……（一句，不超过 20 字）
 时长/画幅：约 35 秒，1080×1920，30fps
-风格卡：docs/styles/<name>.md（只用卡里的色板和字体）
-声音：中文配音 + 本机 ACE-Step 配乐（drop 对第一个爆点）
+底座：A–E 选一个，写进 script.json 顶层的 base（怎么选见 .claude/skills/vf-make/3-底座.md；剧本和素材定了再选，一条片只用一个）
+声音：中文配音 + 配乐（本机有配乐模型就用生成曲，没有就用自己放的曲子或程序合成的垫乐；重拍对第一个爆点）
 </inputs>
 
 <hook>
 第 0 帧：完整画面，自带一个冲突（数字已经亮着 / 一个东西正要出事）。不黑屏渐亮。
-0.3–2 秒：第一句用"你/他"做主语的一句大白话，直接说出反常识的事实或问题。
-3 秒内：一个尺度变化（拉远揭示 / 粒子聚形 / 物体剖开）。
-5 秒内：反转那一拍——收暗、定格、砸出大号数字 + 冲击音。
+第一句：必须是新闻本身，钩子长在新闻里，不另起一句抽象问题。
+钩子在第一、二句，从五种里挑一种：反常的数字 / 硬核事大白话 / 人人有过的痛点 / 名人或大公司 / 第二人称（见 .claude/skills/vf-make/1-剧本.md 的「钩子」一节）。
+钩子里的数字和说法必须挂 claim，不为抓人夸大。
 </hook>
 
 <protagonist>全片唯一的主角物件：……（= pitch 里的 hero；开头出现、中途变形、结尾回来）</protagonist>
 
 <caption_layers>
 大字只放字幕里没有的那层意思：字幕说"平均要买 11.4 万年"，大字不写"11.4万年"，写"×23 部人类文明史"之类的换算/后果/对比。
-实在要让大字重复原句的词，这句设 cap: "quiet"（字幕让位），别让配音、字幕、大字三遍说同一件事。
+热点片的字幕统一是白字黑边、整段出现（cap: "plain"，不配英文副字幕），自动出片会把每句都写成这样，所以不要靠 cap: "quiet" 让字幕让位。大字和原句撞了就改大字，别让配音、字幕、大字三遍说同一件事。
 </caption_layers>
 
 <structure>
@@ -50,7 +50,8 @@ hero：画面主角，一个具体物件或角色（一张彩票、一枚硬币�
 </avoid>
 
 <check>
-先跑 python3 -m vidfactory.scriptlint episodes/<slug>：0 错误，警告逐条处理或写明理由。
-先只做前 15 秒样片（vf sample），vf lint 0 错误再做整条；vf jury 的分数和意见只当参考，不设及格线。
+先跑 ./vf scriptlint <slug>：0 错误（有错误时命令返回非 0），警告逐条处理或写明理由。再跑 ./vf validate <slug> 和 ./vf facts <slug>。
+要单查每句第 0 帧是不是空画面：./vf firstframe <slug>（先配过音、排好画面再查）。
+完整的看片自审见 .claude/skills/vf-make/6-自审.md。
 </check>
 ```

@@ -29,7 +29,7 @@ def _slug_ident(slug: str) -> str:
 def write_registry() -> list[str]:
     """扫 src/episodes/<slug>/index.tsx，生成 registry.ts。没有 scenes 的集走 AutoScene。"""
     EPISODES_SRC.mkdir(parents=True, exist_ok=True)
-    slugs = sorted(p.parent.name for p in EPISODES_SRC.glob("*/index.tsx"))
+    slugs = sorted(p.parent.name for p in EPISODES_SRC.glob("*/index.tsx") if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", p.parent.name))   # 目录名要拼进 import，只认规矩的名字
     imports = [f'import {{ scenes as {_slug_ident(s)} }} from "./{s}";' for s in slugs]
     entries = [f'  "{s}": {_slug_ident(s)},' for s in slugs]
     body = (
@@ -160,8 +160,9 @@ def scaffold_scenes(ep: Episode, props: dict, force: bool = False) -> Path:
     if target.exists() and not force:
         raise StageError(f"{target} 已存在，加 --force 覆盖")
     ep.scenes_dir.mkdir(parents=True, exist_ok=True)
+    one = lambda t: " ".join(str(t).split())           # 写进注释的字一律压成一行：稿子里带换行的话，后半截会被当成代码
     parts = [
-        f"// {props['slug']} — {props['title']}",
+        f"// {one(props['slug'])} — {one(props['title'])}",
         "// 每个 line id 对应一个 Scene 组件；没写的 id 自动走 AutoScene。",
         'import React from "react";',
         'import type { SceneRegistry, SceneProps } from "../../types";',
@@ -173,8 +174,8 @@ def scaffold_scenes(ep: Episode, props: dict, force: bool = False) -> Path:
         name = "Scene_" + re.sub(r"[^A-Za-z0-9_]", "_", ln["id"])
         names.append((ln["id"], name))
         parts += [
-            f"// {ln['id']} 旁白：{ln['text']}",
-            f"// 画面要求：{ln['visualPrompt'] or '（未填 visual_prompt）'}",
+            f"// {one(ln['id'])} 旁白：{one(ln['text'])}",
+            f"// 画面要求：{one(ln['visualPrompt'] or '（未填 visual_prompt）')}",
             f"const {name}: React.FC<SceneProps> = ({{ line, theme }}) => (",
             f"  <KineticText text={{line.onScreen}} theme={{theme}} />",
             ");", "",

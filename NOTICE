@@ -3,12 +3,19 @@ Copyright 2026 millennialdreamer
 
 本项目原创代码和文档采用 Apache License 2.0。完整条文见根目录 LICENSE。
 
-本项目可能随源码一同分发以下字体；它们不属于 Apache License 2.0 的授权范围：
+以下内容随源码一同分发，但不是本项目原创，不属于 Apache License 2.0 的授权范围：
+
+* ToonFlow 的小人动画引擎（`vidfactory/visual/remotion/src/vendor/toonflow/`）
+  Copyright (c) 2026 ToonFlow Studio. MIT License；许可原文在同一目录的 LICENSE。
+  来源：https://github.com/ZALPRO/toonflow
+* NASA Blue Marble / Black Marble 地球底图（`vidfactory/visual/remotion/public/learn/nasa/`）
+  来源：NASA。按 NASA 图像使用指引注明来源，不代表 NASA 背书。
+
+字体：
 
 * Noto Sans SC（`vidfactory/visual/remotion/public/fonts/NotoSansSC-Variable.ttf`）
   Copyright 2014-2021 Adobe. SIL Open Font License 1.1；保留名称：Source。
-* Noto Serif SC（`vidfactory/visual/remotion/public/fonts/NotoSerifSC[wght].ttf` 与
-  `NotoSerifSC-GB.woff2`）
+* Noto Serif SC 的子集（`vidfactory/visual/remotion/public/fonts/NotoSerifSC-GB.woff2`）
   Copyright 2017-2024 Adobe. SIL Open Font License 1.1。
 * Lora（`vidfactory/visual/remotion/public/fonts/Lora[wght].ttf` 与
   `Lora-Italic[wght].ttf`）

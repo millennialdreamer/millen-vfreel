@@ -117,3 +117,23 @@ def test_facts_lists_claim_usage_and_writes_source_markdown(tmp_path):
     script_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
     report = facts.run(SimpleNamespace(script=script_path, slug="demo"), tmp_path / "dist")
     assert report["sources_path"].read_text(encoding="utf-8") == text
+
+
+def test_shot_names_match_the_render_code_and_typos_are_flagged():
+    """剧本里能写的镜头名以画面工程登记的为准；写错名字渲染时会悄悄退成纯文字，校验要提醒出来。"""
+    import re
+    from pathlib import Path
+    from vidfactory import schema
+    src = Path(__file__).resolve().parents[1] / "vidfactory/visual/remotion/src/shots"
+    names = set()
+    for f, var in (("shots.tsx", "SHOTS"), ("routes.tsx", "ROUTES"), ("routes2.tsx", "ROUTES2")):
+        body = re.search(rf"export const {var}[^=]*=\s*\{{([^}}]*)\}}", (src / f).read_text("utf-8")).group(1)
+        names |= {part.split(":")[0].strip() for part in body.split(",") if part.strip()}
+    assert names | {"Opener"} == set(schema.SHOT_NAMES), names ^ (set(schema.SHOT_NAMES) - {"Opener"})
+    line = lambda v: type("L", (), {"id": "L01", "text": "短句", "visual_prompt": "", "visual": v})()
+    warn = lambda v: schema.warnings_for(type("S", (), {"lines": [line(v)]})())
+    assert any("Salm" in w and "纯文字" in w for w in warn({"type": "Salm", "tpl": "Salm"}))
+    assert any("按 tpl 画" in w for w in warn({"type": "Slam", "tpl": "Icon", "icon": "Cpu"}))
+    assert any("newsphoto.NewsPhoto" in w for w in warn({"type": "NewsPhoto", "tpl": "NewsPhoto"}))
+    assert warn({"type": "Slam", "tpl": "Slam", "value": "3"}) == [] and warn({"type": "Say", "say": "字"}) == []
+    assert warn({"type": "NewsPhoto", "component": "newsphoto.NewsPhoto", "src": "news.jpg"}) == []

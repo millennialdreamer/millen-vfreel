@@ -23,7 +23,7 @@ def test_registered_and_missing_voice_is_explained(tmp_path, monkeypatch):
 def test_batch_resumes_after_worker_crash_and_drops_stale_leftovers(tmp_path, monkeypatch):
     # 11-29：外置盘掉线，配音进程读到第 12 句崩了。读完的留着，只接着读剩下的；上回留下的半成品要是字变了就不能用。
     if not shutil.which("ffmpeg"):
-        return
+        pytest.skip("需要 ffmpeg")
     import json, sys
     voices = tmp_path / "voices"; (voices / "甲").mkdir(parents=True)
     (voices / "甲" / "ref.wav").write_bytes(b"x"); (voices / "甲" / "ref.txt").write_text("参考", "utf-8")

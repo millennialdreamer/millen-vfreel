@@ -4,23 +4,15 @@
 
 ## 画面工程直接依赖
 
-下列许可字段来自各包已安装的 `package.json`。版本以画面工程的 `package.json` 为准。
+下列许可字段来自各包已安装的 `package.json`。版本以画面工程的 `package.json` 为准。这里只列直接依赖；它们带进来的间接依赖由 npm 安装，许可见各包自己的 `package.json`（Remotion 自家的几个内部包同样按 Remotion 条款）。
 
 | 名称 | 用在哪 | 许可 | 网址 | 要注意什么 |
 |---|---|---|---|---|
 | @phosphor-icons/react 2.1.10 | 图标 | MIT | https://github.com/phosphor-icons/react | 分发包代码时保留许可。 |
 | @react-three/fiber 9.8.1 | Three.js 画面 | MIT | https://github.com/pmndrs/react-three-fiber | 分发包代码时保留许可。 |
 | @remotion/cli 4.0.529 | 渲染命令 | SEE LICENSE IN LICENSE.md | https://github.com/remotion-dev/remotion/blob/v4.0.529/LICENSE.md | 属于 Remotion 许可，不是 MIT。 |
-| @remotion/fonts 4.0.529 | 字体加载 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
-| @remotion/layout-utils 4.0.529 | 布局 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
-| @remotion/light-leaks 4.0.529 | 光效 | Remotion License | https://github.com/remotion-dev/remotion/blob/v4.0.529/LICENSE.md | 按 Remotion 条款使用。 |
-| @remotion/motion-blur 4.0.529 | 动态模糊 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
-| @remotion/noise 4.0.529 | 噪声效果 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
 | @remotion/paths 4.0.529 | 路径动画 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
-| @remotion/starburst 4.0.529 | 光芒效果 | Remotion License | https://github.com/remotion-dev/remotion/blob/v4.0.529/LICENSE.md | 按 Remotion 条款使用。 |
 | @remotion/three 4.0.529 | Three.js 接口 | MIT | https://github.com/remotion-dev/remotion | 分发包代码时保留许可。 |
-| @remotion/transitions 4.0.529 | 转场 | 包里的许可字段写的是 UNLICENSED | https://www.npmjs.com/package/@remotion/transitions | 本项目不分发它，由 npm 安装；出片用到的镜头没有引用它。商用前按 Remotion 的条款自己核对。 |
-| @tabler/icons-react 3.53.0 | 图标 | MIT | https://github.com/tabler/tabler-icons | 分发包代码时保留许可。 |
 | d3-geo 3.1.1 | 地图投影 | ISC | https://github.com/d3/d3-geo | 地图数据另看来源。 |
 | react 19.2.3 | 画面界面 | MIT | https://github.com/facebook/react | 分发包代码时保留许可。 |
 | react-dom 19.2.3 | 画面界面 | MIT | https://github.com/facebook/react | 分发包代码时保留许可。 |
@@ -59,18 +51,27 @@
 |---|---|---|---|---|
 | Qwen3-TTS 及 CustomVoice 预置音色 | 本机配音 | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice | 官方模型页的原文是 `license: apache-2.0`。预置音色的录音来源没有逐个核实；不得据此克隆或冒充真人。 |
 | mlx-audio | 本机音频推理 | MIT | https://github.com/Blaizzy/mlx-audio/blob/main/LICENSE | 原文："Permission is hereby granted, free of charge"；分发副本时保留版权和许可。 |
-| whisper-large-v3-turbo | 听写 | Apache-2.0（模型页） | https://huggingface.co/mlx-community/whisper-large-v3-turbo-fp16 | 模型页标 `License: apache-2.0`。OpenAI Whisper 源代码是 MIT：https://github.com/openai/whisper/blob/main/LICENSE 。模型和代码不要混写。 |
+| whisper-large-v3-turbo（mlx-community 转换版） | 听写 | 转换仓库页面没有标许可；上游 OpenAI 模型卡标 MIT | https://huggingface.co/mlx-community/whisper-large-v3-turbo | 上游：https://huggingface.co/openai/whisper-large-v3-turbo 。转换文件有没有单独的授权条件没核实；商用前自己确认，或换一个许可写明的转换版。 |
 | ACE-Step 1.5 | 本机配乐 | MIT | https://huggingface.co/ACE-Step/Ace-Step1.5 | 模型页标 `License: mit`；代码仓库原文为 “MIT License”。模型包内的其他组件仍要看各自条款。 |
 | Breeze TTS 2 代码 | 可选本机配音 | Apache-2.0 | https://huggingface.co/BreezeBlue/Breeze-TTS-2 | 只适用于代码。 |
 | Breeze TTS 2 权重、衍生模型和自托管输出 | 可选本机配音 | BreezeBlue Research and Non-Commercial License | https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE | 原文："Commercial use requires a separate written license from BreezeBlue." 非商用不等于可拿来商用出片。 |
+
+## 随源码的第三方代码和图片
+
+| 名称 | 在哪 | 许可 | 来源 | 要注意什么 |
+|---|---|---|---|---|
+| ToonFlow 的小人动画引擎（stick.tsx） | `vidfactory/visual/remotion/src/vendor/toonflow/` | MIT，Copyright (c) 2026 ToonFlow Studio | https://github.com/ZALPRO/toonflow | 不是本项目原创，不在 Apache-2.0 的授权范围内。许可原文和取用时的提交号在同一目录的 `LICENSE`、`SOURCE_COMMIT`；再分发时一起带上。 |
+| NASA Blue Marble / Black Marble 两张地球底图 | `vidfactory/visual/remotion/public/learn/nasa/` | NASA 素材一般不受版权限制 | https://www.nasa.gov/nasa-brand-center/images-and-media/ | 卫星镜头的底图。按 NASA 的使用指引注明来源（镜头画面里已标「底图：NASA」）；不得暗示 NASA 为你的内容背书，不使用 NASA 标志。 |
+| world-atlas 里的国界数据 | 由 npm 安装 | ISC；数据源自 Natural Earth（公有领域） | https://github.com/topojson/world-atlas | 地图镜头用。国界画法不代表任何立场，发布前按所在地规定自查。 |
+
+模型的许可只管模型本身：它不代表预置说话人的录音、你喂进去的声音、或生成的仿声已经取得了声音权和本人同意。只用自己的声音或有明确授权的声音。
 
 ## 随源码的字体
 
 | 名称 | 用在哪 | 许可 | 网址 | 要注意什么 |
 |---|---|---|---|---|
 | NotoSansSC-Variable.ttf | 中文无衬线字体 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/notosanssc/OFL.txt | 原文："Copyright 2014-2021 Adobe ... with Reserved Font Name 'Source'"。仓库已有对应 OFL 文本。 |
-| NotoSerifSC[wght].ttf | 中文衬线字体 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt | 字体文件里写的版权：(c) 2017-2024 Adobe。许可全文在 `LICENSES/OFL-NotoSerifSC.txt`。 |
-| NotoSerifSC-GB.woff2 | Noto Serif SC 的裁剪版 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt | 用 fontTools 从上面那个字体裁出的子集（GB2312 汉字、ASCII、常用标点）。许可同上。 |
+| NotoSerifSC-GB.woff2 | Noto Serif SC 的裁剪版 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt | 用 fontTools 从 Noto Serif SC 可变字体裁出的子集（原版 24MB，不随源码带；要重新裁就从 Google Fonts 下原版）（GB2312 汉字、ASCII、常用标点）。许可同上。 |
 | Lora[wght].ttf | 拉丁文字体 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/lora/OFL.txt | 原文："Copyright 2011 The Lora Project Authors ... with Reserved Font Name \"Lora\"." 许可全文在 `LICENSES/OFL-Lora.txt`。 |
 | Lora-Italic[wght].ttf | 拉丁斜体 | SIL Open Font License 1.1 | https://github.com/google/fonts/blob/main/ofl/lora/OFL.txt | 同上。 |
 

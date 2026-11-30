@@ -10,11 +10,25 @@ body:
       description: 简短说明遇到的问题。
     validations:
       required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 卡在哪一步？
+      options: ["装环境（setup.sh / doctor）", "剧本", "配音", "画面（渲染）", "出片（配乐、合成）", "自审", "打包", "其他"]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交号
+      description: git rev-parse --short HEAD 的输出，或发布版本号
+    validations:
+      required: true
   - type: textarea
     id: reproduce
     attributes:
       label: 复现步骤
-      description: 请提供最少的复现步骤和输入。
+      description: 尽量用仓库自带的示例复现（episodes/demo-…）。写出你跑的那条命令。
       placeholder: |
         1. …
         2. …
@@ -37,7 +51,7 @@ body:
     id: logs
     attributes:
       label: 相关日志
-      description: 提交前删除钥匙、个人信息和本机文件路径。
+      description: 贴失败那一步的最后十来行就够。提交前删掉密钥、个人信息和本机路径；不要贴整份 doctor 输出、声音样本或题包。
       render: text
     validations:
       required: false

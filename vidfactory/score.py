@@ -36,10 +36,6 @@ def _add(buf, x, t, gain=1.0, pan=0.0):
     buf[i0:i0 + m, 1] += x[s:s + m] * gain * r * 1.414
 
 
-def _env(n, a=0.005, d=0.2):
-    t = np.arange(n) / SR
-    return np.minimum(t / max(a, 1e-4), 1) * np.exp(-t / d)
-
 
 def kick(rng):
     n = int(0.35 * SR); t = np.arange(n) / SR

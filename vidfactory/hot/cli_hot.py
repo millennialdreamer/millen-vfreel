@@ -133,7 +133,16 @@ def _auto(args):
 
 def _produce(args):
     from . import produce
-    print(produce.produce(topic_id=args.topic, url=args.url, dry_run=args.dry_run, local_file=args.local, agent=not args.no_agent))
+    out = produce.produce(topic_id=args.topic, url=args.url, dry_run=args.dry_run, local_file=args.local, agent=not args.no_agent, restart=args.restart)
+    print(out)
+    # 做成了、只是预览、或者这次没活可干：算正常结束；卡住、读不了选题、没有声音：返回 1，脚本和定时任务才看得出来
+    if not (out == "待你看" or out.startswith(("会做：", "没有待做的题", "已有 ", "这道题已经有别的进程"))):
+        raise SystemExit(1)
+
+
+def produce_steps() -> list[str]:
+    from .produce import STEPS
+    return list(STEPS)
 
 
 def register(sub, add):
@@ -141,8 +150,10 @@ def register(sub, add):
     hot = add("hot", _status, slug=False, help="热点出片（produce）；带云端选题工作台时还有采集、解构、同步")
     actions = hot.add_subparsers(dest="hot_action", required=True)
     make = actions.add_parser("produce", help="自动出片：剧本→配音→画面→出片→自审→打包（一次一条，不上传）。--local 拿本地选题；不带时拉云端工作台标了要做的题")
-    make.add_argument("--topic", help="只做指定 topic_id（卡住后重跑也用它）")
-    make.add_argument("--url", help="工作台根地址（默认读取 VF_INSIGHT_URL）")
+    cloud_only = (lambda text: text) if WORKBENCH else (lambda text: argparse.SUPPRESS)   # 没接云端工作台时这两个参数用不上，帮助里不列
+    make.add_argument("--topic", help=cloud_only("只做指定 topic_id（卡住后重跑也用它）"))
+    make.add_argument("--url", help=cloud_only("工作台根地址（默认读取 VF_INSIGHT_URL）"))
+    make.add_argument("--from", dest="restart", choices=produce_steps(), metavar="步骤", help="从这一步起重做（改了稿子、素材或声音之后用）：" + " / ".join(produce_steps()))
     make.add_argument("--dry-run", action="store_true", help="只说会做哪题")
     make.add_argument("--local", metavar="选题.json", help="拿一份本地选题直接出片，不连云端（格式见 docs/选题格式.md）")
     make.add_argument("--no-agent", action="store_true", help="和 --local 一起用：不调用 claude，拿 episodes/<slug>/ 里现成的 script.json 直接配音、渲染、打包（示例片、自己写好的稿）")

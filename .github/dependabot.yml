@@ -1,0 +1,17 @@
+# 只开安全更新的自动 PR：版本例行升级不自动提（画面依赖锁死在一个 Remotion 版本上，要升级得整套一起升并重跑渲染）。
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+  - package-ecosystem: "npm"
+    directory: "/vidfactory/visual/remotion"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
