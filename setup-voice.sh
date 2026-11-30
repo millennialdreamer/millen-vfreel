@@ -80,7 +80,7 @@ if [ ! -x "$VENV/bin/python" ]; then
   echo "建配音专用的 Python 环境（$($PYTHON --version)）…"
   "$PYTHON" -m venv "$VENV" || die "建 Python 环境失败。"
 fi
-echo "安装配音要的包（mlx-audio、mlx-whisper 等，几百 MB）…"
+echo "安装配音要的包（mlx-audio、mlx-whisper 等，装好约 1.5GB；已经装过会很快）…"
 "$VENV/bin/python" -m pip install --upgrade pip >/dev/null || die "升级 pip 失败。检查网络后重试。"
 # 版本钉在实测跑通的那一版；要升级自己改这里
 "$VENV/bin/python" -m pip install "mlx-audio==0.6.4" "mlx-whisper==0.4.3" "cn2an>=0.5.22" "numpy>=1.26.4" "huggingface_hub>=1.0" \
