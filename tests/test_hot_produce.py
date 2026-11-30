@@ -103,6 +103,7 @@ def test_codex_routes_to_local_claude_by_default(tmp_path, monkeypatch):
     def fake_run(cmd, **kw):
         seen.update(cmd=cmd, cwd=kw["cwd"]); return P()
     monkeypatch.setattr(produce, "AGENT", "claude")
+    monkeypatch.setattr(produce.local, "claude_bin", lambda: "claude")      # 测试机上不一定装了 claude（线上持续集成就没装）
     monkeypatch.setattr(produce.subprocess, "run", fake_run)
     assert produce._codex("x", "写剧本", tmp_path) == (True, "写好了")
     assert seen["cwd"] == tmp_path and "-p" in seen["cmd"] and "acceptEdits" in seen["cmd"]
