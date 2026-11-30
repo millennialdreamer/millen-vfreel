@@ -32,10 +32,14 @@ class FakeCloud:
         self.posts.append(payload)
 
 
+SEEN: list = []   # 每轮看片拿到的句子名单（None＝整片）
+
+
 def clean_review(tmp_path, monkeypatch, rounds=None):
     """看片：rounds 给每轮挑出的毛病列表，用完后都算干净。"""
     rounds = list(rounds or [])
-    def frames(self, rnd):
+    def frames(self, rnd, only=None):
+        SEEN.append(only)
         d = tmp_path / "shots" / str(rnd)
         d.mkdir(parents=True, exist_ok=True)
         return d
@@ -524,7 +528,7 @@ def test_no_agent_uses_the_ready_script_and_never_calls_the_writer(tmp_path, mon
     monkeypatch.setattr(produce, "_vf", lambda *a, **k: (a[0] != "validate", "L01 太长"))
     ok, why = job.step_剧本()
     assert not ok and "不会替你改稿" in why and "L01 太长" in why
-    monkeypatch.setattr(produce.Job, "review_frames", lambda self, rnd: ep / "qa" / "自审" / "第1轮")
+    monkeypatch.setattr(produce.Job, "review_frames", lambda self, rnd, only=None: ep / "qa" / "自审" / "第1轮")
     assert job.step_自审() == (True, "") and "自己看一遍" in job.state["旁注"][0]
 
 
@@ -591,3 +595,70 @@ def test_writer_model_gets_the_narrowest_permissions(tmp_path, monkeypatch):
     assert seen and "VOLC_TTS_API_KEY" not in seen and "AZURE_TTS_KEY" not in seen            # 配音钥匙不带进模型的进程
     for prompt in (produce.script_prompt("demo-x", 1), produce.scene_prompt("demo-x")):
         assert "python3 -m" not in prompt and "../../vf validate demo-x" in prompt
+
+
+# —— 12-01：返工后只复看改过的句子 ——
+def test_after_rework_only_changed_lines_are_reviewed_and_one_clean_pass_ends(tmp_path, monkeypatch):
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    ep = tmp_path / "episodes" / "s1"
+    (ep / "visuals").mkdir(parents=True)
+
+    def vf(*a, **k):
+        if a[0] == "visuals":   # 渲染缓存：只重渲了 L02
+            (ep / "visuals" / "render_log.json").write_text(json.dumps({"rerendered": ["L02"], "reused": 5}), "utf-8")
+        return True, ""
+    monkeypatch.setattr(produce, "_vf", vf)
+    monkeypatch.setattr(produce, "_codex", lambda *a: (True, "ok"))
+    monkeypatch.setattr(produce.picture, "freeze", lambda p: None)
+    monkeypatch.setattr(produce, "hot_sound", lambda p: None)
+    SEEN.clear()
+    clean_review(tmp_path, monkeypatch, rounds=[[{"句": "L02", "毛病": "空屏", "改法": "加大数"}]])
+    job = produce.Job.__new__(produce.Job)
+    job.slug, job.agent, job.state = "s1", True, {}
+    job.save = lambda **kw: job.state.update(kw)
+    assert job.step_自审() == (True, "")
+    assert SEEN == [None, ["L02"]]   # 第 1 轮整片；返工后只看 L02，干净就交
+
+
+def test_changed_lines_falls_back_to_whole_film(tmp_path):
+    ep = tmp_path
+    assert produce.changed_lines(ep, ["L02"]) is None                      # 没有渲染记录
+    (ep / "visuals").mkdir()
+    log = ep / "visuals" / "render_log.json"
+    log.write_text(json.dumps({"rerendered": ["L01", "L02"], "reused": 0}), "utf-8")
+    assert produce.changed_lines(ep, ["L02"]) is None                      # 全片都重渲了
+    log.write_text(json.dumps({"rerendered": ["L02"], "reused": 4}), "utf-8")
+    assert produce.changed_lines(ep, ["首帧"]) is None                     # 整片的毛病
+    assert produce.changed_lines(ep, ["L02"]) == ["L02"]
+
+
+def test_review_prompt_names_the_lines_to_recheck(tmp_path):
+    assert "只改过 L03、L05" in produce.review_prompt("s", tmp_path, ["L03", "L05"])
+    assert "只改过" not in produce.review_prompt("s", tmp_path)
+
+
+def test_review_frames_only_extracts_changed_lines_and_neighbours(tmp_path, monkeypatch):
+    from pathlib import Path
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    ep = tmp_path / "episodes" / "s1"
+    (ep / "audio").mkdir(parents=True)
+    segs = [{"id": f"L0{i}", "text": "一二三", "start": i * 2.0, "end": i * 2.0 + 2, "speech": 1.5} for i in range(1, 5)]
+    (ep / "audio" / "segments.json").write_text(json.dumps({"segments": segs}), "utf-8")
+    (ep / "script.json").write_text(json.dumps({"lines": []}), "utf-8")
+    made = []
+    def run(cmd):
+        Path(cmd[-1]).touch()
+        made.append(Path(cmd[-1]).name)
+        return True, ""
+    monkeypatch.setattr(produce, "_run", run)
+    monkeypatch.setattr(produce, "measure_motion", lambda v, s: {})
+    monkeypatch.setattr(produce.Job, "review_cover", staticmethod(lambda e, o: {}))
+    monkeypatch.setattr(produce.picture, "photo_notes", lambda *a: [])
+    job = produce.Job.__new__(produce.Job)
+    job.slug = "s1"
+    job.review_frames(2, ["L03"])
+    shown = {n for n in made if not n.startswith(".")}
+    assert shown == {"L02.jpg", "L03.jpg", "L04.jpg", "L03-开头.jpg", "L03-动作.jpg"}
+    made.clear()
+    job.review_frames(3, ["L01"])
+    assert "首帧.jpg" in made and "L01-开头.jpg" not in made

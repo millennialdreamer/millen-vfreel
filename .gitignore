@@ -26,6 +26,7 @@ vidfactory/visual/remotion/src/episodes/*
 
 # 只对一台机器成立的：本机页、试听录音、钥匙
 .claude/skills/vf-make/本机.md
+.claude/skills/vf-make/口味档案.md
 .claude/skills/vf-make/声音/试听/
 .env
 .env.*

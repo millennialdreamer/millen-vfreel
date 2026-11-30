@@ -177,11 +177,11 @@ def fast_voice(path: Path) -> None:
     for line in data.get("lines", []):
         if not line.get("silent"):
             line["pause_after"] = 0.06 if str(line.get("text", "")).rstrip().endswith(("，", ",", "、")) else 0.12
-    if _lang.of(data) != "zh":
-        # 英文、日文逐句合成，句和句之间不是一口气读下来的，停得比中文稍长才不像抢话
+    extra = _lang.pack(data).pause_extra      # 英文、日文逐句合成，句和句之间停得比中文稍长才不像抢话（语言包定）
+    if extra:
         for line in data.get("lines", []):
             if not line.get("silent"):
-                line["pause_after"] = round(float(line["pause_after"]) + 0.1, 2)
+                line["pause_after"] = round(float(line["pause_after"]) + extra, 2)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
@@ -406,6 +406,7 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
 4. 当前目录的 选题.json：人选的是 insight.角度 第 {n} 个（从 1 数）；有「深度」「深度分析」字段就照 1-剧本.md 用。
 5. 当前目录已有的 script.json 是 ./vf new 建的骨架，保留 slug，整份改写。
 6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-剧本.md「出处」一节。
+7. 选题.json 顶层写了 lang（en 英文 / ja 日文）就用那种语言写，script.json 顶层写同样的 lang，照 1-剧本.md「英文、日文稿」一节。
 这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
 
 写 script.json 和 brief.md，写完在当前目录跑 {VF} validate {slug}、{VF} scriptlint {slug}、{VF} facts {slug}，错误清零。{TOOLS_NOTE}
@@ -413,11 +414,14 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
 最后用一句中文说明写了什么。"""
 
 
-def review_prompt(slug: str, shots: Path) -> str:
+def review_prompt(slug: str, shots: Path, only: list[str] | None = None) -> str:
+    scope = ("" if not only else
+             f"这一轮是返工后的复看：只改过 {'、'.join(only)} 这几句，目录里只有这几句的图（另附前后句的中点帧，查相邻句的毛病用）。"
+             "别的句子上一轮看过、这一轮没动，不用再看，也不要凭印象再报它们。\n")
     return f"""你是这条竖屏热点短视频的看片人，只挑毛病，不改任何代码。当前目录是 {shots}。
 
 先读 {SKILL}/6-自审.md，按里面「看什么」「挑这几类」逐条看；剧本是 {ROOT}/episodes/{slug}/script.json（顶层 base 是本集底座，样子见 {SKILL}/3-底座.md）。
-当前目录的每张图都用 Read 打开看，一张都不能跳。结论按 6-自审.md 的格式写成当前目录的 自审.json。宁可多看一遍，也不要放过空屏、看不清的字和不动的画面。
+{scope}当前目录的每张图都用 Read 打开看，一张都不能跳。结论按 6-自审.md 的格式写成当前目录的 自审.json。宁可多看一遍，也不要放过空屏、看不清的字和不动的画面。
 最后一句中文说明看了几张、挑出几条。"""
 
 
@@ -538,6 +542,15 @@ class Job:
             checks = [_vf("validate", self.slug), _vf("facts", self.slug),
                       _vf("scriptlint", self.slug)]
             bad = [out for ok, out in checks if not ok]
+            want = self.topic.get("lang")
+            if want:      # 选题点了语言，剧本就得是那种语言：配音、听写、字幕都跟 script.json 的 lang 走
+                from .. import lang as _lang
+                try:
+                    got = _lang.of(json.loads((ep / "script.json").read_text("utf-8")))
+                except (OSError, ValueError):
+                    got = None
+                if got is not None and got != _lang.code(want):
+                    bad.append(f"选题.json 要的是{_lang.NAMES[_lang.code(want)]}（lang: {want}），script.json 顶层 lang 是「{got}」：照选题的语言写稿，并在 script.json 顶层写 \"lang\": \"{want}\"")
             if not bad:
                 fast_voice(ep / "script.json")
                 plain_caps(ep / "script.json")
@@ -618,15 +631,21 @@ class Job:
         return True, ""
 
     # —— 自审循环——
-    def review_frames(self, rnd: int) -> Path:
-        """每句念到一半抽一帧 + 第 0 秒，再把发布封面真渲一张（连同主页格子那么大的小图），给看片的人逐张看。"""
+    def review_frames(self, rnd: int, only: list[str] | None = None) -> Path:
+        """每句念到一半抽一帧 + 第 0 秒，再把发布封面真渲一张（连同主页格子那么大的小图），给看片的人逐张看。
+        12-01：only 给了句子名单（返工后的复看）时，只抽这几句的图，外加它们前后句的中点帧；没改第一句就不抽首帧。"""
         ep = ROOT / "episodes" / self.slug
         out = ep / "qa" / "自审" / f"第{rnd}轮"
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        segs = json.loads((ep / "audio" / "segments.json").read_text("utf-8"))["segments"]
-        shots = [("首帧", 0.0)] + [(x["id"], x["start"] + max(0.3, x.get("speech", 1) / 2)) for x in segs] \
-            + [(x["id"] + "-开头", x["start"] + 0.4) for x in segs[1:]]   # 11-23 漏过：每句开头元素还在淡入，近乎空屏
+        all_segs = json.loads((ep / "audio" / "segments.json").read_text("utf-8"))["segments"]
+        segs = all_segs if not only else [x for x in all_segs if x["id"] in only]
+        ids = [x["id"] for x in all_segs]
+        near = {ids[j] for i, x in enumerate(ids) if x in (only or []) for j in (i - 1, i + 1) if 0 <= j < len(ids)} - set(only or [])
+        mids = segs + [x for x in all_segs if x["id"] in near]
+        shots = ([("首帧", 0.0)] if not only or ids[0] in only else []) \
+            + [(x["id"], x["start"] + max(0.3, x.get("speech", 1) / 2)) for x in mids] \
+            + [(x["id"] + "-开头", x["start"] + 0.4) for x in segs if x["id"] != ids[0]]   # 11-23 漏过：每句开头元素还在淡入，近乎空屏
         for name, t in shots:
             _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(ep / "final.mp4"), "-frames:v", "1",
                   "-vf", "scale=540:-1", "-q:v", "3", str(out / f"{name}.jpg")])
@@ -649,9 +668,25 @@ class Job:
             script_lines = json.loads((ep / "script.json").read_text("utf-8")).get("lines") or []
         except (OSError, ValueError):
             script_lines = []
+        segs = all_segs   # 字每秒、动没动按全片量
         chars = sum(sum(1 for c in x["text"] if "\u4e00" <= c <= "\u9fff" or c.isalnum()) for x in segs)
         moved = measure_motion(ep / "final.mp4", segs)   # 11-29：画面动没动、空不空，用数说话
-        (out / "测量.json").write_text(json.dumps({"总秒数": segs[-1]["end"], "字每秒": round(chars / segs[-1]["end"], 2),
+        from .. import lang as _lang
+        try:
+            script_lang = _lang.of(json.loads((ep / "script.json").read_text("utf-8")))
+        except (OSError, ValueError):
+            script_lang = "zh"
+        floor = _lang.pack(script_lang).rate_floor          # 全片语速下限跟语言走（语言包定）
+        heard = {}                                          # 日文这类带提示听写的语言，配音时还不带提示听过一遍
+        for f in (ep / "audio" / "lines").glob("*.asr.json"):
+            try:
+                h = json.loads(f.read_text("utf-8")).get("heard_free")
+            except (OSError, ValueError):
+                h = None
+            if h is not None:
+                heard[f.name.split(".")[0]] = h
+        (out / "测量.json").write_text(json.dumps({"总秒数": segs[-1]["end"], "字每秒": round(chars / segs[-1]["end"], 2), "语速下限": floor,
+            "读音待听": _lang.listen_list(script_lines, heard, script_lang),
             "说明": "最久没新东西秒＝这句里最长隔多久才有新东西出现（镜头慢推不算）；有内容占比＝字幕以上的画面里有东西的地方占多少。「不达标」要报（例外见 6-自审.md），「提醒」对着图判断。标准见 6-自审.md。",
             "素材提醒": picture.photo_notes(script_lines, ep / "assets"),
             "封面": cover_note,
@@ -682,9 +717,10 @@ class Job:
             shots = self.review_frames(1)
             self.save(旁注=[f"没做模型看片：检查图和测量在 {shots.relative_to(ROOT)}/，交片前自己看一遍"])
             return True, ""
+        only: list[str] | None = None      # 12-01：返工后只复看改过的句子（渲染缓存记下的重渲名单）
         for rnd in range(1, REVIEW_ROUNDS + 2):
-            shots = self.review_frames(rnd)
-            ok, out = _claude(f"{self.slug}-自审{rnd}", review_prompt(self.slug, shots), shots, shell=False)
+            shots = self.review_frames(rnd, only)
+            ok, out = _claude(f"{self.slug}-自审{rnd}", review_prompt(self.slug, shots, only), shots, shell=False)
             try:
                 verdict = json.loads((shots / "自审.json").read_text("utf-8"))
             except (OSError, ValueError):
@@ -697,7 +733,8 @@ class Job:
             self.save(自审=[{"轮": rnd, "问题数": len(left)}] + [r for r in self.state.get("自审", []) if r.get("轮") != rnd])
             # 11-24：看片人前后看法会不一致（上一轮挑 2 条、没改也可能下一轮说 0 条），连着两轮挑不出毛病才算干净
             clean = clean + 1 if not left else 0
-            if clean >= 2 or (clean and rnd >= REVIEW_ROUNDS):
+            # 第一轮就干净：看片人前后看法会不一致，再整片看一轮确认。返工过的：改过的句子复看干净就算过（没改的上一轮已经看过）
+            if clean >= 2 or (clean and (only or rnd >= REVIEW_ROUNDS)):
                 return True, ""
             if rnd >= REVIEW_ROUNDS:
                 break
@@ -720,6 +757,8 @@ class Job:
                     fixed = True
                     break
                 errors += "\n上一次改完没渲出来：" + out[-600:]
+            if fixed:
+                only = changed_lines(ep, [str(x.get("句")) for x in left])
             if not fixed:
                 return False, f"第{rnd}轮按看片意见改画面没渲出来：" + out[-600:]
         # 改到上限还有毛病：照样打包交给人，但把剩下的毛病写进说明
@@ -731,6 +770,19 @@ class Job:
         if ok:
             trash_unused_material(ROOT / "episodes" / self.slug)
         return ok, out
+
+
+def changed_lines(ep: Path, named: list[str]) -> list[str] | None:
+    """返工后哪些句子的画面真变了：读渲染记录里重渲的段（visuals/render_log.json 的 rerendered）。
+    读不到、全片都重渲了（改了底座、素材这类全片的东西），或点名的是「首帧」「封面」这类整片的毛病，就回 None＝整片重看。"""
+    try:
+        log = json.loads((ep / "visuals" / "render_log.json").read_text("utf-8"))
+        done = log["rerendered"]
+    except (OSError, ValueError, KeyError):
+        return None
+    if not done or not log.get("reused") or any(n in ("首帧", "封面", "全片") for n in named):
+        return None
+    return list(done)
 
 
 def trash_unused_material(ep: Path) -> int:

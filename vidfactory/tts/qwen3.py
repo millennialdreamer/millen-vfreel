@@ -48,7 +48,8 @@ def synthesize_batch(items: list[tuple[str, Path]], speaker: str = DEFAULT_SPEAK
                      natural: bool = False, lang: str = "zh", **_) -> None:
     check()
     need("ffmpeg")
-    if lang != "zh":
+    from .. import lang as _lang
+    if not _lang.pack(lang).onepass:
         onepass = False        # 整篇一次合成靠中文逐字对齐来切句，英文、日文逐句合成
     job = {
         "model": str(MODEL_DIR), "speaker": speaker, "instruct": instruct, "temperature": temperature, "seed": seed,
@@ -56,6 +57,9 @@ def synthesize_batch(items: list[tuple[str, Path]], speaker: str = DEFAULT_SPEAK
         "asr": asr, "min_score": min_score if not onepass else min(min_score, 0.8), "max_tries": max_tries, "tempo": tempo,
         "asr_model": str(breeze.HOME / "models" / "whisper-large-v3-turbo"), "lang": lang,
     }
+    from .. import lang as _lang      # 读法、拖拍线、听写提示都按语言包给，工人那边不另存一份
+    pack = _lang.pack(lang)
+    job.update({"lang_code": pack.qwen, "min_cps": pack.min_cps, "asr_hint": pack.asr_hint, "asr_prompt_line": pack.asr_prompt_line})
     if natural:
         job["natural"] = True
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:

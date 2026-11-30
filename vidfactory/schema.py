@@ -249,7 +249,7 @@ def warnings_for(script: Script) -> list[str]:
             out.append(f"{ln.id}: visual.type「{typ}」和 tpl「{tpl}」不一样，画面按 tpl 画")
         if typ == "NewsPhoto" and v.get("component") != "newsphoto.NewsPhoto" and tpl != "Opener":
             out.append(f"{ln.id}: 新闻照片开场要写 \"component\": \"newsphoto.NewsPhoto\"（不写 tpl），否则照片出不来")
-    rare = _rare_chars(script) if _lang.of(script) == "zh" else []     # 英文不用汉字；日文片的字走系统自带的日文字体
+    rare = _rare_chars(script) if _lang.pack(script).rare_chars else []     # 英文不用汉字；日文片的字走系统自带的日文字体
     if rare:
         out.append(f"这几个字不在随带的宋体里（只带了最常用的 6763 个汉字）：{'、'.join(rare)}。用宋体的底座上它们会换成系统字体，字形会和旁边的不一样；"
                    "能换常用字就换，不能换就照 vidfactory/visual/remotion/public/fonts/README.md 重新裁一份字体")

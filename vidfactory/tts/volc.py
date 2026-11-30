@@ -30,6 +30,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 from ..util import log, run, need, StageError
+from . import refusal
 
 URL = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
 URL_V1 = "https://openspeech.bytedance.com/api/v1/tts"     # 老版（BV 开头）音色的接口
@@ -239,7 +240,7 @@ def _fetch(body: dict, vt: str, timeout: float = 60.0) -> bytes:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return parse_stream(resp)
         except urllib.error.HTTPError as e:      # 钥匙不对、没开通、音色没权限：重试没用，把服务端原话交出去（里面没有钥匙）
-            raise StageError(f"火山引擎配音被拒（HTTP {e.code}）：{scrub(e.read().decode('utf-8', 'replace'))[:300]}") from None
+            raise StageError(f"火山引擎配音被拒（HTTP {e.code}）：{scrub(e.read().decode('utf-8', 'replace'))[:300]}{refusal.hint(e.code)}") from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
             time.sleep(1.5 * (k + 1))

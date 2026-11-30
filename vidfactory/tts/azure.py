@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape
 from ..util import log, run, need, StageError
+from . import refusal
 
 SAMPLE_RATE = 48000
 KEY_FILE = Path(os.environ.get("VF_AZURE_ENV") or Path.home() / ".config/vidfactory/azure_tts.env")
@@ -77,7 +78,7 @@ def _fetch(body: str, timeout: float = 60.0) -> bytes:
                 raise StageError("微软配音没有返回音频")
             return data
         except urllib.error.HTTPError as e:      # 钥匙不对、区域不对、音色名写错：重试没用
-            raise StageError(f"微软配音被拒（HTTP {e.code}）：{e.read().decode('utf-8', 'replace').replace(key, '***')[:300]}") from None
+            raise StageError(f"微软配音被拒（HTTP {e.code}）：{e.read().decode('utf-8', 'replace').replace(key, '***')[:300]}{refusal.hint(e.code)}") from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
             time.sleep(1.5 * (k + 1))

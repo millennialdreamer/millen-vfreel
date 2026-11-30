@@ -8,7 +8,9 @@ lint_script(ep_dir) -> {"errs": [...], "warns": [...]}，每条中文、带句�
   三重重复：顶部大字（emph / on_screen / data 里的大字字段）是字幕原句的一部分、且 cap 不是 quiet/hidden → 警告
   跨集：structure / hero / theme 与最近 2 集（按目录修改时间）相同 → 警告
   同模板：整集句长全部 ≤18 字且句数 12–14 → 警告
-词表都是模块常量，觉得漏了就往里加。
+  时长：按语言包的念速（est_cps）估全片多长，和选题.json 的深度档（快讯 30–45 / 分析 45–75 / 深挖 60–90 秒）差一成以上 → 警告
+钩子、说教、回扣、同模板的长度都按这条片的语言查，词表在语言包 vidfactory/lang.py（觉得漏了往那里加）；
+某种语言没有词表的那项会明说「没查」，不悄悄放过。
 """
 from __future__ import annotations
 import json
@@ -18,45 +20,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STRUCTURES_MD = ROOT / "docs" / "structures.md"
 
-# ---------- 词表（可扩充） ----------
-# 钩子：问题
-HOOK_QUESTION = [r"[？?]", r"吗", r"呢[，,。！!]?$", r"为什么", r"凭什么", r"怎么", r"多少", r"多久", r"多远", r"几[个次年天]",
-                 r"谁", r"哪", r"什么", r"能不能", r"会不会", r"是不是", r"猜"]
-# 钩子：反常识
-HOOK_COUNTER = [r"你(总)?以为", r"总以为", r"其实", r"竟然?", r"居然", r"反而", r"不是.{0,12}而是", r"恰恰", r"偏偏",
-                r"真相", r"没人告诉你", r"越.{1,6}越", r"错了", r"假的", r"骗", r"并不", r"根本不", r"却"]
-# 钩子：悬念
-HOOK_SUSPENSE = [r"直到", r"没想到", r"结果", r"后来", r"最后一", r"秘密", r"差点", r"只剩", r"还剩", r"第[0-9一二三四五六七八九十百千万]+[天次年个]",
-                 r"如果", r"要是", r"假如", r"万年", r"亿", r"已经", r"^我是", r"被.{0,6}[0-9一二三四五六七八九十百千万]+"]
+from . import lang as _lang
 
-# 结尾说教句式（命中即错误）。每项 (正则, 人话说明)
-PREACHY = [
-    (r"要知道", "要知道…"),
-    (r"记住", "记住…"),
-    (r"应该", "应该…"),
-    (r"别再", "别再…"),
-    (r"不要再?", "不要…"),
-    (r"一定要", "一定要…"),
-    (r"千万", "千万…"),
-    (r"可以.{0,12}[，,]?\s*但", "可以…但…"),
-    (r"就.{0,12}吧", "就…吧"),
-    (r"吧[。！!]?$", "…吧（劝人）"),
-    (r"[，,]\s*就[^，,。]{1,10}[。！!]?$", "（条件），就…（劝人怎么做）"),
-    (r"才是", "…才是…"),
-    (r"学会", "学会…"),
-    (r"不如", "不如…"),
-    (r"请[你您大]", "请…"),
-    (r"所以说", "所以说…"),
-    (r"说到底", "说到底…"),
-    (r"归根(结|到)底", "归根结底…"),
-    (r"道理", "…道理"),
-    (r"建议", "建议…"),
-    (r"务必", "务必…"),
-    (r"(我们|你)要", "我们/你要…"),
-]
+# 中文词表的旧名字（都在语言包里，这里只是指过去）
+_ZH = _lang.PACKS["zh"]
+HOOK_QUESTION, HOOK_COUNTER, HOOK_SUSPENSE = list(_ZH.hook_question), list(_ZH.hook_counter), list(_ZH.hook_suspense)
+PREACHY = list(_ZH.preachy)
 
 # data 里会被当成"顶部大字"的字段名
 BIG_KEYS = ("big", "stamp", "headline", "word", "punch", "on_screen", "onScreen", "title_word")
+
+# 深度档的时长（秒），和 1-剧本.md「口吻和长度」、6-自审.md 第 8 条同一组数（tests/test_lang.py 核对）
+DEPTH_SECS = {"快讯": (30, 45), "分析": (45, 75), "深挖": (60, 90)}
 
 PLACEHOLDERS = ("观众凭什么停下来（", "从 docs/structures.md", "画面主角：一个具体物件")
 
@@ -70,9 +45,9 @@ def _norm(s: str) -> str:
     return _PUNCT.sub("", s or "")
 
 
-def _hit(pats: list[str], text: str) -> str:
+def _hit(pats, text: str) -> str:
     for p in pats:
-        m = re.search(p, text)
+        m = re.search(p, text, re.I)
         if m:
             return m.group(0)
     return ""
@@ -92,6 +67,22 @@ def structure_names(md: Path = STRUCTURES_MD) -> list[str]:
 def _bigrams(s: str) -> set[str]:
     s = _norm(s)
     return {s[i:i + 2] for i in range(len(s) - 1)}
+
+
+_EN_STOP = {"this", "that", "with", "from", "they", "them", "their", "there", "what", "when", "which", "have", "been", "were",
+            "will", "would", "could", "should", "into", "than", "then", "your", "about", "just", "only", "more", "most", "some"}
+
+
+def _echo_keys(s: str, how: str) -> set[str]:
+    """结尾回扣用的「词」：bigram 两字一组（中文）；word 四个字母以上的单词（英文）；kanji 只取汉字、片假名、字母数字的两字组（日文，免得「ている」这种词尾也算回扣）。"""
+    if how == "word":
+        return {w for w in re.findall(r"[a-z0-9']{4,}", (s or "").lower()) if w not in _EN_STOP}
+    if how == "kanji":
+        out = set()
+        for run in re.findall(r"[\u4e00-\u9fff\u30a0-\u30ffA-Za-z0-9０-９]+", s or ""):
+            out |= {run[i:i + 2] for i in range(len(run) - 1)} or {run}
+        return out
+    return _bigrams(s)
 
 
 def _load(p: Path) -> dict | None:
@@ -142,20 +133,27 @@ def lint_script(ep_dir: Path) -> dict:
         warns.append("hero 缺失：写一个画面主角（具体物件或角色，开头出现、中途变形、结尾回来）")
 
     # ---- 钩子 ----
+    pack = _lang.pack(raw)
     h = spoken[0]
     htxt = str(h["text"])
-    if not (_hit(HOOK_QUESTION, htxt) or _hit(HOOK_COUNTER, htxt) or _hit(HOOK_SUSPENSE, htxt)):
+    hooks = pack.hook_question + pack.hook_counter + pack.hook_suspense
+    if not hooks:
+        warns.append(f"钩子这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：第一句是不是问题/反常识/悬念，自己对着 1-剧本.md 看")
+    elif not _hit(hooks, htxt):
         warns.append(f"{h.get('id', '?')}: 钩子「{htxt}」是平铺陈述，不是问题/反常识/悬念；"
                      f"把后面的反转或问题提到第一句（见 docs/structures.md 钩子正反例）")
 
     # ---- 结尾 ----
     e = spoken[-1]
     etxt = str(e["text"])
-    for pat, label in PREACHY:
-        if re.search(pat, etxt):
+    if not pack.preachy:
+        warns.append(f"结尾说教这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：最后一句有没有替观众下结论，自己看")
+    for pat, label in pack.preachy:
+        if re.search(pat, etxt, re.I):
             errs.append(f"{e.get('id', '?')}: 结尾「{etxt}」是说教句式（{label}）；改成翻转/回扣/留问，不替观众下结论")
             break
-    echo = _bigrams(etxt) & (_bigrams(htxt) | _bigrams(str(raw.get("title", ""))) | _bigrams(hero))
+    keys = lambda t: _echo_keys(t, pack.echo)      # noqa: E731
+    echo = keys(etxt) & (keys(htxt) | keys(str(raw.get("title", ""))) | keys(hero))
     if not echo:
         warns.append(f"{e.get('id', '?')}: 结尾没回扣钩子、片名或主角（没有共同的词）；结尾回到开头的物件/句式，只改一处")
 
@@ -194,9 +192,31 @@ def lint_script(ep_dir: Path) -> dict:
 
     # ---- 同模板 ----
     lens = [len(_norm(str(l["text"]))) for l in spoken]
-    if max(lens) <= TEMPLATE_MAX_CHARS and TEMPLATE_LINES[0] <= len(lines) <= TEMPLATE_LINES[1]:
-        warns.append(f"同模板：{len(lines)} 句、每句都 ≤{TEMPLATE_MAX_CHARS} 字（最长 {max(lens)}），和前几集一个形状；"
+    cap = _lang.max_chars(TEMPLATE_MAX_CHARS, pack.code)
+    if max(lens) <= cap and TEMPLATE_LINES[0] <= len(lines) <= TEMPLATE_LINES[1]:
+        warns.append(f"同模板：{len(lines)} 句、每句都 ≤{cap} {pack.unit}（最长 {max(lens)}），和前几集一个形状；"
                      f"按所选结构安排长短句和真静默，别每句一样长")
+
+    # ---- 配音会读错的字（语言包定；屏幕上照旧，tts_text 里改写） ----
+    if pack.spell_out:
+        bad = []
+        for l in spoken:
+            said = str(l.get("tts_text") or l["text"])
+            m = re.search(pack.spell_out, said)
+            if m:
+                bad.append(f"{l.get('id', '?')}「{m.group(0)}」")
+        if bad:
+            warns.append(f"{pack.name}配音会读错这些字：{'、'.join(bad)}；在这句的 tts_text 里写成{pack.spell_how}，屏幕上照旧")
+
+    # ---- 时长（写稿时就估，别等配完音才发现超了） ----
+    topic = _load(ep_dir / "选题.json") or {}
+    depth = str(topic.get("深度") or "分析")
+    lo, hi = DEPTH_SECS.get(depth, DEPTH_SECS["分析"])
+    n = sum(sum(1 for c in str(l["text"]) if "\u4e00" <= c <= "\u9fff" or c.isalnum()) for l in spoken)
+    est = n / pack.est_cps + 0.3 * len(spoken)          # 句间停顿按每句 0.3 秒算
+    if est > hi * 1.1 or est < lo * 0.9:
+        warns.append(f"时长：{len(spoken)} 句共 {n} {pack.unit}，按{pack.name}每秒约 {pack.est_cps:g} {pack.unit}估，全片约 {est:.0f} 秒；"
+                     f"深度「{depth}」要 {lo}–{hi} 秒，{'删句或合句' if est > hi else '补一步分析'}（估算是起步值，见 vidfactory/lang.py）")
 
     return {"errs": errs, "warns": warns}
 

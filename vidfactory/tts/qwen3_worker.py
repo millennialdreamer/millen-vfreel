@@ -20,13 +20,13 @@ from breeze_worker import _similarity, transcribe, save_wav, emit  # noqa: E402
 from natural_cut import build_text, snap_cuts  # noqa: E402
 
 
-QWEN_LANG = {"zh": "chinese", "en": "english", "ja": "japanese"}
-MIN_CPS = {"zh": 3.0, "en": 8.0, "ja": 3.5}      # 每秒至少念几个字符，再慢就是模型拖拍（和 vidfactory/lang.py 一致）
+# 读哪种语言、读多慢算拖拍、听写怎么提示：都由 vidfactory/tts/qwen3.py 按语言包（vidfactory/lang.py）写进 job，这里不另存
+QWEN_LANG = {"zh": "chinese", "en": "english", "ja": "japanese"}   # 只给没带 lang_code 的旧 job 兜底
 
 
-def synth(model, text: str, speaker: str, instruct: str, temperature, seed: int, lang: str = "zh") -> tuple[np.ndarray, int]:
+def synth(model, text: str, speaker: str, instruct: str, temperature, seed: int, lang_code: str = "chinese") -> tuple[np.ndarray, int]:
     mx.random.seed(seed)
-    kw = dict(text=text, voice=speaker, lang_code=QWEN_LANG.get(lang, "chinese"))
+    kw = dict(text=text, voice=speaker, lang_code=lang_code)
     if instruct:
         kw["instruct"] = instruct
     if temperature is not None:
@@ -47,20 +47,23 @@ def main(job_path: str) -> None:
     emit(event="loaded", seconds=round(time.time() - t0, 1), speakers=model.get_supported_speakers())
     min_score, max_tries, check_asr = job.get("min_score", 0.85), job.get("max_tries", 3), job.get("asr", True)
     lang = job.get("lang", "zh")
+    lang_code = job.get("lang_code") or QWEN_LANG.get(lang, "chinese")
+    min_cps = float(job.get("min_cps", 3.0))
+    prompt_line, hint = job.get("asr_prompt_line", lang == "ja"), job.get("asr_hint", "")
     for i, it in enumerate(job["items"]):
         t = time.time()
         best = None
         for k in range(max_tries):
             audio, sr = synth(model, it["text"], job.get("speaker", "ryan"), job.get("instruct", ""),
-                              job.get("temperature"), job.get("seed", 42) + i * 100 + k, lang)
+                              job.get("temperature"), job.get("seed", 42) + i * 100 + k, lang_code)
             if not check_asr:
                 best = (1.0, audio, sr, ""); break
             tmp = Path(it["out"]).with_suffix(f".try{k}.wav")
             save_wav(tmp, audio, sr)
-            heard = transcribe(tmp, job.get("asr_model"), lang, it["text"] if lang == "ja" else ""); tmp.unlink(missing_ok=True)
+            heard = transcribe(tmp, job.get("asr_model"), lang, it["text"] if prompt_line else hint); tmp.unlink(missing_ok=True)
             score = _similarity(it["text"], heard, lang)
             # 语速低于 3 字/秒基本是模型拖拍（2026-11-06 实测一句 14 字读了 10 秒），当失败换种子
-            if len(audio) / sr > max(1.0, len(it["text"]) / MIN_CPS.get(lang, 3.0)):
+            if len(audio) / sr > max(1.0, len(it["text"]) / min_cps):
                 score = min(score, 0.5)
             emit(event="try", out=it["out"], k=k, score=round(score, 3), heard=heard, audio_sec=round(len(audio) / sr, 2))
             if best is None or score > best[0]:
@@ -69,8 +72,12 @@ def main(job_path: str) -> None:
                 break
         score, audio, sr, heard = best
         dur = save_wav(Path(it["out"]), audio, sr)
+        extra = {}
+        if check_asr and prompt_line:
+            # 带原句提示的听写会照原句的汉字出字，读错音也听不出来；再不带提示听一遍，差得多的句交给人听（不拿它重读）
+            extra = {"heard_free": transcribe(Path(it["out"]), job.get("asr_model"), lang, "")}   # 打分在出片程序里（要对照屏幕上的原句）
         emit(event="line", out=it["out"], audio_sec=round(dur, 2), seconds=round(time.time() - t, 1),
-             score=round(score, 3), heard=heard, ok=score >= min_score)
+             score=round(score, 3), heard=heard, ok=score >= min_score, **extra)
     emit(event="done", seconds=round(time.time() - t0, 1))
 
 

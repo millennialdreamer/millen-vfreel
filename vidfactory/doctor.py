@@ -79,6 +79,8 @@ def run(out: Callable[[str], object] = print) -> int:
     optional(not volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts"), "火山引擎钥匙（新版音色）", "没放（见技能的 声音/怎么开通和付费.md）")
     optional(not volc.ready("BV701_streaming"), "火山引擎钥匙（老版音色）", "没放")
     optional(not azure.ready(), "微软语音钥匙", "没放")
+    if not (volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts") and volc.ready("BV701_streaming") and azure.ready()):
+        out("    放了钥匙的，先真读三句听听再出片（按字计费，几分钱）：.venv/bin/python tools/voices.py try <音色名>")
     optional(bool(shutil.which("say") or shutil.which("espeak-ng")), "系统自带朗读", "macOS 自带 say；Linux 装 espeak-ng（sudo apt install espeak-ng）。只够试跑")
 
     out("可选（没有也能出片）")

@@ -230,16 +230,17 @@ def build_master(ep: Episode, script: Script, force: bool = False) -> dict:
         return b"\x00" * int(round(sec * rate)) * channels * width
 
     opts = {k: v for k, v in script.voice.items() if k != "provider"}
-    if _lang.of(script) != "zh":
-        # 英文、日文：告诉配音这条片的语言（读法、听写核对都跟着走），并且不走只认中文的整篇一次合成
-        opts["lang"] = _lang.of(script)
+    pack = _lang.pack(script)
+    if not pack.onepass:
+        # 英文、日文：告诉配音这条片的语言（读法、听写核对都跟着走），并且不走只认中文的整篇一次合成（见语言包 vidfactory/lang.py）
+        opts["lang"] = pack.code
         opts["onepass"] = False
         script.voice["onepass"] = False
     if natural:
         opts["tempo"] = tempo
         opts["natural"] = True
         if script.voice.get("provider", "say") == "qwen3":
-            opts["onepass"] = script.voice.get("onepass", True) and _lang.of(script) == "zh"
+            opts["onepass"] = script.voice.get("onepass", True) and pack.onepass
     todo: list[tuple[str, Path, Path, str]] = []
     for ln in script.lines:
         if ln.silent:

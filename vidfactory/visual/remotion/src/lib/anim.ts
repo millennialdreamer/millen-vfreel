@@ -128,14 +128,24 @@ export const captionChunks = (text: string, max = 12): [number, number][] => {
   // 改成只在「假名后面接汉字、片假名、字母、数字」的地方断——那里基本是下一个词组的开头。
   const isJa = /[\u3040-\u30ff]/.test(text);
   const isHira = (c?: string) => !!c && c >= "\u3040" && c <= "\u309f";
-  const jaCut = (i: number) => isHira(t[i - 1]) && !!t[i] && !isHira(t[i]) && !"，。；：、,;:！？!?ー・」』）)".includes(t[i]) && !"っゃゅょ".includes(t[i - 1]);
+  // 12-01 真跑：「だいち4号」被断成「…「だいち」｜「4号」も使う」——引号里的名字不断开
+  const inQuote = (i: number) => { let d = 0; for (let k = 0; k < i; k++) { if ("「『".includes(t[k])) d++; else if ("」』".includes(t[k])) d = Math.max(0, d - 1); } return d > 0; };
+  const jaCut = (i: number) => isHira(t[i - 1]) && !!t[i] && !isHira(t[i]) && !"，。；：、,;:！？!?ー・」』）)".includes(t[i]) && !"っゃゅょ".includes(t[i - 1]) && !inQuote(i);
   const res: [number, number][] = [];
   const split = (a: number, b: number) => {
     const body = t.slice(a, b).filter((c) => !"，。；：、,;:".includes(c)).length;
     if (body <= max) { res.push([a, b]); return; }
     let e = b; while (e > a && "，。；：、,;:！？!?".includes(t[e - 1])) e--;   // 按去掉句尾标点后的字数对半切
     let m = a + Math.ceil((e - a) / 2);
-    if (isJa) { if (!jaCut(m)) for (const k of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (m + k > a + 1 && m + k < e - 1 && jaCut(m + k)) { m += k; break; } }
+    if (isJa && !jaCut(m)) {
+      let found = false;
+      for (const k of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (m + k > a + 1 && m + k < e - 1 && jaCut(m + k)) { m += k; found = true; break; }
+      if (!found && inQuote(m)) {   // 落在引号里又找不到好断点：断在引号外面（「之前或」之后，挑近的）
+        let best = -1;
+        for (let k = a + 1; k < e; k++) if (("「『".includes(t[k]) || "」』".includes(t[k - 1])) && !inQuote(k) && (best < 0 || Math.abs(k - m) < Math.abs(best - m))) best = k;
+        if (best > 0) m = best;
+      }
+    }
     else if (wordCuts && !wordCuts.has(m)) for (const k of [1, -1, 2, -2]) if (m + k > a + 1 && m + k < e - 1 && wordCuts.has(m + k)) { m += k; break; }
     const isAz = (c?: string) => !!c && /[A-Za-z]/.test(c);
     while (m < b && (isDigit(t[m - 1]) && (isDigit(t[m]) || t[m] === "." || t[m] === "%") || t[m - 1] === "." || t[m] === "%" || (isAz(t[m - 1]) && isAz(t[m])))) m++;   // 数字/小数/百分号不拆开；英文单词也不拦腰切（11-28：Meta 被切成 Me｜ta）
