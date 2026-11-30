@@ -178,13 +178,21 @@ export const Rule: React.FC<{ x: number; y: number; w: number; d: number; at?: n
   return <div style={{ position: "absolute", left: x, top: y, width: w * p, height: heavy ? (b.id === "B" ? 3 : 2) : 1.5, background: b.id === "B" || b.id === "E" || b.id === "C" ? b.rule : b.faint }} />;
 };
 
+/** Head 怎么断行：只在中文逗号、或后面不是数字的英文逗号处断（「5,380」这种千分位不断） */
+export const headLines = (text: string) => text.split(/，|,(?!\d{3})/).map((t) => t.trim()).filter(Boolean);
+/** Head 会把这段字排成几行、多大字号、一共多高。往它下面摆东西时用这个算位置，别写死
+ *  （11-30 真跑：图标镜头的小字位置写死，大字一排两行就压在大字上）。 */
+export const headBox = (text: string, max: number, w: number, lh = 1.16) => {
+  const lines = headLines(text); const fs = fit(lines.reduce((a, t) => (units(t) > units(a) ? t : a), ""), max, w);
+  return { lines: lines.length, fs, h: lines.length * fs * lh };
+};
+
 /** 我们提炼的大字：逗号断行，hl 那几个字标强调。w 宽度内自动定字号。
  *  在镜头里（有 ShotCtx）：一行一行砸进来，重点用荧光笔扫；main 且这句该压色带时，整条字压在一条强调色带上。 */
 export const Head: React.FC<{ d: number; text: string; hl?: string; x: number; y: number; w: number; max?: number; at?: number; hlAt?: number; color?: string; align?: "left" | "center"; lh?: number; main?: boolean; gap?: number }> =
   ({ d, text, hl, x, y, w, max = 150, at = 0, hlAt, color, align = "left", lh = 1.16, main, gap = 0.3 }) => {
-  // 只在中文逗号、或后面不是数字的英文逗号处断行（「5,380」这种千分位不断）
   const b = useBase(); const sh = useShot();
-  const lines = text.split(/，|,(?!\d{3})/).map((t) => t.trim()).filter(Boolean);
+  const lines = headLines(text);
   const longest = lines.reduce((a, t) => (units(t) > units(a) ? t : a), "");
   const fs = fit(longest, max, w);
   const origin = align === "center" ? "50% 60%" : "0 60%";

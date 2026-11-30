@@ -51,12 +51,24 @@ export const captionChunks = (text: string, max = 12): [number, number][] => {
     const cut = "，。；：！？、,;:!?".includes(c) && !(c === "," && isDigit(t[i - 1]) && isDigit(t[i + 1]));
     if (cut || i === t.length - 1) { if (i + 1 > s) out.push([s, i + 1]); s = i + 1; }
   }
+  // 词边界（浏览器自带的中文分词）：对半切的那一刀挪到最近的词边界上，不把一个词拦腰切开
+  // （11-30 真跑：「到时只有半个地｜球看得见月亮」，「地球」被拆成两屏）。环境里没有分词就照旧对半切。
+  const wordCuts: Set<number> | null = (() => {
+    try {
+      const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: string }) => { segment(x: string): Iterable<{ segment: string }> } }).Segmenter;
+      if (!Seg) return null;
+      const cuts = new Set<number>(); let pos = 0;
+      for (const w of new Seg("zh", { granularity: "word" }).segment(text)) { pos += Array.from(w.segment).length; cuts.add(pos); }
+      return cuts;
+    } catch { return null; }
+  })();
   const res: [number, number][] = [];
   const split = (a: number, b: number) => {
     const body = t.slice(a, b).filter((c) => !"，。；：、,;:".includes(c)).length;
     if (body <= max) { res.push([a, b]); return; }
     let e = b; while (e > a && "，。；：、,;:！？!?".includes(t[e - 1])) e--;   // 按去掉句尾标点后的字数对半切
     let m = a + Math.ceil((e - a) / 2);
+    if (wordCuts && !wordCuts.has(m)) for (const k of [1, -1, 2, -2]) if (m + k > a + 1 && m + k < e - 1 && wordCuts.has(m + k)) { m += k; break; }
     const isAz = (c?: string) => !!c && /[A-Za-z]/.test(c);
     while (m < b && (isDigit(t[m - 1]) && (isDigit(t[m]) || t[m] === "." || t[m] === "%") || t[m - 1] === "." || t[m] === "%" || (isAz(t[m - 1]) && isAz(t[m])))) m++;   // 数字/小数/百分号不拆开；英文单词也不拦腰切（11-28：Meta 被切成 Me｜ta）
     split(a, m); split(m, b);

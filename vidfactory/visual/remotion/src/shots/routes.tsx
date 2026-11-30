@@ -9,7 +9,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import coarse from "world-atlas/countries-110m.json";
 import * as PH from "@phosphor-icons/react";
 import { Actor, P, SMOOTH, V_GROUND_Y, groundY, idle, type Key } from "../vendor/toonflow/stick";
-import { Ground, Head, Tag, Badge, ease, enterStyle, fit, hitStyle, spread, useBase, useBeat, useShot } from "./parts";
+import { Ground, Head, Tag, Badge, ease, enterStyle, fit, headBox, hitStyle, spread, useBase, useBeat, useShot } from "./parts";
 
 const X0 = 72, W = 936;
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -113,6 +113,9 @@ export const Icon: React.FC<D & { icon: string; say?: string; sayHl?: string; sa
   const C = ((PH as unknown as Record<string, React.FC<{ size: number; weight?: string; color?: string }>>)[icon]) ?? PH.Question;
   const e = enterStyle(b, d, at, "50% 50%");
   const weight = b.id === "A" || b.id === "D" || b.id === "E" ? "light" : "fill";
+  // 小字跟在大字下面：大字一行时还在原来的 1210，排成两行就往下让；三行以上把大字收小，免得小字顶到字幕
+  const sayMax = say && headBox(say, 150, W).lines >= 3 ? 104 : 150;
+  const subY = say ? Math.max(1210, 900 + headBox(say, sayMax, W).h + 36) : 1210;
   return (
     <Ground>
       {e ? <div style={{ position: "absolute", left: 540 - 300, top: 220, width: 600, height: 600, ...e }}>
@@ -120,8 +123,8 @@ export const Icon: React.FC<D & { icon: string; say?: string; sayHl?: string; sa
         <div style={{ position: "absolute", left: 0, top: 0 }}><C size={600} weight={weight} color={b.id === "D" || b.id === "B" ? b.ink : b.ink} /></div>
         {b.id === "D" ? <div style={{ position: "absolute", right: 40, top: 40, width: 60, height: 60, borderRadius: 30, background: b.accent }} /> : null}
       </div> : null}
-      {say ? <Head d={d} text={say} hl={sayHl} main x={X0} y={900} w={W} max={150} at={tSay} align="center" /> : null}
-      {sub ? <Head d={d} text={sub} x={X0} y={1210} w={W} max={56} at={tSay + 0.3} color={b.mute} align="center" /> : null}
+      {say ? <Head d={d} text={say} hl={sayHl} main x={X0} y={900} w={W} max={sayMax} at={tSay} align="center" /> : null}
+      {sub ? <Head d={d} text={sub} x={X0} y={subY} w={W} max={56} at={tSay + 0.3} color={b.mute} align="center" /> : null}
     </Ground>
   );
 };

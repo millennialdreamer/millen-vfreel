@@ -53,6 +53,7 @@ def test_job_runs_all_steps_resumes_and_reports(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(produce, "_vf", lambda *a, **k: (calls.append(a[0]), (True, ""))[1])
     monkeypatch.setattr(produce, "_run", lambda cmd: (True, ""))
+    monkeypatch.setattr(produce, "music_gen", lambda slug: (True, ""))
     monkeypatch.setattr(produce, "_codex", lambda *a: (calls.append("codex"), (True, "ok"))[1])
     clean_review(tmp_path, monkeypatch)
     cloud = FakeCloud()
@@ -72,6 +73,7 @@ def test_job_stops_at_failed_step_and_retries_once(tmp_path, monkeypatch):
     prompts = []
     monkeypatch.setattr(produce, "_vf", lambda *a, **k: (a[0] != "facts", "未核实事实 C3"))
     monkeypatch.setattr(produce, "_run", lambda cmd: (True, ""))
+    monkeypatch.setattr(produce, "music_gen", lambda slug: (True, ""))
     monkeypatch.setattr(produce, "_codex", lambda tid, prompt, w: (prompts.append(prompt), (True, ""))[1])
     cloud = FakeCloud()
     assert produce.Job(topic(), cloud).run() == "卡住"
@@ -466,6 +468,24 @@ def test_music_falls_back_when_no_local_music_model(tmp_path, monkeypatch):
     assert produce.music_mode(tmp_path / "别的") == "gen"
 
 
+def test_music_model_crash_does_not_block_the_film(tmp_path, monkeypatch):
+    """11-30 真跑：配乐模型读外置盘时被系统中止。重跑一次；还不成就退回程序合成的垫乐，片子照出，说明里写清原因。"""
+    monkeypatch.setattr(produce, "ROOT", tmp_path)
+    monkeypatch.setattr(produce, "WORK", tmp_path / "hot" / "成片")
+    ep = tmp_path / "episodes" / "demo-x"; (ep / "audio").mkdir(parents=True)
+    (ep / "script.json").write_text(json.dumps({"slug": "demo-x", "music": {"mode": "gen"}, "lines": []}), "utf-8")
+    monkeypatch.setattr(produce, "hot_sound", lambda path: None)
+    calls, vf = [], []
+    monkeypatch.setattr(produce, "music_gen", lambda slug: (calls.append(slug), (False, "进程被系统中止（信号 10）"))[1])
+    monkeypatch.setattr(produce, "_vf", lambda *a, **k: (vf.append(a[0]), (True, ""))[1])
+    job = produce.Job({"id": "t1", "title": "题", "slug": "demo-x"}, None)
+    assert job.step_出片() == (True, "") and len(calls) == 2 and vf == ["mux", "qa"]
+    assert json.loads((ep / "script.json").read_text("utf-8"))["music"]["mode"] == "score"
+    assert "信号 10" in job.state["配乐说明"] and "垫乐" in job.state["配乐说明"]
+    monkeypatch.setattr(produce.subprocess, "run", lambda *a, **k: type("P", (), {"returncode": -10, "stdout": "", "stderr": ""})())
+    assert "信号 10" in produce.music_gen("demo-x")[1]                                   # 被系统中止：说信号，不贴一堆加载日志
+
+
 def test_agent_can_be_swapped_by_a_plugin_file(tmp_path, monkeypatch):
     plugin = tmp_path / "agent.py"
     plugin.write_text("def run(task_id, prompt, write, timeout):\n    return True, f'{task_id}:{timeout}'\n", "utf-8")
@@ -496,6 +516,7 @@ def test_no_agent_uses_the_ready_script_and_never_calls_the_writer(tmp_path, mon
     job = produce.Job({"id": "t_local_x", "slug": "demo-x", "title": "题", "insight": {"角度": [{"可用": True}]}}, None, agent=False)
     monkeypatch.setattr(produce, "_vf", lambda *a, **k: (True, ""))
     monkeypatch.setattr(produce, "_run", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(produce, "music_gen", lambda slug: (True, ""))
     assert job.step_剧本() == (True, "")
     monkeypatch.setattr(produce, "_vf", lambda *a, **k: (a[0] != "validate", "L01 太长"))
     ok, why = job.step_剧本()

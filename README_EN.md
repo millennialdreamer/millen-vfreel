@@ -30,6 +30,8 @@ cd factreel
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
 
+`./setup.sh` installs the Python packages and Remotion dependencies and downloads the headless browser used for rendering (about 100 MB, once). If that download stalls, rerun `./setup.sh`, or run `cd vidfactory/visual/remotion && npx remotion browser ensure`.
+
 The last command takes a bundled example script and runs voice-over, rendering and packaging without calling any model. The result lands in `dist/demo-costco-hundred-dollars/`. With nothing configured, macOS falls back to the built-in system voice (good enough for a trial run only) and a code-synthesised music bed. See "Voice: three routes" below for a real voice.
 
 Then make your own. Open Claude Code in the repo and say:

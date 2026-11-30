@@ -544,12 +544,22 @@ class Job:
             mode = (json.loads((ep / "script.json").read_text("utf-8")).get("music") or {}).get("mode")
         except (OSError, ValueError):
             mode = "gen"
+        note = {"score": "本机没有配乐模型，用的是程序合成的垫乐", "platform": "成片没混配乐，发布时在平台里加", "": "用的是自己放的 audio/bgm 文件"}.get(mode or "", "")
         if mode == "gen" and not list((ep / "audio" / "gen").glob("*.wav")):
-            ok, out = _run([str(local.ace_python()), "tools/gen_music.py", self.slug, "--n", "2"])
-            if not ok:
-                return False, "配乐生成失败：" + out[-600:]
+            for _ in range(2):   # 11-30 真跑：模型放在外置盘上，盘闪断一下进程就崩，隔一会儿重跑常常就过
+                ok, why = music_gen(self.slug)
+                if ok:
+                    break
+            if not ok:   # 配乐模型没跑成不卡片子：退回程序合成的垫乐，交片说明里写清是怎么回事
+                try:
+                    data = json.loads((ep / "script.json").read_text("utf-8"))
+                except (OSError, ValueError):
+                    return False, f"配乐生成失败：{why}"
+                data.setdefault("music", {})["mode"] = mode = "score"
+                (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+                note = f"本机配乐模型两次都没跑成（{why}），这条用的是程序合成的垫乐"
         if mode != "gen":
-            self.save(配乐说明={"score": "本机没有配乐模型，用的是程序合成的垫乐", "platform": "成片没混配乐，发布时在平台里加", "": "用的是自己放的 audio/bgm 文件"}.get(mode or "", ""))
+            self.save(配乐说明=note)
         for args in (("mux", self.slug), ("qa", self.slug)):
             ok, out = _vf(*args, timeout=3600)
             if not ok:
@@ -743,6 +753,23 @@ def measure_motion(video: Path, segs: list[dict]) -> dict[str, dict]:
             row["提醒"] = [f"有内容 {round(fill * 100)}%，偏少：对着图看空不空"]
         out[x["id"]] = row
     return out
+
+
+def music_gen(slug: str) -> tuple[bool, str]:
+    """跑一次本机配乐模型。没成时返回一句人看得懂的原因（原来只截日志最后几行，全是模型加载信息，看不出为什么）。"""
+    try:
+        p = subprocess.run([str(local.ace_python()), "tools/gen_music.py", slug, "--n", "2"], cwd=ROOT, capture_output=True, text=True, timeout=1800)
+    except subprocess.TimeoutExpired:
+        return False, "超过 30 分钟没生成完"
+    except OSError as exc:
+        return False, f"启动不了：{exc}"
+    if p.returncode == 0:
+        return True, ""
+    if p.returncode < 0:
+        return False, f"进程被系统中止（信号 {-p.returncode}；常见原因：模型所在的盘掉线、内存不够）"
+    lines = [x.strip() for x in (p.stdout + p.stderr).splitlines() if x.strip()]
+    hit = next((x for x in reversed(lines) if any(k in x for k in ("Error", "Exception", "失败", "找不到"))), lines[-1] if lines else "没有任何输出")
+    return False, hit[-200:]
 
 
 def _run(cmd: list[str]) -> tuple[bool, str]:

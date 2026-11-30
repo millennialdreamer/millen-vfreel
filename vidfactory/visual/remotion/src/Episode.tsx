@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Freeze, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { fontStack, serifStack } from "./lib/fonts";
 import { getTheme, themeKind } from "./lib/theme";
 import { Backdrop, paletteFor } from "./lib/kit";
@@ -24,6 +24,8 @@ export const Episode: React.FC<EpisodeProps> = (props) => {
   const styled = kind === "editorial" || kind === "datanews" || kind === "chalk";
   const World = scenes.__world as unknown as React.FC<{ lines: EpisodeProps["lines"]; theme: typeof theme }> | undefined;
   const base = isBaseId(props.base) ? BASES[props.base] : null;   // 有底座：热点镜头按底座画（src/shots/）
+  const first = props.lines[0];
+  const FirstComp = (first && scenes[first.id]) || AutoScene;
   return (
     <BaseCtx.Provider value={base}>
     <AbsoluteFill style={{ background: base ? base.bg : theme.bg, color: theme.fg, fontFamily: theme.sans ? fontStack : nocturne ? serifStack : fontStack }}>
@@ -32,6 +34,17 @@ export const Episode: React.FC<EpisodeProps> = (props) => {
       {props.audioSrc ? <Audio src={staticFile(props.audioSrc)} /> : null}
       {/* 「一个世界」模式：这一集导出了 __world，就整片只画这一个世界，句子只叠登记过的卡片（标题卡/结尾卡），不再每句换图 */}
       {World ? <World lines={props.lines} theme={theme} /> : null}
+      {/* 片头静音那几帧（配音前留的 0.3 秒）：把第一句的画面定在它自己的第一帧上先摆出来，接下去正好连上、不跳。
+          不然成片头几帧只有底色——看片的人每轮都报「首帧空白」，而这不是改剧本能修的（11-30 真跑查出，旧片也都这样）。 */}
+      {!World && first && first.from > 0 ? (
+        <Sequence name="片头" from={0} durationInFrames={first.from}>
+          <Freeze frame={0}>
+            <Scene float={!nocturne && !base}>
+              <FirstComp line={first} theme={theme} index={0} total={props.lines.length} />
+            </Scene>
+          </Freeze>
+        </Sequence>
+      ) : null}
       {props.lines.filter((line) => !World || scenes[line.id]).map((line, i) => {
         const Comp = scenes[line.id] ?? AutoScene;
         return (

@@ -72,6 +72,10 @@ REMOTION_DIR=vidfactory/visual/remotion
 echo "安装 Remotion 依赖…"
 (cd "$REMOTION_DIR" && npm ci) || die "npm ci 失败。请检查网络、npm 配置与 Node.js 版本，然后重试。"
 
+# 画面是用一个无界面的浏览器渲染的。不在这里先下好的话，第一次出片会在渲染那步闷头下载，屏幕上没有任何提示，网慢时看起来像卡死。
+echo "下载渲染用的浏览器（约 100MB，只下一次；网慢会久一点，下面有进度）…"
+(cd "$REMOTION_DIR" && npx remotion browser ensure) || die "渲染用的浏览器没下载下来。请检查网络后重新执行 ./setup.sh（已经装好的不会重装）。"
+
 [ -x ./vf ] || die "找不到可执行的 ./vf。请确认仓库文件完整。"
 echo "运行环境体检…"
 ./vf doctor || die "环境体检没有通过。请按上面的缺项处理后再执行 ./setup.sh。"

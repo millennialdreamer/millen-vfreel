@@ -34,6 +34,7 @@ def test_optional_things_missing_is_still_a_pass(bare, monkeypatch):
     monkeypatch.setattr(doctor, "_node_major", lambda: 20)
     monkeypatch.setattr(doctor, "REMOTION_DIR", bare)
     (bare / "node_modules/remotion").mkdir(parents=True); (bare / "public/fonts").mkdir(parents=True)
+    (bare / "node_modules/.remotion/chrome-headless-shell/mac-arm64").mkdir(parents=True)
     (bare / "public/fonts/NotoSansSC-Variable.ttf").write_bytes(b"x")
     lines, code = text_of()
     out = "\n".join(lines)
@@ -49,6 +50,7 @@ def test_missing_required_fails_and_says_how_to_fix(bare, monkeypatch):
     lines, code = text_of()
     out = "\n".join(lines)
     assert code == 1 and "✗ ffmpeg" in out and "setup.sh" in out
+    assert "✗ 渲染用的浏览器" in out and "browser ensure" in out                       # 11-30 真跑发现：没先下好，第一次渲染会闷头下载、像卡死
     assert "三条路" in out                                                            # 一个能用的声音都没有：告诉人三条路
 
 

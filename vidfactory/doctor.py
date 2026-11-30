@@ -27,6 +27,12 @@ def _node_major() -> int:
         return 0
 
 
+def _browser() -> bool:
+    """渲染用的无界面浏览器下好没有（Remotion 放在 node_modules/.remotion/ 下，按平台一个子目录）。"""
+    d = REMOTION_DIR / "node_modules" / ".remotion" / "chrome-headless-shell"
+    return d.is_dir() and any(p.is_dir() for p in d.iterdir())
+
+
 def run(out: Callable[[str], object] = print) -> int:
     from .tts import azure, catalog, qwen3, volc
     missing = 0
@@ -49,6 +55,7 @@ def run(out: Callable[[str], object] = print) -> int:
         major = _node_major()
         need(major >= 18, f"Node.js 版本 {major or '读不到'}", "要 18 或更新")
     need((REMOTION_DIR / "node_modules" / "remotion").exists(), "Remotion 依赖", f"在 {REMOTION_DIR.name} 目录里还没装：{INSTALL}")
+    need(_browser(), "渲染用的浏览器", "还没下载（约 100MB，只下一次）：重跑 ./setup.sh，或 cd vidfactory/visual/remotion && npx remotion browser ensure")
     need((REMOTION_DIR / "public" / "fonts" / "NotoSansSC-Variable.ttf").exists(), "中文字体", "仓库文件不全，重新克隆一遍")
 
     out("声音（按顺序找第一个能用的）")

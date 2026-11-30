@@ -4,7 +4,7 @@
 // 11-29 画面升级：主体放大到占满字幕以上的大半屏；第二拍、第三拍的默认时间跟句长走（useShot 的 t2 / t3），不再全挤在第 1 秒。
 import React from "react";
 import { AbsoluteFill, Img, interpolate } from "remotion";
-import { Badge, Block, Body, Ev, Ground, Head, LONG, Mark, Num, Rule, Tag, ease, enterStyle, fit, hitStyle, lin, spread, src, units, useBase, useBeat, useShot } from "./parts";
+import { Badge, Block, Body, Ev, Ground, Head, LONG, Mark, Num, Rule, Tag, ease, enterStyle, fit, headBox, hitStyle, lin, spread, src, units, useBase, useBeat, useShot } from "./parts";
 
 const X0 = 72, W = 936;
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -75,9 +75,11 @@ export const Slam: React.FC<D & { value: string; unit?: string; sub?: string; im
   ({ d, value, unit = "", sub, img, at = 0.15, stamp, context }) => {
   const b = useBase(); const sh = useShot(); const pic = img ?? context;
   const tS = sh ? Math.max(at + 1.1, sh.t2) : at + 0.3, tN = sh ? Math.max(tS + 0.7, sh.t3) : at + 0.8;
+  // 带图时说明字只有 700–860 这一条地方（下面就是图）：排成两行就把字收小，不让第二行被图盖住（11-30 真跑：L12 第二行被图压掉一半）
+  const subMax = pic && sub ? Math.min(96, Math.floor(160 / (headBox(sub, 96, W).lines * 1.16))) : 96;
   return <Ground>
     <Num d={d} value={value} unit={unit} x={X0 - 10} y={pic ? 240 : 330} w={W + 20} max={450} at={at} color={b.id === "B" || b.id === "C" ? b.accent : undefined} />
-    {sub ? <Head d={d} text={sub} x={X0} y={pic ? 700 : 830} w={W} max={96} at={tS} color={sh ? undefined : b.mute} main /> : null}
+    {sub ? <Head d={d} text={sub} x={X0} y={pic ? 700 : 830} w={W} max={subMax} at={tS} color={sh ? undefined : b.mute} main /> : null}
     {pic ? <Ev d={d} img={pic} x={40} y={880} w={1000} h={400} rot={-2} at={0.05} dim={img ? 1 : 0.9} /> : null}
     {stamp ? (pic ? <Badge d={d} text={stamp} r={1020} y={1226} at={tN} /> : <Badge d={d} text={stamp} x={X0} y={1090} at={tN} />) : null}
   </Ground>;
