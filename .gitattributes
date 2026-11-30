@@ -1,0 +1,10 @@
+# 一律用 Linux 换行。Windows 上拉代码默认会把换行改成 Windows 的，再到 WSL（Windows 自带的 Linux）里跑，
+# ./setup.sh、./vf 会报「required file not found」（12-01 线上 Windows 出片自检查出来的）。
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.wav binary
+*.ttf binary
+*.woff2 binary
