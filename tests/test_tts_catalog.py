@@ -225,3 +225,43 @@ def test_linux_system_voice_uses_espeak_ng(tmp_path, monkeypatch):
     monkeypatch.setattr(macos_say.shutil, "which", lambda b: None)
     with pytest.raises(StageError, match="espeak-ng"):
         macos_say.synthesize("你好", tmp_path / "b.wav")
+
+
+def test_preset_speakers_of_the_local_open_model_can_be_picked_by_name(no_keys, monkeypatch, capsys):
+    """本机开源模型自带的预置音色（ryan、uncle_fu…）和清单里的官方音色一样按名字选；模型没装时说清怎么装，不悄悄换声音。"""
+    import sys
+    from pathlib import Path
+    monkeypatch.setattr(qwen3_clone, "VOICES", no_keys / "voices")
+    assert "ryan" in catalog.PRESETS and catalog.PRESET["speaker"] in catalog.PRESETS
+    assert not set(catalog.PRESETS) & {v["名字"] for v in catalog.entries()}             # 不和官方音色重名
+    assert catalog.resolve("uncle_fu") == {"provider": "qwen3", "speaker": "uncle_fu"}
+    v, r = produce.hot_voice_report("vivian")                                            # 自动出片：只换说话人，口吻和语速照热点片的来
+    assert v == {**produce.OLD_FAST_VOICE, "speaker": "vivian"} and r["实际"] == "预置音色 vivian" and not r["退回原因"]
+    assert catalog.pick("serena")["提供方"] == "qwen3" and catalog.picked() == "serena"
+    assert catalog.auto_voice()[0]["speaker"] == "serena"                                # 这台机器选的默认
+    monkeypatch.setattr(qwen3, "ready", lambda: "找不到模型")
+    with pytest.raises(StageError, match=r"setup-voice\.sh"):                            # 点了名但没装：停下，告诉人一条命令装好
+        catalog.resolve("uncle_fu")
+    monkeypatch.setattr(catalog.shutil, "which", lambda name: "/usr/bin/say")
+    v, r = catalog.auto_voice("uncle_fu")
+    assert v == catalog.SAY and "setup-voice.sh" in r["退回原因"]                         # 自动出片退到别的声音，原因看得到
+    sys.path.insert(0, str(Path(catalog.__file__).resolve().parents[2] / "tools"))
+    import voices
+    voices.list_()
+    out = capsys.readouterr().out
+    assert "uncle_fu" in out and "setup-voice.sh" in out
+    assert (catalog.DIR / "本机开源声音.md").exists()
+    for name in catalog.PRESETS:                                                         # 说明页和代码里的名单对得上
+        assert f"`{name}`" in (catalog.DIR / "本机开源声音.md").read_text("utf-8"), name
+
+
+def test_setup_voice_script_pins_what_it_installs():
+    """一键装本机声音的脚本：模型和包都钉了版本（上游改了文件，装到的还是测过的那一份），装到的目录名就是程序去找的目录名。"""
+    import re
+    from pathlib import Path
+    root = Path(catalog.__file__).resolve().parents[2]
+    sh = (root / "setup-voice.sh").read_text("utf-8")
+    assert qwen3.MODEL_DIR.name in sh and qwen3_clone.MODEL_DIR.name in sh and "whisper-large-v3-turbo" in sh
+    assert len(re.findall(r"^\s*fetch \S+ [0-9a-f]{40} ", sh, re.M)) == 3 and len(re.findall(r"^\s*fetch mlx-community/", sh, re.M)) == 3
+    assert '"mlx-audio==' in sh and '"mlx-whisper==' in sh
+    assert (root / "setup-voice.sh").stat().st_mode & 0o111

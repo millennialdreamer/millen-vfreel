@@ -6,7 +6,8 @@
     这台机器的默认：tools/voices.py use 解说小帅   （存在 ~/.config/vidfactory/voice.txt）
     临时换一次：    环境变量 VF_VOICE=解说小帅
 清单里的音色要那一家的钥匙（见清单里的「钥匙」和 5-声音.md）。
-同样的三种写法也能选这台机器自己存的本机声音（本机配音模型目录 voices/ 里的名字），不用钥匙。
+同样的三种写法也能选本机开源模型自带的预置音色（ryan、uncle_fu、vivian…，见下面 PRESETS；./setup-voice.sh 一条命令装好，不用钥匙），
+和这台机器自己存的本机声音（本机配音模型目录 voices/ 里的名字）。
 什么都没选、或者选的用不了时，auto_voice() 按固定顺序往下找第一个能用的，并把原因记下来。
 """
 from __future__ import annotations
@@ -57,12 +58,37 @@ def local_names() -> list[str]:
     return sorted(p.name for p in d.iterdir() if (p / "ref.wav").exists() and (p / "ref.txt").exists()) if d.exists() else []
 
 
+# 本机开源配音模型（Qwen3-TTS CustomVoice，Apache-2.0）自带的预置说话人。名字是模型里的编号；说明照官方模型页翻的。
+# 官方建议每个说话人读自己的母语效果最好；ryan 的母语是英语，读中文是这条流水线实测用过的，所以仍是默认。
+PRESETS = {
+    "ryan": "男｜有冲劲、节奏感强（没选音色时的默认）",
+    "uncle_fu": "男｜年长，低沉醇厚",
+    "aiden": "男｜阳光，中频清亮",
+    "vivian": "女｜年轻，明亮、略带锋芒",
+    "serena": "女｜年轻，温暖柔和",
+    "dylan": "男｜年轻，北京口音",
+    "eric": "男｜活泼，成都口音、略沙",
+}
+INSTALL_LOCAL = "没装本机配音模型（Apple 芯片的 Mac 跑一条命令就装好：./setup-voice.sh）"
+
+
+def preset_ready() -> str:
+    """本机预置音色现在能不能用：能用返回空字符串，不能用返回一句原因。"""
+    from . import qwen3
+    return "" if not qwen3.ready() else INSTALL_LOCAL
+
+
 def resolve(name: str, speed: float = 1.0) -> dict:
     """按名字换成 voice 那一格：本机声音直接用；清单里的音色要那一家的钥匙在，不在就报错——人点了名的音色不许悄悄换成别的。"""
     from . import qwen3_clone
     name = str(name or "").strip()
     if name and (qwen3_clone.VOICES / name / "ref.wav").exists():
         return {"provider": "qwen3_clone", "name": name}
+    if name in PRESETS:
+        why = preset_ready()
+        if why:
+            raise StageError(f"选的预置音色「{name}」现在用不了：{why}")
+        return {"provider": "qwen3", "speaker": name}
     entry = find(name)
     why = ready(entry)
     if why:
@@ -85,6 +111,8 @@ def pick(name: str) -> dict | None:
         return None
     if str(name).strip() in local_names():          # 本机声音：记名字就行
         entry = {"名字": str(name).strip(), "提供方": "qwen3_clone", "编号": str(name).strip()}
+    elif str(name).strip() in PRESETS:              # 本机开源模型自带的预置音色
+        entry = {"名字": str(name).strip(), "提供方": "qwen3", "编号": str(name).strip()}
     else:
         entry = find(name)
     PICK_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -96,8 +124,9 @@ LOCAL_DEFAULT = "新闻播音腔"          # 本机配音模型目录 voices/ �
 PRESET = {"provider": "qwen3", "speaker": "ryan"}
 SAY = {"provider": "say", "voice": "Tingting", "rate": 240}   # 190 实测约 3.7 字/秒，像念稿；240 接近快口播
 NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
-  1. 付费官方音色：按 .claude/skills/vf-make/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
-  2. 自己的本机声音：按 .claude/skills/vf-make/声音/用自己的本机声音.md 装本机配音模型，放一段自己的录音；
+  1. 免费的本机开源声音（推荐，Apple 芯片的 Mac）：在仓库根目录跑 ./setup-voice.sh，一条命令装好，约 4.5GB；
+     想用自己的声音，再看 .claude/skills/vf-make/声音/用自己的本机声音.md；
+  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/vf-make/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
   3. 系统朗读（只够试跑）：macOS 自带 say；Linux 装 espeak-ng（Ubuntu：sudo apt install espeak-ng）。这台机器上两个都没找到。
 装好后跑 ./vf doctor 看「声音」那一块。"""
 
@@ -112,7 +141,12 @@ def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, l
     done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": "；".join(why)})
     if name and (qwen3_clone.VOICES / name / "ref.wav").exists():      # 点名要这台机器自己存的本机声音
         return done({"provider": "qwen3_clone", "name": name}, name)
-    if name:
+    if name in PRESETS:                                                # 点名要本机开源模型自带的某个预置音色
+        bad = preset_ready()
+        if not bad:
+            return done({**(preset or PRESET), "speaker": name}, f"预置音色 {name}")
+        why.append(f"选的预置音色「{name}」现在用不了：{bad}")
+    elif name:
         try:
             entry = find(name)
             bad = ready(entry)
@@ -127,7 +161,7 @@ def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, l
     if not qwen3.ready():
         p = preset or PRESET
         return done(p, f"预置音色 {p.get('speaker', '')}".strip())
-    why.append("没装本机配音模型")
+    why.append(INSTALL_LOCAL)
     for entry in entries():                                            # 清单按把握从高到低排，取第一个钥匙在的
         if not ready(entry):
             return done(voice(entry, speed), f"{entry['名字']}（{entry['编号']}）")

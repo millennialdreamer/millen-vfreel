@@ -38,12 +38,20 @@ The last command takes a script that ships with the repo and runs voice-over, re
 
 `选题.json` means "topic.json". It is a real filename, so copy it exactly as shown.
 
+**Recommended next step: install the free local voice** (Apple-silicon Macs):
+
+```bash
+./setup-voice.sh
+```
+
+One command installs the open-source TTS model Qwen3-TTS (Apache-2.0): about 4.5 GB to download, and it reads three test sentences when it finishes. Measured in a fresh clone: about 10 minutes from start to the end of the test read, at roughly 7 MB/s download speed. After that, every run uses its preset speaker `ryan` by default, with no keys and no network access while producing. You can skip it and the pipeline falls back to the system voice, which is only good enough for a trial run. On other systems, or if you want the narrator voices people know from Douyin, use a paid official voice: roughly ¥0.1 per video, and it works as soon as the key is in place. See "Voice" below.
+
 Install these first:
 
 | System | What to install | Status |
 |---|---|---|
-| macOS | `brew install python@3.12 node ffmpeg` | Verified. With no voice configured it falls back to the built-in `say` voice, which is only good enough for a trial run |
-| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng` | **Not yet run on a real Linux machine.** `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
+| macOS | `brew install python@3.12 node ffmpeg` | Verified. On Apple silicon, run `./setup-voice.sh` next to install the free local voice; with no voice configured it falls back to the built-in `say` voice, which is only good enough for a trial run |
+| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng` | **Not yet run on a real Linux machine.** The local open-source voice cannot be installed on Linux; use a paid official voice for real videos. `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
 | Windows | Not supported natively (the entry point is a shell script). Under WSL2, follow the Ubuntu row | Untested |
 
 Then run `./vf doctor`. It lists what is required, which voice a run would use right now, and which optional parts are missing.
@@ -90,17 +98,18 @@ So: **it does not promise a polished video in one go. Watch and listen to the re
 - Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from 剧本` (script), `配音` (voice), `画面` (shots), `出片` (mix), `自审` (review) or `打包` (package) to redo from that step. When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
 - To write your own React scenes instead of using the built-in shots, run `./vf scaffold <episode>` after `./vf tts` and fill in the generated components before rendering.
 
-What touches the network: setup downloads dependencies and the browser; the three automatic steps call the Claude account you are logged into locally; official voices call their provider's API when configured; fetching images and screenshots visits the source URLs you supplied (public addresses only). The `--no-agent` route with a system voice produces a video without any network access.
+What touches the network: setup downloads dependencies and the browser; installing the local voice downloads models from Hugging Face; the three automatic steps call the Claude account you are logged into locally; official voices call their provider's API when configured; fetching images and screenshots visits the source URLs you supplied (public addresses only). Neither the local voice nor the system voice uses the network while producing, so the `--no-agent` route with either of them produces a video without any network access.
 
-## Voice: three routes
+## Voice: a free local voice, or cheap official voices
 
 The program walks a fixed order, uses the first voice that works, and records "picked / actually used / why it fell back" in the script's `voice_report`.
 
 | Route | What you need | Cost | Notes |
 |---|---|---|---|
+| **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/vf-make/声音/本机开源声音.md) (Chinese) |
+| Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/vf-make/声音/怎么开通和付费.md) (Chinese). The integrations follow the official docs and have tests, but **have never been called with real keys** |
+| Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/vf-make/声音/用自己的本机声音.md) (Chinese) |
 | System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only. The `espeak-ng` path has not been verified on a real machine |
-| Paid official voices | A Volcengine or Azure account and keys, kept in your own config directory, never in the repo | Prices recorded in the docs: Volcengine new API ¥3 per 10k characters, old API ¥5.5 per 1k calls (non-free voices on the old API: ¥1,000 per voice per month plus per-call fees); Azure free tier 500k characters per month. Check the provider's console for current prices | 21 candidate voices and sign-up steps: [official voices and costs](.claude/skills/vf-make/声音/怎么开通和付费.md) (Chinese). Implemented from the official docs and unit-tested; **never called with real keys** |
-| Your own local voice | An Apple-silicon Mac, local Qwen3-TTS (MLX build), and a recording of your own voice or one you are authorised to use | No per-call fee; you pay for installation and hardware | The install steps have been verified on one machine only. See [using your own local voice](.claude/skills/vf-make/声音/用自己的本机声音.md) (Chinese) |
 
 Use only your own voice or a voice you have explicit permission to use. An open-source model licence does not give you the right to imitate a person.
 
@@ -144,7 +153,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 ## FAQ
 
-**Can I make a video with no API keys at all?** Yes. macOS uses the system voice, and Linux works with `espeak-ng`; both are trial quality. If no voice is available at all, the program stops and lists the three routes.
+**Can I make a video with no API keys at all?** Yes. On an Apple-silicon Mac, `./setup-voice.sh` installs the free local voice, which needs no keys. On other systems, do a trial run with the system voice (`say` on macOS, `espeak-ng` on Linux) and spend roughly ¥0.1 per video on an official voice for real output. If no voice is available at all, the program stops and lists the routes.
 
 **`./setup.sh` hangs at the browser download.** Rendering uses a headless browser that is downloaded once (~100 MB). If only that step failed, retry it alone: `cd vidfactory/visual/remotion && npx remotion browser ensure`. Rerunning the whole `./setup.sh` reinstalls the Node dependencies and downloads the browser again.
 

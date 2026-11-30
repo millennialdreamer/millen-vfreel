@@ -247,6 +247,34 @@ def warnings_for(script: Script) -> list[str]:
             out.append(f"{ln.id}: visual.type「{typ}」和 tpl「{tpl}」不一样，画面按 tpl 画")
         if typ == "NewsPhoto" and v.get("component") != "newsphoto.NewsPhoto" and tpl != "Opener":
             out.append(f"{ln.id}: 新闻照片开场要写 \"component\": \"newsphoto.NewsPhoto\"（不写 tpl），否则照片出不来")
+    rare = _rare_chars(script)
+    if rare:
+        out.append(f"这几个字不在随带的宋体里（只带了最常用的 6763 个汉字）：{'、'.join(rare)}。用宋体的底座上它们会换成系统字体，字形会和旁边的不一样；"
+                   "能换常用字就换，不能换就照 vidfactory/visual/remotion/public/fonts/README.md 重新裁一份字体")
+    return out
+
+
+def _rare_chars(script) -> list[str]:
+    """会上屏的字里，随带的宋体子集（GB2312 的 6763 个汉字）没有的那些。只看汉字；标点和符号子集里另外带了。"""
+    seen: set[str] = set(getattr(script, "title", "") or "")
+
+    def walk(x):
+        if isinstance(x, str):
+            seen.update(x)
+        elif isinstance(x, dict):
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+    for ln in script.lines:
+        seen.update(getattr(ln, "on_screen", "") or getattr(ln, "text", "") or "")
+        walk(getattr(ln, "visual", None))
+    out = []
+    for c in sorted(seen):
+        if "\u4e00" <= c <= "\u9fff":
+            try:
+                c.encode("gb2312")
+            except UnicodeEncodeError:
+                out.append(c)
     return out
 
 

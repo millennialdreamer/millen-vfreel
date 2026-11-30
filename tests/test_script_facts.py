@@ -137,3 +137,15 @@ def test_shot_names_match_the_render_code_and_typos_are_flagged():
     assert any("newsphoto.NewsPhoto" in w for w in warn({"type": "NewsPhoto", "tpl": "NewsPhoto"}))
     assert warn({"type": "Slam", "tpl": "Slam", "value": "3"}) == [] and warn({"type": "Say", "say": "字"}) == []
     assert warn({"type": "NewsPhoto", "component": "newsphoto.NewsPhoto", "src": "news.jpg"}) == []
+
+
+def test_warns_about_characters_the_bundled_serif_does_not_have():
+    """随带的宋体只裁了最常用的 6763 个汉字（原版 24MB 不带）：稿子里有生僻字时要说出来，不然那个字悄悄换成别的字体。"""
+    from pathlib import Path
+    from vidfactory import schema
+    mk = lambda text, visual: type("S", (), {"title": "标题", "lines": [type("L", (), {"id": "L01", "text": text, "on_screen": "", "visual_prompt": "x", "visual": visual})()]})()
+    assert schema.warnings_for(mk("规则管得住普通人。", {"type": "Slam", "tpl": "Slam", "value": "3 倍"})) == []
+    w = schema.warnings_for(mk("陶喆发了新歌。", {"type": "Slam", "tpl": "Slam", "value": "朱镕基"}))
+    assert len(w) == 1 and "喆" in w[0] and "镕" in w[0] and "陶" not in w[0]
+    cmap = pytest.importorskip("fontTools.ttLib").TTFont(str(Path(schema.__file__).parent / "visual/remotion/public/fonts/NotoSerifSC-GB.woff2")).getBestCmap()
+    assert ord("喆") not in cmap and ord("陶") in cmap           # 提醒说的和字体里真有的对得上

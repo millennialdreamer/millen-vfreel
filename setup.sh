@@ -81,3 +81,6 @@ echo "运行环境体检…"
 ./vf doctor || die "环境体检没有通过。请按上面的缺项处理后再执行 ./setup.sh。"
 
 echo "安装完成。先出一条示例片试试：./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent"
+if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+  echo "推荐接着装免费的本机声音（下载约 4.5GB）：./setup-voice.sh"
+fi

@@ -5,6 +5,7 @@
     .venv/bin/python tools/voices.py use 解说小帅       # 这台机器以后出片都用它（存在 ~/.config/vidfactory/voice.txt）
     .venv/bin/python tools/voices.py use --clear       # 取消，回到本机声音
     .venv/bin/python tools/voices.py try 解说小帅       # 用它真读三句（要钥匙，花几分钱），存成 wav 给你听
+    .venv/bin/python tools/voices.py try ryan          # 本机开源模型自带的预置音色也一样（不用钥匙；先跑 ./setup-voice.sh 装模型）
     .venv/bin/python tools/voices.py fetch [名字…]     # 把试听原声从公开地址取到本机（不带名字 = 全部；录音不进仓库）
 一条片单独换音色：script.json 里写 "voice_pick": "解说小帅"。先听后选：先 fetch，再打开 声音/试听/<名字>.m4a。
 """
@@ -35,6 +36,10 @@ def list_() -> None:
         fit = "适合热点解说" if v["适合热点解说"] else ""
         print(f"{mark}{rank} {v['名字']}｜{v['男女']}｜{v['用途']}｜{WHO[v['提供方']]} {v['编号']}｜{state}｜{fit}")
         print(f"      {v['费用']}")
+    why = catalog.preset_ready()
+    print(f"\n本机开源模型自带的预置音色（免费、不用钥匙；{'能用' if not why else why}）：")
+    for n, note in catalog.PRESETS.items():
+        print(f"{'→' if n == now else ' '}   {n}｜{note}")
     local = catalog.local_names()
     if local:
         print("\n这台机器自己存的本机声音（不用钥匙，同样用 use <名字> 选）：" + "、".join(("→" if n == now else "") + n for n in local))
@@ -68,7 +73,11 @@ def use(name: str, clear: bool) -> None:
         return
     v = catalog.pick(name)
     if v["提供方"] == "qwen3_clone":
-        print(f"已选本机声音「{v['名字']}」，以后出片都用它（不用钥匙，要插着外置盘）")
+        print(f"已选本机声音「{v['名字']}」，以后出片都用它（不用钥匙；模型放在外置盘的话要插着盘）")
+        return
+    if v["提供方"] == "qwen3":
+        why = catalog.preset_ready()
+        print(f"已选本机预置音色「{v['名字']}」，以后出片都用它（不用钥匙）" + (f"\n注意：现在还用不了，出片会退回别的声音。{why}" if why else ""))
         return
     why = catalog.ready(v)
     print(f"已选「{v['名字']}」（{WHO[v['提供方']]} {v['编号']}），以后出片都用它")
@@ -77,16 +86,22 @@ def use(name: str, clear: bool) -> None:
 
 
 def try_(name: str, out: str, speed: float) -> None:
-    v = catalog.find(name)
-    why = catalog.ready(v)
-    if why:
-        raise StageError(why)
-    d = Path(out or ROOT / "dist" / "试读") / v["名字"]
+    v = catalog.resolve(name, speed)          # 清单里的官方音色、本机预置音色、自己存的本机声音都认；用不了会说原因
+    if v["provider"] == "qwen3":              # 预置音色照全自动流程的口吻和语速读，听到的就是出片的样子
+        from vidfactory.hot import produce
+        v = {**produce.OLD_FAST_VOICE, "speaker": v["speaker"]}
+    d = Path(out or ROOT / "dist" / "试读") / str(name).strip()
     d.mkdir(parents=True, exist_ok=True)
-    opts = {k: x for k, x in catalog.voice(v, speed).items() if k != "provider"}
-    for i, t in enumerate(TEXT, 1):
-        w = get(v["提供方"]).synthesize(t, d / f"{i}.wav", **opts)
-        print(w)
+    opts = {k: x for k, x in v.items() if k != "provider"}
+    mod = get(v["provider"])
+    outs = [d / f"{i}.wav" for i in range(1, len(TEXT) + 1)]
+    if hasattr(mod, "synthesize_batch"):      # 本机模型加载一次要几十秒，三句一起读
+        mod.synthesize_batch(list(zip(TEXT, outs)), **opts)
+    else:
+        for t, o in zip(TEXT, outs):
+            mod.synthesize(t, o, **opts)
+    for o in outs:
+        print(o)
 
 
 def main() -> None:

@@ -13,5 +13,6 @@
 - 新增 `./vf shot`、`./vf cover`、`./vf asset page`、`./vf asset grab`；`./vf hot produce` 新增 `--from <步骤>`，卡住时终端说明原因并返回非 0。
 - 剧本检查的错误不再被放过；`--no-agent` 找不到剧本时停下，不再用占位稿往下做；镜头名写错会提醒。
 - Linux 上装了 `espeak-ng` 可以零配置试跑。
+- 新增 `./setup-voice.sh`：一条命令装好免费的本机开源声音（Qwen3-TTS，Apple 芯片的 Mac），之后出片默认用它的预置音色；预置音色可以用 `tools/voices.py use / try <名字>` 选和试读。
 - 公开版只带用得到的字体和依赖（体积约减半）；第三方小人动画引擎的许可随源码带上。
 - 首次公开版本的限制和配置要求以仓库使用说明为准。
