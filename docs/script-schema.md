@@ -27,7 +27,8 @@
 | `slug` | 是 | 本集目录名。建议小写英文、数字和连字符。 |
 | `title` | 是 | 发布标题。讲清是谁、什么事；建议 30 字宽内。 |
 | `lines` | 是 | 非空旁白数组，见下表。 |
-| `lang`、`theme` | 否 | 默认 `zh-CN`、`ink`；旧主题还有 `paper`、`neon`。选了 `base` 后，热点镜头按底座画。 |
+| `lang` | 否 | 这条片的语言：`zh-CN`（默认）、`en`、`ja`。配音读哪种语言、听写按哪种语言核对、一句最多多长、字幕怎么分屏、日文用哪套字体，都跟着它走（规则在 `vidfactory/lang.py`）。旁白、屏幕上的字、封面字都用这种语言写；`structure`、`beat`、`ask`、`bed` 这类填固定选项的格子照旧填中文。 |
+| `theme` | 否 | 默认 `ink`；旧主题还有 `paper`、`neon`。选了 `base` 后，热点镜头按底座画。 |
 | `format` | 否 | 默认 `width:1080`、`height:1920`、`fps:30`。公开版只支持这个竖屏规格。 |
 | `base` | 否 | `A`、`B`、`C`、`D`、`E` 五种底座。写剧本那步先不填，排画面时选。不写则走旧画面样式。 |
 | `cover` | 否 | 发布封面。`kind` 取 `face`、`versus`、`number`、`post`、`word`；`lines` 是 1–2 行大字。可填 `kicker`、`img`、`img2`、`shot`、`big`、`sign`、`bed`、`fy`、`fy2`。`bed` 取 `bars`、`people`、`grid`。图片路径相对本集 `assets/`。缺项时程序会补，但建议自己检查成图：`./vf cover <slug>` 单渲一张封面和主页小图，并列出程序查出的毛病。 |

@@ -7,7 +7,7 @@
 // 规矩在 .claude/skills/vf-make/4b-封面.md；选 kind、查字数和「和标题重不重复」在 vidfactory/cover.py。
 import React from "react";
 import { AbsoluteFill, Img } from "remotion";
-import { fontStack } from "../lib/fonts";
+import { fontStack, LANG } from "../lib/fonts";
 import { BASES, type BaseId } from "./bases";
 import { rnd, src, units } from "./parts";
 
@@ -18,6 +18,7 @@ export type BaseCoverProps = { base: BaseId; kind?: CoverKind; lines: string[]; 
 const X0 = 60, W = 960;                    // 字的左右边界
 const SAFE_TOP = 240;                       // 中间 3:4（y 240–1680）：主页格子只露这一段，字都放在里面
 const F: React.CSSProperties = { fontFamily: fontStack, fontWeight: 900, whiteSpace: "nowrap" };
+const JA_DROP = LANG === "ja" ? 0.1 : 0;      // 日文用系统的 Hiragino，字在行里偏上，往下挪 0.1 个字高才和色带对齐
 const fitc = (t: string, max: number, room = W) => Math.max(60, Math.min(max, Math.floor(room / Math.max(1, units(t)) / 1.03)));
 
 // 封面自己的底：不跟底座走
@@ -81,10 +82,11 @@ export const BaseCover: React.FC<BaseCoverProps> = (p) => {
     {photo ? <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 44%, rgba(0,0,0,.84) 62%, #000 86%)" }} /> : null}
     {!photo ? <AbsoluteFill style={{ background: `linear-gradient(to top, ${G.bg} 0%, ${G.bg} 22%, transparent 50%)` }} /> : null}
     {p.kicker ? <div style={{ position: "absolute", left: X0, top: SAFE_TOP + 22, background: b.accent, color: b.onAccent, ...F, fontSize: 50, lineHeight: 1, padding: "14px 24px 16px" }}>{p.kicker}</div> : null}
-    {l1 ? <div style={{ position: "absolute", left: X0, top: kind === "word" ? wy : y1, ...F, fontSize: s1, lineHeight: 1.06, letterSpacing: -s1 * 0.03, color: ink, textShadow: shadow }}>{l1}</div> : null}
+    {l1 ? <div style={{ position: "absolute", left: X0, top: (kind === "word" ? wy : y1) + s1 * JA_DROP, ...F, fontSize: s1, lineHeight: 1.06, letterSpacing: -s1 * 0.03, color: ink, textShadow: shadow }}>{l1}</div> : null}
     {l2 ? <>
       <div style={{ position: "absolute", left: -60, top: (kind === "word" ? wy + s1 * 1.2 : y2) - s2 * 0.1, width: 1200, height: s2 * 1.3, background: b.accent, transform: "rotate(-2deg)", boxShadow: photo ? "0 14px 34px rgba(0,0,0,.45)" : undefined }} />
-      <div style={{ position: "absolute", left: X0, top: kind === "word" ? wy + s1 * 1.2 : y2, ...F, fontSize: s2, lineHeight: 1.1, letterSpacing: -s2 * 0.03, color: b.onAccent, transform: "rotate(-2deg)", transformOrigin: "0 50%" }}>{l2}</div>
+      {/* 上下各留 0.3 个字高的空：这行是转过角度的，字体的字形比它自己报的行高还高时（日文的 Hiragino），不留空会被削掉顶 */}
+      <div style={{ position: "absolute", left: X0, top: (kind === "word" ? wy + s1 * 1.2 : y2) + s2 * (JA_DROP - 0.3), padding: `${s2 * 0.3}px 0`, ...F, fontSize: s2, lineHeight: 1.1, letterSpacing: -s2 * 0.03, color: b.onAccent, transform: "rotate(-2deg)", transformOrigin: "0 50%" }}>{l2}</div>
     </> : null}
   </AbsoluteFill>;
 };

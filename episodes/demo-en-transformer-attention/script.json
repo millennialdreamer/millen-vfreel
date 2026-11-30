@@ -1,0 +1,399 @@
+{
+  "slug": "demo-en-transformer-attention",
+  "title": "Why can Transformer attention run in parallel?",
+  "lang": "en",
+  "theme": "ink",
+  "base": "B",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "description": "The original Transformer paper, in under a minute: what self-attention gains in parallelism, and what it pays in compute.",
+  "tags": [
+    "AI",
+    "Transformer",
+    "attention"
+  ],
+  "stop_reason": "Parallelism cuts the waiting, but every word now has to be compared with every other word. Is the trade worth it?",
+  "structure": "反常识翻转",
+  "hero": "A set of word nodes, all wired to each other",
+  "column": "为什么会这样",
+  "main_claim": "Self-attention gets O(1) sequential operations per layer and a shorter information path, and pays with per-layer complexity that grows with the square of the sequence length.",
+  "takeaway": "When you compare model efficiency, look at both the sequential operations and the total computation.",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "title": "Attention Is All You Need",
+      "org": "arXiv"
+    },
+    {
+      "id": "S2",
+      "url": "https://arxiv.org/pdf/1706.03762",
+      "title": "Attention Is All You Need, Table 1 and Section 3.2",
+      "org": "The paper"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "The Transformer proposed in the paper uses no recurrence and no convolution, only attention mechanisms; the paper says it is more parallelizable.",
+      "kind": "fact",
+      "sources": [
+        "S1"
+      ],
+      "excerpt": "based solely on attention mechanisms, dispensing with recurrence and convolutions entirely; more parallelizable",
+      "status": "verified",
+      "scope": "The Transformer architecture proposed in the paper, in the paper's own experimental setting"
+    },
+    {
+      "id": "C2",
+      "text": "Table 1 of the paper lists self-attention at O(n²·d) complexity per layer, O(1) sequential operations and O(1) maximum path length; a recurrent layer is O(n·d²), O(n) and O(n).",
+      "kind": "fact",
+      "sources": [
+        "S2"
+      ],
+      "excerpt": "Self-Attention O(n² · d) O(1) O(1); Recurrent O(n · d²) O(n) O(n)",
+      "status": "verified",
+      "scope": "Table 1: per-layer complexity, sequential operations and maximum path length"
+    },
+    {
+      "id": "C3",
+      "text": "In the paper, each position in the self-attention encoder can attend to all positions in the previous layer; attention outputs a weighted sum of the values.",
+      "kind": "fact",
+      "sources": [
+        "S2"
+      ],
+      "excerpt": "Each position in the encoder can attend to all positions in the previous layer; The output is computed as a weighted sum of the values",
+      "status": "verified",
+      "scope": "Section 3.2 and the description of encoder self-attention"
+    },
+    {
+      "id": "I1",
+      "text": "Comparing a recurrent network to passing a message down a line is an analogy to aid understanding.",
+      "kind": "analogy",
+      "sources": [
+        "S2"
+      ],
+      "excerpt": "Recurrent models typically factor computation along the symbol positions ... This inherently sequential nature precludes parallelization",
+      "status": "verified",
+      "scope": "An analogy for sequential dependence versus parallel computation; not the paper's wording"
+    },
+    {
+      "id": "I2",
+      "text": "With d fixed and the paper's dense self-attention complexity, doubling the sequence length makes the n² term about four times larger; this follows from the formula, not from a measurement in the paper.",
+      "kind": "inference",
+      "sources": [
+        "S2"
+      ],
+      "excerpt": "Self-Attention O(n² · d)",
+      "status": "verified",
+      "scope": "Compares only the n² term in the formula, assuming d is unchanged"
+    },
+    {
+      "id": "I3",
+      "text": "Summing up the Transformer's trade-off as 'more pairwise computation for less sequential waiting' is a generalisation from the orders of magnitude in Table 1, not the paper's wording.",
+      "kind": "inference",
+      "sources": [
+        "S2"
+      ],
+      "excerpt": "Self-Attention O(n² · d) O(1) O(1); Recurrent O(n · d²) O(n) O(n)",
+      "status": "verified",
+      "scope": "A summary of the sequential operations, per-layer complexity and maximum path length listed in Table 1"
+    }
+  ],
+  "cover": {
+    "kind": "word",
+    "kicker": "Transformer",
+    "lines": [
+      "All at once",
+      "but not free"
+    ],
+    "bed": "grid"
+  },
+  "music": {
+    "mode": "score",
+    "bpm": 104
+  },
+  "lines": [
+    {
+      "id": "L01",
+      "text": "Transformers let every word see every other word at once. The catch?",
+      "on_screen": "At once",
+      "visual_prompt": "Text-only opener: one stressed word in huge type states the paper's odd trade. No news photo, screenshot or picture.",
+      "claims": [
+        "C1",
+        "C3"
+      ],
+      "visual": {
+        "type": "BigWord",
+        "tpl": "BigWord",
+        "word": "At once",
+        "sub": "every word, every other word",
+        "ask": "新闻",
+        "heat": "cold",
+        "bed": "grid",
+        "at": -1.0
+      },
+      "pause_after": 0.08,
+      "beat": "hook"
+    },
+    {
+      "id": "L02",
+      "text": "It runs on attention alone. No recurrence, no convolution.",
+      "on_screen": "Attention takes over",
+      "visual_prompt": "Two things dropped, one kept: the architectural choice.",
+      "claims": [
+        "C1"
+      ],
+      "visual": {
+        "type": "Icon",
+        "tpl": "Icon",
+        "icon": "Cpu",
+        "say": "Attention only",
+        "sayHl": "Attention",
+        "sub": "no recurrence, no convolution",
+        "ask": "新闻",
+        "heat": "cold",
+        "bed": "none"
+      },
+      "pause_after": 0.08,
+      "beat": "build"
+    },
+    {
+      "id": "L03",
+      "text": "A recurrent network passes notes down a line. Each word waits its turn.",
+      "on_screen": "One after another",
+      "visual_prompt": "A three-step chain shows the dependence on what came before.",
+      "claims": [
+        "C2",
+        "I1"
+      ],
+      "visual": {
+        "type": "Steps",
+        "tpl": "Steps",
+        "steps": [
+          {
+            "label": "previous word",
+            "big": "First"
+          },
+          {
+            "label": "pass the state",
+            "big": "Then"
+          },
+          {
+            "label": "next word",
+            "big": "Last"
+          }
+        ],
+        "ask": "原理",
+        "heat": "hot",
+        "bed": "grid"
+      },
+      "pause_after": 0.08,
+      "beat": "build"
+    },
+    {
+      "id": "L04",
+      "text": "Self-attention lets each word read the whole sentence, then weighs what matters.",
+      "on_screen": "Each position sees all",
+      "visual_prompt": "A mechanism chain: see everything, weigh by relevance, sum it up.",
+      "claims": [
+        "C3"
+      ],
+      "visual": {
+        "type": "Flow",
+        "tpl": "Flow",
+        "nodes": [
+          "See every position",
+          "Weigh by relevance",
+          "Sum it up"
+        ],
+        "say": "Global links, directly",
+        "sayHl": "Global",
+        "ask": "原理",
+        "heat": "hot",
+        "bed": "grid"
+      },
+      "pause_after": 0.08,
+      "beat": "build"
+    },
+    {
+      "id": "L05",
+      "text": "In the paper's table, its sequential steps per layer stay constant.",
+      "on_screen": "O(1)",
+      "visual_prompt": "A huge O(1) in the middle, labelled as sequential operations per layer.",
+      "claims": [
+        "C2"
+      ],
+      "visual": {
+        "type": "Slam",
+        "tpl": "Slam",
+        "value": "O(1)",
+        "sub": "sequential operations per layer",
+        "stamp": "Table 1",
+        "ask": "数字",
+        "heat": "hot",
+        "bed": "grid"
+      },
+      "pause_after": 0.08,
+      "beat": "drop",
+      "cap": "quiet"
+    },
+    {
+      "id": "L06",
+      "text": "A recurrent layer's sequential steps grow with the number of words.",
+      "on_screen": "O(n)",
+      "visual_prompt": "O(1) above, O(n) below: the order of magnitude of sequential steps.",
+      "claims": [
+        "C2"
+      ],
+      "visual": {
+        "type": "Compare",
+        "tpl": "Compare",
+        "top": {
+          "title": "Self-attention",
+          "value": "O(1)"
+        },
+        "bottom": {
+          "title": "Recurrent",
+          "value": "O(n)"
+        },
+        "sign": "≠",
+        "ask": "对比",
+        "heat": "hot",
+        "bed": "none"
+      },
+      "pause_after": 0.08,
+      "beat": "build",
+      "cap": "quiet"
+    },
+    {
+      "id": "L07",
+      "text": "But parallel is not less work. Per layer, cost grows with length squared.",
+      "on_screen": "Parallel is not less work",
+      "visual_prompt": "O(n²·d) in huge type: the work that grows with the square of the length.",
+      "claims": [
+        "C2",
+        "I2"
+      ],
+      "visual": {
+        "type": "Slam",
+        "tpl": "Slam",
+        "value": "O(n²·d)",
+        "sub": "complexity per layer",
+        "stamp": "The cost",
+        "ask": "数字",
+        "heat": "hot",
+        "bed": "grid",
+        "band": true
+      },
+      "pause_after": 0.08,
+      "beat": "drop",
+      "cap": "quiet"
+    },
+    {
+      "id": "L08",
+      "text": "Double the words, and the pairs roughly quadruple. That's from the formula.",
+      "on_screen": "2× words → about 4× pairs",
+      "visual_prompt": "Twice the words above, about four times the pairs below.",
+      "claims": [
+        "C3",
+        "I2"
+      ],
+      "visual": {
+        "type": "Compare",
+        "tpl": "Compare",
+        "top": {
+          "title": "Words",
+          "value": "2×"
+        },
+        "bottom": {
+          "title": "Pairs to compare",
+          "value": "about 4×"
+        },
+        "sign": "→",
+        "ask": "对比",
+        "heat": "hot",
+        "bed": "none"
+      },
+      "pause_after": 0.08,
+      "beat": "build"
+    },
+    {
+      "id": "L09",
+      "text": "More comparisons buy a shorter path. Long sequences pay more compute.",
+      "on_screen": "Shorter path, heavier compute",
+      "visual_prompt": "A balance: the shorter path on one side, the heavier compute on the other.",
+      "claims": [
+        "C2"
+      ],
+      "visual": {
+        "type": "Balance",
+        "tpl": "Balance",
+        "left": "Shorter path",
+        "right": "More compute",
+        "tilt": "right",
+        "say": "A gain and a cost",
+        "sayHl": "cost",
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "grid"
+      },
+      "pause_after": 0.08,
+      "beat": "build"
+    },
+    {
+      "id": "L10",
+      "text": "So judge efficiency twice: can it run in parallel, and what is the total work?",
+      "on_screen": "Parallel? Total work?",
+      "visual_prompt": "A two-step check card: sequential operations, total complexity per layer.",
+      "claims": [
+        "C2"
+      ],
+      "visual": {
+        "type": "Steps",
+        "tpl": "Steps",
+        "steps": [
+          {
+            "label": "sequential steps",
+            "big": "Parallel?"
+          },
+          {
+            "label": "complexity per layer",
+            "big": "Total work?"
+          }
+        ],
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "none",
+        "band": true
+      },
+      "pause_after": 0.08,
+      "beat": "payoff"
+    },
+    {
+      "id": "L11",
+      "text": "The Transformer trades waiting for comparing. Which would you rather pay?",
+      "on_screen": "Waiting ↔ comparing",
+      "visual_prompt": "Back to the Transformer's trade, closing on a concrete question.",
+      "claims": [
+        "C1",
+        "C2",
+        "I3"
+      ],
+      "visual": {
+        "type": "BigWord",
+        "tpl": "BigWord",
+        "word": "Trade-off",
+        "sub": "less waiting, more computing",
+        "ask": "问题",
+        "heat": "cold",
+        "bed": "grid"
+      },
+      "pause_after": 0.08,
+      "beat": "breath"
+    }
+  ]
+}

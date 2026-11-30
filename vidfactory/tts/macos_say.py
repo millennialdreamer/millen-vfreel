@@ -14,7 +14,7 @@ def engine() -> str:
     return next((b for b in ENGINES if shutil.which(b)), "")
 
 
-def synthesize(text: str, out_wav: Path, voice: str = "Tingting", rate: int = 190, **_) -> Path:
+def synthesize(text: str, out_wav: Path, voice: str = "Tingting", rate: int = 190, espeak: str = "cmn", **_) -> Path:
     eng = engine()
     if not eng:
         raise StageError("没找到系统朗读：macOS 自带 say；Linux 先装 espeak-ng（Ubuntu：sudo apt install espeak-ng）")
@@ -23,7 +23,7 @@ def synthesize(text: str, out_wav: Path, voice: str = "Tingting", rate: int = 19
     if eng == "say":
         run(["say", "-v", voice, "-r", str(rate), "-o", str(raw), text], capture=True)
     else:
-        run(["espeak-ng", "-v", "cmn", "-s", str(max(80, min(int(rate), 260))), "-w", str(raw), text], capture=True)
+        run(["espeak-ng", "-v", espeak, "-s", str(max(80, min(int(rate), 260))), "-w", str(raw), text], capture=True)
     # 统一成 48k 单声道 16bit PCM，后面 wave 模块直接拼接
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
          "-ar", str(SAMPLE_RATE), "-ac", "1", "-sample_fmt", "s16", str(out_wav)], capture=True)

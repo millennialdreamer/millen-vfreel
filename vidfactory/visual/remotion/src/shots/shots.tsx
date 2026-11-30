@@ -1,3 +1,4 @@
+import { CREDIT_PREFIX } from "../lib/fonts";
 // 镜头类型（2026-11-28）：每种只管「这句在干嘛」，长什么样全由当前底座（bases.ts）决定。
 // 字段和旧剪贴本模板（explain/vtplA.tsx、vtplPlus.tsx）完全一样，所以旧剧本的 visual 换个底座就能直接渲。
 // 坐标 1080×1920；主体在 x 72–1008、y 180–1340，下面留给字幕。
@@ -29,7 +30,7 @@ export const Opener: React.FC<D & { src: string; headline: string; kicker?: stri
     <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 80%)" }} />
     {kicker ? <div style={{ position: "absolute", left: X0, top: 190, background: b.accent, color: b.onAccent, fontFamily: b.mono, fontWeight: 700, fontSize: 34, padding: "6px 18px", letterSpacing: 1 }}>{kicker}</div> : null}
     {card}
-    {credit ? <div style={{ position: "absolute", left: X0, top: 1350, color: b.id === "B" || b.id === "E" || b.id === "D" ? b.mute : "rgba(255,255,255,.78)", fontFamily: b.mono, fontSize: 26 }}>图源：{credit}</div> : null}
+    {credit ? <div style={{ position: "absolute", left: X0, top: 1350, color: b.id === "B" || b.id === "E" || b.id === "D" ? b.mute : "rgba(255,255,255,.78)", fontFamily: b.mono, fontSize: 26 }}>{CREDIT_PREFIX}{credit}</div> : null}
   </AbsoluteFill>;
 };
 

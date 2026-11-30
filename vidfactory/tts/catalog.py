@@ -68,6 +68,8 @@ PRESETS = {
     "serena": "女｜年轻，温暖柔和",
     "dylan": "男｜年轻，北京口音",
     "eric": "男｜活泼，成都口音、略沙（读出来是四川话，听写核对对不上，每句会重读几次）",
+    "ono_anna": "女｜俏皮，日语母语（日文片没选音色时的默认）",
+    "sohee": "女｜温暖，韩语母语",
 }
 INSTALL_LOCAL = "没装本机配音模型（Apple 芯片的 Mac 跑一条命令就装好：./setup-voice.sh）"
 
@@ -131,11 +133,16 @@ NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
 装好后跑 ./vf doctor 看「声音」那一块。"""
 
 
-def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, local_voice: dict | None = None) -> tuple[dict, dict]:
+def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, local_voice: dict | None = None,
+               lang: str = "zh") -> tuple[dict, dict]:
     """这条片用哪个声音，外加一份记录 {选的, 实际, 退回原因}——选了甲却用乙出片，不能只在日志里说一句。
     顺序：选的（这条片的 voice_pick > 这台机器选的默认）→ 本机默认声音 → 本机预置音色 → 已放钥匙的官方音色 → 系统自带朗读；都没有就停下说清三条路。
-    preset / local_voice：出片程序可以给本机预置音色和本机默认声音带上自己的语速、口吻设置。"""
+    preset / local_voice：出片程序可以给本机预置音色和本机默认声音带上自己的语速、口吻设置。
+    lang：这条片的语言（zh / en / ja）。英文、日文片只在「本机预置音色 → 系统朗读」里找，见 foreign_voice。"""
     from . import qwen3, qwen3_clone
+    from .. import lang as _lang
+    if _lang.code(lang) != "zh":
+        return foreign_voice(pick, _lang.code(lang), preset)
     name = str(pick or "").strip() or picked()
     why: list[str] = []
     done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": "；".join(why)})
@@ -168,4 +175,28 @@ def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, l
     why.append("没放任何一家官方音色的钥匙")
     if shutil.which("say") or shutil.which("espeak-ng"):
         return done(SAY, "系统自带朗读（只够试跑）")
+    raise StageError(NO_VOICE)
+
+
+def foreign_voice(pick: str, lang: str, preset: dict | None = None) -> tuple[dict, dict]:
+    """英文、日文片用哪个声音。清单里的官方音色和本机复刻的声音都是中文的，不拿来读外语；
+    顺序：点名的本机预置音色 → 这种语言默认的预置音色（英文 ryan、日文 ono_anna）→ 系统朗读里这种语言的嗓子。"""
+    from . import qwen3
+    from .. import lang as _lang
+    name = str(pick or "").strip() or picked()
+    why: list[str] = []
+    done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": "；".join(why)})
+    base = {k: v for k, v in (preset or PRESET).items() if k not in ("instruct", "tempo")}
+    base = {**base, "provider": "qwen3", "instruct": _lang.INSTRUCT[lang], "lang": lang, "onepass": False}
+    bad = preset_ready()
+    if name and name not in PRESETS:
+        why.append(f"选的「{name}」是中文音色，这条片是{_lang.NAMES[lang]}，没用它")
+    if not bad:
+        speaker = name if name in PRESETS else _lang.SPEAKER[lang]
+        return done({**base, "speaker": speaker}, f"预置音色 {speaker}（{_lang.NAMES[lang]}）")
+    why.append(INSTALL_LOCAL)
+    voice_name, espeak, rate = _lang.SAY[lang]
+    if shutil.which("say") or shutil.which("espeak-ng"):
+        return done({"provider": "say", "voice": voice_name, "espeak": espeak, "rate": rate, "lang": lang},
+                    f"系统自带朗读（{_lang.NAMES[lang]}，只够试跑）")
     raise StageError(NO_VOICE)

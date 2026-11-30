@@ -63,7 +63,8 @@ def pick_voice(ep: Episode, s) -> None:
         log(f"配音用选的音色：{name}")
     elif not raw.get("voice"):
         # 这条片什么声音都没写、这台机器也没选过：按固定顺序找第一个能用的，并写回剧本——以后重跑还是同一个声音，交片时看得到用的是谁
-        voice, report = catalog.auto_voice()
+        from . import lang as _lang
+        voice, report = catalog.auto_voice(lang=_lang.of(raw))
         s.voice = {**voice}
         raw["voice"], raw["voice_report"] = {**voice}, report
         ep.script.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", "utf-8")

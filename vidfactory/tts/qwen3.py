@@ -45,14 +45,16 @@ def ready() -> str:
 def synthesize_batch(items: list[tuple[str, Path]], speaker: str = DEFAULT_SPEAKER, instruct: str = DEFAULT_INSTRUCT,
                      temperature: float | None = None, seed: int = 42, asr: bool = True, min_score: float = 0.85,
                      max_tries: int = 3, onepass: bool = False, tempo: float = 1.0,
-                     natural: bool = False, **_) -> None:
+                     natural: bool = False, lang: str = "zh", **_) -> None:
     check()
     need("ffmpeg")
+    if lang != "zh":
+        onepass = False        # 整篇一次合成靠中文逐字对齐来切句，英文、日文逐句合成
     job = {
         "model": str(MODEL_DIR), "speaker": speaker, "instruct": instruct, "temperature": temperature, "seed": seed,
         "items": [{"text": t, "out": str(Path(o).with_suffix(".24k.wav"))} for t, o in items],
         "asr": asr, "min_score": min_score if not onepass else min(min_score, 0.8), "max_tries": max_tries, "tempo": tempo,
-        "asr_model": str(breeze.HOME / "models" / "whisper-large-v3-turbo"),
+        "asr_model": str(breeze.HOME / "models" / "whisper-large-v3-turbo"), "lang": lang,
     }
     if natural:
         job["natural"] = True

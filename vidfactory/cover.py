@@ -61,6 +61,9 @@ def plan(script: dict, assets: Path) -> dict:
         c["bed"] = "people" if picture.HEADCOUNT.search(text) else "bars" if money else "grid"
     if script.get("base"):
         c["base"] = script["base"]
+    from . import lang as _lang
+    if _lang.of(script) != "zh":
+        c["lang"] = _lang.of(script)                   # 封面单独渲，语言要跟着传：日文片的封面字才会用日文字体
     return c
 
 

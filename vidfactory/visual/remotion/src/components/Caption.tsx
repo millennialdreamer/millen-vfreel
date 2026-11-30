@@ -4,7 +4,7 @@ import { themeKind, withAlpha } from "../lib/theme";
 import type { Theme } from "../lib/theme";
 import { fontStack, loraStack, serifStack } from "../lib/fonts";
 import { BaseCtx } from "../shots/parts";
-import { captionChunks, clampBoth, splitCaption } from "../lib/anim";
+import { captionChunks, clampBoth, isLatinText, splitCaption } from "../lib/anim";
 
 export type CapMode = "full" | "quiet" | "hidden" | "pop" | "plain";
 type Props = { text: string; speechFrames: number; theme: Theme; bottom?: number; en?: string; emph?: string; charAt?: number[] | null; mode?: CapMode };
@@ -60,10 +60,11 @@ export const Caption: React.FC<Props> = ({ text, speechFrames, theme, bottom: bo
     let cur = 0;
     for (let c = 1; c < chunks.length; c++) if (frame >= onset(chunks[c][0]) - 2) cur = c;
     const [c0, c1] = chunks[cur];
-    const shown = all.slice(c0, c1).join("").replace(/[，。；：、,;:]+$/, "");
+    const latin = isLatinText(text);
+    const shown = all.slice(c0, c1).join("").trim().replace(latin ? /[,.;:]+$/ : /[，。；：、,;:]+$/, "");
     return (
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 420, textAlign: "center", fontFamily: fontStack, fontWeight: 800, fontSize: 50,
-        color: "#fff", WebkitTextStroke: `${lightBase ? 7 : 3}px #111`, paintOrder: "stroke fill", letterSpacing: 1, whiteSpace: "pre", textRendering: "geometricPrecision" }}>{shown}</div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 420, textAlign: "center", fontFamily: fontStack, fontWeight: 800, fontSize: latin ? 44 : 50,
+        color: "#fff", WebkitTextStroke: `${lightBase ? (latin ? 6 : 7) : 3}px #111`, paintOrder: "stroke fill", letterSpacing: latin ? 2 : 1, whiteSpace: "pre", textRendering: "geometricPrecision" }}>{shown}</div>
     );
   }
   if (mode === "pop") {

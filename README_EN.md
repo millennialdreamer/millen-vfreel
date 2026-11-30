@@ -14,12 +14,15 @@
 
 <table align="center">
 <tr>
-<td align="center"><img src="docs/media/demo.gif" alt="Opening of the bundled example" width="260"><br><sub>Bundled example: a ready-made script, no model calls</sub></td>
-<td align="center"><img src="docs/media/demo-auto.gif" alt="Opening of a fully automatic run" width="260"><br><sub>Fully automatic: a model wrote the script,<br>laid out the shots and reviewed the result<br>(images: NASA)</sub></td>
+<td align="center"><img src="docs/media/demo-zh.gif" alt="Opening of the Chinese example" width="250"><br><sub><b>中文</b> · figures from an annual report<br>Look: financial newspaper</sub></td>
+<td align="center"><img src="docs/media/demo-en.gif" alt="Opening of the English example" width="250"><br><sub><b>English</b> · one paper, no pictures at all<br>Look: Swiss grid</sub></td>
+<td align="center"><img src="docs/media/demo-ja.gif" alt="Opening of the Japanese example" width="250"><br><sub><b>日本語</b> · photos from a NASA page<br>Look: case file (images: NASA)</sub></td>
 </tr>
 </table>
 
-> **Chinese-first.** The skill pages, the shot fields, the narration and the on-screen text are all Chinese, and the tool is designed for Chinese short video. The code is plain Python and TypeScript, so adapting it to another language is possible, but nobody has done it yet.
+<p align="center"><sub>The openings of the three bundled examples: ready-made scripts, voiced and rendered without calling any model. The GIFs are silent.</sub></p>
+
+> **Chinese first, English and Japanese supported for ready-made scripts.** The skill pages and the pacing rules are written in Chinese and tuned for Chinese short video. A script can also be English or Japanese: set `"lang": "en"` or `"ja"` in `script.json`, and the voice, the read-back check, the caption splitting and the fonts follow. The two non-Chinese examples in this repo were made that way. Having the model write an English or Japanese script fully automatically has not been tried yet.
 
 - **What you give it:** a topic, a news URL, or a script you already wrote.
 - **What you get:** a publish package in `dist/<episode>/` with a 1080×1920 video, a cover image, subtitles, a source list and post copy. Uploading is up to you.
@@ -37,6 +40,16 @@ cd factreel
 The last command takes a script that ships with the repo and runs voice-over, rendering and packaging without calling any model. The result lands in `dist/demo-costco-hundred-dollars/`. Measured on an Apple-silicon Mac: setup takes about a minute, plus a one-time download of the ~100 MB headless browser used for rendering; the example itself takes about three minutes.
 
 `选题.json` means "topic.json". It is a real filename, so copy it exactly as shown.
+
+Three examples ship with the repo. They differ in language, in source material and in look, and they all run with the same command; only the folder name changes:
+
+| Example | Language | Material | Look | Folder name in the command |
+|---|---|---|---|---|
+| Costco's annual report: do thin margins mean low prices? | Chinese | figures from an annual report | E, financial newspaper | `demo-costco-hundred-dollars` |
+| Why can Transformer attention run in parallel? | English | one paper, no pictures | B, Swiss grid | `demo-en-transformer-attention` |
+| 月はいつも同じ面。それでも自転しているのはなぜ？ | Japanese | three photos from a NASA page | A, case file | `demo-ja-moon-tidal-lock` |
+
+For the English and Japanese examples, install the local voice below first. Without it they fall back to the system voice for that language, which is only good enough for a trial run.
 
 **Recommended next step: install the free local voice** (Apple-silicon Macs):
 
@@ -97,6 +110,8 @@ So: **it does not promise a polished video in one go. Watch and listen to the re
 - The topic file can be written by hand or by Claude. Format: [docs/选题格式.md](docs/选题格式.md) (Chinese); a starting point: [docs/选题示例.json](docs/选题示例.json).
 - Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from 剧本` (script), `配音` (voice), `画面` (shots), `出片` (mix), `自审` (review) or `打包` (package) to redo from that step. When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
 - To write your own React scenes instead of using the built-in shots, run `./vf scaffold <episode>` after `./vf tts` and fill in the generated components before rendering.
+
+<p align="center"><img src="docs/media/demo-auto.gif" alt="Opening of a fully automatic run" width="220"><br><sub>The opening of a fully automatic run, in Chinese: a model wrote the script, laid out the shots and reviewed the result (images: NASA)</sub></p>
 
 What touches the network: setup downloads dependencies and the browser; installing the local voice downloads models from Hugging Face; the three automatic steps call the Claude account you are logged into locally; official voices call their provider's API when configured; fetching images and screenshots visits the source URLs you supplied (public addresses only). Neither the local voice nor the system voice uses the network while producing, so the `--no-agent` route with either of them produces a video without any network access.
 
@@ -167,6 +182,8 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 **Does it add an AI label?** No. FactReel writes no AI label or metadata. Before publishing, check the law where you are and the platform's current rules, declare AI-generated content yourself, and use the platform's labelling feature. Do not remove, hide or alter existing labels. Check especially when AI voice, AI music or AI-written scripts are involved.
 
+**Can it make English or Japanese videos?** Yes, as long as the script is already written in that language, by you or by Claude: set `"lang": "en"` or `"ja"` at the top of `script.json` and write the narration, the on-screen text and the cover lines in that language. `demo-en-transformer-attention` and `demo-ja-moon-tidal-lock` are there to copy from. The voice is the speaker of that language in the local open-source model (`ryan` for English, `ono_anna` for Japanese). Fully automatic script writing has only been tuned for Chinese.
+
 **Does it publish automatically?** No. It only builds a local package.
 
 **Vertical only?** Yes. 1080×1920 at 30 fps.
@@ -179,7 +196,8 @@ That stops the "one sentence on a web page makes the model run things on your ma
 - The Volcengine and Azure voice integrations follow the official docs and have unit tests, but have never been called with real keys.
 - The local TTS install steps have been verified on one machine.
 - This public release does not include automatic image or post discovery by topic. Given source URLs, the model can use `./vf asset page` and `./vf asset grab` to take images from the source pages; otherwise it falls back to icons, stick figures, charts and type.
-- Skill pages, shot fields and narration are Chinese; the tool is currently designed for Chinese short video only.
+- Chinese is the home ground: the skill pages and the rules for line length and pacing are tuned for Chinese. English and Japanese work for ready-made scripts (`"lang": "en"` or `"ja"` in `script.json`); that is how the two non-Chinese examples were made. Fully automatic script writing in English or Japanese has not been run, and nobody has listened to the non-Chinese voice-over by ear.
+- Japanese text is drawn with the Japanese fonts that come with the system (Hiragino on macOS, Yu Gothic on Windows). On Linux, install Noto Sans CJK JP yourself; otherwise kanji appear in their Simplified Chinese shapes.
 - Review and rework can chase their own tail: fixing one thing may surface another. The loop is capped at four rounds and the rest is written into the handover note.
 
 ## What it will not do
@@ -191,7 +209,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 ## Licence and third-party notices
 
-The project's own code and documentation are released under Apache-2.0; see [LICENSE](LICENSE). The bundled fonts (SIL OFL 1.1), the third-party stick-figure engine (MIT) and the NASA base maps are outside the Apache-2.0 grant; see [NOTICE](NOTICE). Dependencies, optional models and voice services each have their own licence or terms; see [THIRD_PARTY.md](THIRD_PARTY.md). Remotion's licence is described under the quick start above. For responsibility of use, see the [disclaimer](免责声明.md) (Chinese).
+The project's own code and documentation are released under Apache-2.0; see [LICENSE](LICENSE). The bundled fonts (SIL OFL 1.1), the third-party stick-figure engine (MIT), the NASA base maps and the three NASA photos used by the Japanese example are outside the Apache-2.0 grant; see [NOTICE](NOTICE). Dependencies, optional models and voice services each have their own licence or terms; see [THIRD_PARTY.md](THIRD_PARTY.md). Remotion's licence is described under the quick start above. For responsibility of use, see the [disclaimer](免责声明.md) (Chinese).
 
 ## Roadmap
 

@@ -45,8 +45,19 @@ def _norm(t: str, direction: str = "cn2an") -> str:
     return "".join(c for c in t if c not in _PUNCT).lower()
 
 
-def _similarity(a: str, b: str) -> float:
-    """数字写法两个方向都归一一次，取较高分（whisper 有时写汉字数字、有时写阿拉伯数字）。"""
+def _norm_plain(t: str, lang: str) -> str:
+    """英文、日文的归一：全角转半角、去标点和空白、小写；日文再把片假名并成平假名（听写常把两种写法互换）。"""
+    import re, unicodedata
+    t = unicodedata.normalize("NFKC", t).lower().replace("%", " percent ").replace("&", " and ")
+    if lang == "ja":
+        t = "".join(chr(ord(c) - 0x60) if "\u30a1" <= c <= "\u30f6" else c for c in t)
+    return re.sub(r"[\W_]+", "", t, flags=re.UNICODE)
+
+
+def _similarity(a: str, b: str, lang: str = "zh") -> float:
+    """数字写法两个方向都归一一次，取较高分（whisper 有时写汉字数字、有时写阿拉伯数字）。英文、日文不做中文数字换算。"""
+    if lang != "zh":
+        return _edit_sim(_norm_plain(a, lang), _norm_plain(b, lang))
     return max(_edit_sim(_norm(a, d), _norm(b, d)) for d in ("cn2an", "an2cn"))
 
 
@@ -62,10 +73,12 @@ def _edit_sim(a: str, b: str) -> float:
     return max(0.0, 1.0 - prev[-1] / max(len(a), len(b)))
 
 
-def transcribe(path: Path, model_path: str = ASR_MODEL) -> str:
+def transcribe(path: Path, model_path: str = ASR_MODEL, lang: str = "zh", prompt: str = "") -> str:
+    """lang：zh / en / ja。prompt：日文把原句当提示给听写，让它照原句的汉字和假名写法出字（不然同一句话写法不同，比对会偏低）。"""
     import mlx_whisper
-    return mlx_whisper.transcribe(str(path), path_or_hf_repo=model_path, language="zh",
-                                  initial_prompt="以下是普通话的句子。")["text"].strip()
+    hint = prompt or {"zh": "以下是普通话的句子。", "en": "", "ja": ""}.get(lang, "")
+    return mlx_whisper.transcribe(str(path), path_or_hf_repo=model_path, language=lang if lang in ("zh", "en", "ja") else "zh",
+                                  initial_prompt=hint or None)["text"].strip()
 
 
 def save_wav(path: Path, audio: np.ndarray, sr: int) -> float:

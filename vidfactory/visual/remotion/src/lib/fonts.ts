@@ -1,4 +1,4 @@
-import { cancelRender, continueRender, delayRender, staticFile } from "remotion";
+import { cancelRender, continueRender, delayRender, getInputProps, staticFile } from "remotion";
 
 /**
  * 全部 OFL 1.1 字体，文件在 public/fonts/。
@@ -40,6 +40,24 @@ export const fontReady =
         .catch((e) => cancelRender(e))
     : Promise.resolve();
 
-export const fontStack = `"${FONT_FAMILY}", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;
-export const serifStack = `"${SERIF_FAMILY}", "Songti SC", "STSong", "SimSun", serif`;
+/**
+ * 这条片的语言（props 顶层的 lang，来自 script.json）：zh 中文（默认）/ en 英文 / ja 日文。
+ * 日文片把系统自带的日文字体排在前面：随带的两套字体是简体中文的字形，同一个汉字日文写法不一样（直、海、今…），
+ * 日本观众一眼看得出来。macOS 有 Hiragino，Windows 有 Yu Gothic / Yu Mincho，Linux 要自己装 Noto Sans CJK JP，
+ * 都没有才退回随带的中文字形。英文片的拉丁字母用随带字体自己的就行，不用换。
+ */
+export const LANG: "zh" | "en" | "ja" = (() => {
+  try {
+    const head = String((getInputProps() as { lang?: unknown })?.lang ?? "").toLowerCase().split(/[-_]/)[0];
+    return head === "en" || head === "ja" ? head : "zh";
+  } catch { return "zh"; }
+})();
+/** 画面里程序自己加的几个固定小字（图片署名的前缀这类）按片子的语言出 */
+export const byLang = (zh: string, en: string, ja: string): string => (LANG === "en" ? en : LANG === "ja" ? ja : zh);
+export const CREDIT_PREFIX = byLang("图源：", "Image: ", "画像：");
+const JA_SANS = LANG === "ja" ? `"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "Noto Sans JP", ` : "";
+const JA_SERIF = LANG === "ja" ? `"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", ` : "";
+
+export const fontStack = `${JA_SANS}"${FONT_FAMILY}", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif`;
+export const serifStack = `${JA_SERIF}"${SERIF_FAMILY}", "Songti SC", "STSong", "SimSun", serif`;
 export const loraStack = `"${LORA_FAMILY}", "Georgia", "Times New Roman", serif`;

@@ -10,6 +10,8 @@ episodes/*/audio/
 episodes/*/visuals/
 episodes/*/qa/
 episodes/*/assets/
+# 示例片要用的图片跟仓库走（别人才能一条命令出片）
+!episodes/demo-*/assets/
 episodes/*/final.mp4
 episodes/*/captions.srt
 /hot/

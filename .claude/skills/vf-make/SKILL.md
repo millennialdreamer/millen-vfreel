@@ -22,7 +22,15 @@ description: FactReel 的出片技能：把一个热点或一篇稿子做成 30�
 | 已经排好画面和封面的 `script.json`（示例片、自己写好的稿） | `选题.json` 放在同一个 `episodes/<slug>/` 下，跑 `./vf hot produce --local episodes/<slug>/选题.json --no-agent`。只有题目、或只有文字稿的不走这条 |
 | 一条做过的片要改 | 见「命令」一节的「改片和续跑」 |
 
-第一次试跑，可以直接拿仓库带的示例：`./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent`。
+第一次试跑，可以直接拿仓库带的示例：`./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent`。仓库带三条示例，语言、素材、底座各不一样：
+
+| 示例 | 语言 | 素材 | 底座 |
+|---|---|---|---|
+| `demo-costco-hundred-dollars` | 中文 | 公司年报里的数字 | E 财经报纸 |
+| `demo-en-transformer-attention` | 英文 | 一篇论文，全片不用图 | B 瑞士网格 |
+| `demo-ja-moon-tidal-lock` | 日文 | NASA 页面的三张照片 | A 调查档案 |
+
+**英文、日文片**：`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，旁白、屏幕上的字、封面字都用那种语言写，配音、听写核对、字数上限、字幕分屏、字体跟着走（见 `docs/script-schema.md` 的 `lang`、`声音/本机开源声音.md` 的「英文、日文片」）。现在走得通的是「写好剧本再出片」（上面那两条示例就是）；这几页技能说明里的字数、口播节奏都是按中文定的，让模型全自动写英文、日文稿还没实跑过。
 
 ## 七步
 

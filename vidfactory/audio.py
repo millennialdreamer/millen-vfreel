@@ -12,6 +12,7 @@ import numpy as np
 from .paths import Episode
 from .schema import Script
 from . import tts
+from . import lang as _lang
 from .util import log, write_json, StageError, run
 
 LEAD_IN = 0.30     # 片头静音
@@ -229,11 +230,16 @@ def build_master(ep: Episode, script: Script, force: bool = False) -> dict:
         return b"\x00" * int(round(sec * rate)) * channels * width
 
     opts = {k: v for k, v in script.voice.items() if k != "provider"}
+    if _lang.of(script) != "zh":
+        # 英文、日文：告诉配音这条片的语言（读法、听写核对都跟着走），并且不走只认中文的整篇一次合成
+        opts["lang"] = _lang.of(script)
+        opts["onepass"] = False
+        script.voice["onepass"] = False
     if natural:
         opts["tempo"] = tempo
         opts["natural"] = True
         if script.voice.get("provider", "say") == "qwen3":
-            opts["onepass"] = script.voice.get("onepass", True)
+            opts["onepass"] = script.voice.get("onepass", True) and _lang.of(script) == "zh"
     todo: list[tuple[str, Path, Path, str]] = []
     for ln in script.lines:
         if ln.silent:

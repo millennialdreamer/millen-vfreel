@@ -148,15 +148,16 @@ FAST_SILENCE = {"drop": 0.35, "payoff": 0.3, "min_count": 1}
 HOT_SPEED = 1.15      # 清单里的官方音色用服务端原生语速，约 5.2–5.8 字/秒
 
 
-def hot_voice(pick: str = "") -> dict:
-    return hot_voice_report(pick)[0]
+def hot_voice(pick: str = "", lang: str = "zh") -> dict:
+    return hot_voice_report(pick, lang)[0]
 
 
-def hot_voice_report(pick: str = "") -> tuple[dict, dict]:
+def hot_voice_report(pick: str = "", lang: str = "zh") -> tuple[dict, dict]:
     """热点片用哪个声音，外加一份记录 {选的, 实际, 退回原因}。找声音的顺序只写在 vidfactory/tts/catalog.py 的 auto_voice 一处，
-    这里只给本机默认声音和本机预置音色带上热点片的语速和口吻。都没有时抛 StageError（说清三条路怎么走）。"""
+    这里只给本机默认声音和本机预置音色带上热点片的语速和口吻。都没有时抛 StageError（说清三条路怎么走）。
+    lang：这条片的语言；英文、日文片用那种语言的预置音色（见 catalog.foreign_voice）。"""
     from ..tts import catalog
-    voice, report = catalog.auto_voice(pick, HOT_SPEED, preset=OLD_FAST_VOICE, local_voice=FAST_VOICE)
+    voice, report = catalog.auto_voice(pick, HOT_SPEED, preset=OLD_FAST_VOICE, local_voice=FAST_VOICE, lang=lang)
     if report["退回原因"]:
         print(f"这条片的声音退到「{report['实际']}」：{report['退回原因']}", flush=True)
     return voice, report
@@ -166,7 +167,8 @@ def fast_voice(path: Path) -> None:
     if not path.exists():
         return
     data = json.loads(path.read_text("utf-8"))
-    voice, report = hot_voice_report(data.get("voice_pick") or "")
+    from .. import lang as _lang
+    voice, report = hot_voice_report(data.get("voice_pick") or "", _lang.of(data))
     data["voice"] = {**voice}
     data["voice_report"] = report          # 自审和交片说明照它写：选的和实际不一样时必须说
     music = data.setdefault("music", {})
@@ -175,6 +177,11 @@ def fast_voice(path: Path) -> None:
     for line in data.get("lines", []):
         if not line.get("silent"):
             line["pause_after"] = 0.06 if str(line.get("text", "")).rstrip().endswith(("，", ",", "、")) else 0.12
+    if _lang.of(data) != "zh":
+        # 英文、日文逐句合成，句和句之间不是一口气读下来的，停得比中文稍长才不像抢话
+        for line in data.get("lines", []):
+            if not line.get("silent"):
+                line["pause_after"] = round(float(line["pause_after"]) + 0.1, 2)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 

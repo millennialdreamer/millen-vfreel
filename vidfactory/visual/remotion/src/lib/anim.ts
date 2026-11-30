@@ -42,7 +42,68 @@ export const formatNumber = (n: number, decimals = 0, sep = ",") => {
 
 /** 字幕分屏（11-19 对标爆款：永远单行、一屏 ≤ max 字、跟着口播一段段换）：
  *  先在句内标点处切成短语（标点留在前一段），超长的再对半切；返回每段的 [起始下标, 结束下标)（按原文字符下标）。 */
+/** 这句是不是拉丁字母为主（英文片的字幕）：字母占一半以上 */
+export const isLatinText = (text: string): boolean => {
+  const body = Array.from(text).filter((c) => !/\s/.test(c));
+  return body.length > 0 && body.filter((c) => /[A-Za-z]/.test(c)).length / body.length > 0.5;
+};
+
+/**
+ * 英文字幕分屏：按词切，不把词拦腰切开；一屏最多 max 个字符（含空格），几屏尽量一样长。
+ * 逗号、句号后面先切一刀（小数点、缩写里的点后面没有空格，不会被当成句读）。返回的区间和中文一样是「第几个字符到第几个字符」。
+ */
+const latinChunks = (text: string, max: number): [number, number][] => {
+  const t = Array.from(text);
+  const clauses: [number, number][] = [];
+  let s = 0;
+  for (let i = 0; i < t.length; i++) {
+    const end = i === t.length - 1;
+    if (end || (",.;:!?—".includes(t[i]) && /\s/.test(t[i + 1] ?? ""))) { clauses.push([s, i + 1]); s = i + 1; }
+  }
+  const res: [number, number][] = [];
+  for (const [a, b] of clauses) {
+    const words: [number, number][] = [];
+    let w = -1;
+    for (let i = a; i <= b; i++) {
+      const sp = i === b || /\s/.test(t[i]);
+      if (!sp && w < 0) w = i;
+      if (sp && w >= 0) { words.push([w, i]); w = -1; }
+    }
+    if (!words.length) continue;
+    // 分成几屏先定下来（刚好放得下的最少屏数），再挑让各屏长度最接近的切法——贪心切会在最后剩一个「of words」这样的零头
+    const len = (i: number, j: number) => words[j][1] - words[i][0];        // 第 i 个词到第 j 个词连起来多长
+    const W = words.length;
+    let n = Math.max(1, Math.ceil(len(0, W - 1) / max));
+    let cuts: number[] | null = null;
+    for (; n <= W && !cuts; n++) {
+      // best[k][j]：前 j+1 个词分成 k+1 屏的最小「长度平方和」
+      const best: number[][] = Array.from({ length: n }, () => new Array(W).fill(Infinity));
+      const from: number[][] = Array.from({ length: n }, () => new Array(W).fill(-1));
+      for (let j = 0; j < W; j++) if (len(0, j) <= max) best[0][j] = len(0, j) ** 2;
+      for (let k = 1; k < n; k++) for (let j = k; j < W; j++) for (let i = k; i <= j; i++) {
+        if (len(i, j) > max || best[k - 1][i - 1] === Infinity) continue;
+        const v = best[k - 1][i - 1] + len(i, j) ** 2;
+        if (v < best[k][j]) { best[k][j] = v; from[k][j] = i; }
+      }
+      if (best[n - 1][W - 1] === Infinity) continue;                        // 这个屏数放不下（有超长的词），多分一屏再试
+      cuts = [];
+      for (let k = n - 1, j = W - 1; k > 0; k--) { const i = from[k][j]; cuts.unshift(i); j = i - 1; }
+    }
+    let startWord = 0;
+    for (const c of cuts ?? []) { res.push([words[startWord][0], words[c - 1][1]]); startWord = c; }
+    res.push([words[startWord][0], words[W - 1][1]]);
+  }
+  // 太短的零头（不到 8 个字符）并到前一屏，只要并完不超长
+  const merged: [number, number][] = [];
+  for (const r of res) {
+    const last = merged[merged.length - 1];
+    if (last && r[1] - r[0] < 8 && r[1] - last[0] <= max) last[1] = r[1]; else merged.push([...r] as [number, number]);
+  }
+  return merged.length ? merged : [[0, t.length]];
+};
+
 export const captionChunks = (text: string, max = 12): [number, number][] => {
+  if (isLatinText(text)) return latinChunks(text, Math.round(max * 2.7));
   const t = Array.from(text), out: [number, number][] = [];
   const isDigit = (c?: string) => !!c && /[0-9]/.test(c);
   let s = 0;
@@ -58,17 +119,24 @@ export const captionChunks = (text: string, max = 12): [number, number][] => {
       const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: string }) => { segment(x: string): Iterable<{ segment: string }> } }).Segmenter;
       if (!Seg) return null;
       const cuts = new Set<number>(); let pos = 0;
-      for (const w of new Seg("zh", { granularity: "word" }).segment(text)) { pos += Array.from(w.segment).length; cuts.add(pos); }
+      const locale = /[\u3040-\u30ff]/.test(text) ? "ja" : "zh";     // 有假名就按日文分词
+      for (const w of new Seg(locale, { granularity: "word" }).segment(text)) { pos += Array.from(w.segment).length; cuts.add(pos); }
       return cuts;
     } catch { return null; }
   })();
+  // 日文：分词会把「回っている」切成 回｜って｜いる，照它断屏会把一个词拦腰切开（11-30 真跑：「ちょうどよく回｜っている証拠だ」）。
+  // 改成只在「假名后面接汉字、片假名、字母、数字」的地方断——那里基本是下一个词组的开头。
+  const isJa = /[\u3040-\u30ff]/.test(text);
+  const isHira = (c?: string) => !!c && c >= "\u3040" && c <= "\u309f";
+  const jaCut = (i: number) => isHira(t[i - 1]) && !!t[i] && !isHira(t[i]) && !"，。；：、,;:！？!?ー・」』）)".includes(t[i]) && !"っゃゅょ".includes(t[i - 1]);
   const res: [number, number][] = [];
   const split = (a: number, b: number) => {
     const body = t.slice(a, b).filter((c) => !"，。；：、,;:".includes(c)).length;
     if (body <= max) { res.push([a, b]); return; }
     let e = b; while (e > a && "，。；：、,;:！？!?".includes(t[e - 1])) e--;   // 按去掉句尾标点后的字数对半切
     let m = a + Math.ceil((e - a) / 2);
-    if (wordCuts && !wordCuts.has(m)) for (const k of [1, -1, 2, -2]) if (m + k > a + 1 && m + k < e - 1 && wordCuts.has(m + k)) { m += k; break; }
+    if (isJa) { if (!jaCut(m)) for (const k of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (m + k > a + 1 && m + k < e - 1 && jaCut(m + k)) { m += k; break; } }
+    else if (wordCuts && !wordCuts.has(m)) for (const k of [1, -1, 2, -2]) if (m + k > a + 1 && m + k < e - 1 && wordCuts.has(m + k)) { m += k; break; }
     const isAz = (c?: string) => !!c && /[A-Za-z]/.test(c);
     while (m < b && (isDigit(t[m - 1]) && (isDigit(t[m]) || t[m] === "." || t[m] === "%") || t[m - 1] === "." || t[m] === "%" || (isAz(t[m - 1]) && isAz(t[m])))) m++;   // 数字/小数/百分号不拆开；英文单词也不拦腰切（11-28：Meta 被切成 Me｜ta）
     split(a, m); split(m, b);

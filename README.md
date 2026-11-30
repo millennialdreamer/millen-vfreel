@@ -14,10 +14,13 @@
 
 <table align="center">
 <tr>
-<td align="center"><img src="docs/media/demo.gif" alt="自带示例片的开头" width="260"><br><sub>自带示例：现成剧本直接出片，不调用模型</sub></td>
-<td align="center"><img src="docs/media/demo-auto.gif" alt="全自动出的一条片的开头" width="260"><br><sub>全自动：模型写稿、排画面、看片返工<br>（图片来源：NASA）</sub></td>
+<td align="center"><img src="docs/media/demo-zh.gif" alt="中文示例片的开头" width="250"><br><sub><b>中文</b> · 公司年报里的数字<br>底座：财经报纸</sub></td>
+<td align="center"><img src="docs/media/demo-en.gif" alt="英文示例片的开头" width="250"><br><sub><b>English</b> · 一篇论文，全片不用图<br>底座：瑞士网格</sub></td>
+<td align="center"><img src="docs/media/demo-ja.gif" alt="日文示例片的开头" width="250"><br><sub><b>日本語</b> · NASA 页面的照片<br>底座：调查档案（图片来源：NASA）</sub></td>
 </tr>
 </table>
+
+<p align="center"><sub>仓库自带的三条示例片的开头：现成剧本直接配音、渲染，不调用模型。动图没有声音。</sub></p>
 
 - **给它什么**：一个题目、一个新闻网址，或者一篇写好的稿子。
 - **拿到什么**：`dist/<集名>/` 里一个发布包——1080×1920 成片、封面、字幕、出处清单、发布文案。上传由你手动做。
@@ -33,6 +36,16 @@ cd factreel
 ```
 
 最后一条命令拿仓库自带的剧本直接配音、渲染、打包，不调用任何模型，成片在 `dist/demo-costco-hundred-dollars/`。在一台 Apple 芯片的 Mac 上实测：装环境约 1 分钟（另加下载约 100MB 的渲染用浏览器，看网速），出这条示例片约 3 分钟。
+
+仓库带三条示例，语言、素材、底座各不一样，都是同一条命令，换个目录名：
+
+| 示例 | 语言 | 素材 | 底座 | 命令里的目录名 |
+|---|---|---|---|---|
+| 开市客年报：利润薄就一定便宜吗 | 中文 | 公司年报里的数字 | E 财经报纸 | `demo-costco-hundred-dollars` |
+| Why can Transformer attention run in parallel? | 英文 | 一篇论文，全片不用图 | B 瑞士网格 | `demo-en-transformer-attention` |
+| 月はいつも同じ面。それでも自転しているのはなぜ？ | 日文 | NASA 页面的三张照片 | A 调查档案 | `demo-ja-moon-tidal-lock` |
+
+英文、日文片的声音要先装下面的本机声音（没装时退到系统朗读里那种语言的嗓子，只够试跑）。
 
 **推荐接着装免费的本机声音**（Apple 芯片的 Mac）：
 
@@ -91,6 +104,8 @@ cd factreel
 - `选题.json` 可以自己写，也可以让 Claude 写，格式见 [docs/选题格式.md](docs/选题格式.md)，底稿见 [docs/选题示例.json](docs/选题示例.json)。
 - 全自动命令重跑同一道题是**断点续跑**，做完的步骤不重做。改了稿子、素材或声音想重做，加 `--from 剧本`（或 `配音`、`画面`、`出片`、`自审`、`打包`）。卡住时终端会说卡在哪一步、为什么，命令返回非 0。
 - 想自己写每集的 React 场景而不用现成镜头：`./vf tts` 之后跑 `./vf scaffold <集名>`，填好生成的组件再渲。
+
+<p align="center"><img src="docs/media/demo-auto.gif" alt="全自动出的一条片的开头" width="220"><br><sub>全自动真跑出的一条中文片的开头：模型写稿、排画面、看片返工（图片来源：NASA）</sub></p>
 
 哪些会联网：装环境时下载依赖和浏览器；装本机声音时从 Hugging Face 下载模型；全自动的三步会调用你本机登录的 Claude；配了官方音色时调用对应服务商的接口；找图、截图时访问你给的出处网址（只访问公网地址）。本机声音和系统朗读在出片时都不联网，所以 `--no-agent` 加这两种声音，出片过程不联网。
 
@@ -161,6 +176,8 @@ cd factreel
 
 **成片会自动加 AI 标识吗？** 不会。FactReel 不写入任何 AI 标识或元数据。发布前按所在地法规和平台当前规则判断并主动声明，使用平台提供的标识功能；不要删除、遮挡或篡改已有标识。用了 AI 配音、AI 配乐或 AI 写稿时尤其要查。
 
+**能做英文、日文片吗？** 能，前提是剧本你自己（或让 Claude）用那种语言写好：`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，旁白、屏幕上的字、封面字都用那种语言。仓库带的 `demo-en-transformer-attention`、`demo-ja-moon-tidal-lock` 可以照着改。声音用本机开源模型里那种语言的说话人（英文 `ryan`、日文 `ono_anna`）。全自动写稿目前只按中文调过。
+
 **会自动发布吗？** 不会。只在本地打包，上传由你手动做。
 
 **只有竖屏吗？** 是。1080×1920，30fps。
@@ -173,7 +190,8 @@ cd factreel
 - 火山引擎和微软的配音接口按官方文档实现并有测试，但没用真实密钥调用过。
 - 本机配音模型的安装步骤只在一台机器上验证过。
 - 公开版不带「按题目自动找图、找帖」的功能：有出处网址时模型可以用 `./vf asset page` / `./vf asset grab` 从出处页面取图，取不到就用图标、小人、图表和文字版式。
-- 技能页、镜头字段、旁白都是中文；目前只为中文短视频设计。
+- 中文是主场：技能页、字数和口播节奏的规矩都按中文定。英文、日文走得通的是「写好剧本再出片」——`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，配音、听写核对、字幕分屏、字体跟着走，仓库带的两条外语示例就是这么出的。让模型全自动写英文、日文稿还没实跑过；外语配音没有人耳听过。
+- 日文片的字用系统自带的日文字体（macOS 的 Hiragino、Windows 的 Yu Gothic）。Linux 上要自己装 Noto Sans CJK JP，不然汉字会是简体中文的字形。
 - 看片返工会「按下葫芦浮起瓢」：修了一处可能冒出另一处，四轮封顶，剩下的写进交片说明。
 
 ## 不做什么
@@ -185,7 +203,7 @@ cd factreel
 
 ## 许可和第三方声明
 
-本项目自己的代码和文档按 Apache-2.0 发布，见 [LICENSE](LICENSE)。随源码带的字体（SIL OFL 1.1）、第三方小人动画引擎（MIT）、NASA 底图不在 Apache-2.0 的范围内，见 [NOTICE](NOTICE)。依赖、可选模型、声音服务各有各的许可或条款，清单见 [THIRD_PARTY.md](THIRD_PARTY.md)；其中 Remotion 的许可见上面「几分钟出第一条示例片」里的说明。使用责任见 [免责声明](免责声明.md)。
+本项目自己的代码和文档按 Apache-2.0 发布，见 [LICENSE](LICENSE)。随源码带的字体（SIL OFL 1.1）、第三方小人动画引擎（MIT）、NASA 底图和日文示例片用的三张 NASA 照片不在 Apache-2.0 的范围内，见 [NOTICE](NOTICE)。依赖、可选模型、声音服务各有各的许可或条款，清单见 [THIRD_PARTY.md](THIRD_PARTY.md)；其中 Remotion 的许可见上面「几分钟出第一条示例片」里的说明。使用责任见 [免责声明](免责声明.md)。
 
 ## 路线图
 

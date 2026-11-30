@@ -1,0 +1,38 @@
+{
+  "id": "t_demo_en_transformer_attention",
+  "title": "Why can Transformer attention run in parallel?",
+  "深度": "快讯",
+  "angle_choice": 1,
+  "insight": {
+    "角度": [
+      {
+        "观众问题": "Why can a Transformer compute a whole sentence in parallel, and what does the parallelism cost?",
+        "钩子": "Transformers let every word see every other word at once. The catch?",
+        "逻辑链": [
+          "A recurrent network passes state along the positions of a sequence, so its sequential operations grow with the length.",
+          "Self-attention connects every position with every other position, so the sequential operations can run in parallel.",
+          "Per-layer complexity of self-attention grows with the square of the length; what it buys is a shorter information path."
+        ],
+        "最强反方": "Fewer sequential operations is not less total computation: the longer the sequence, the heavier the squared term.",
+        "可用": true,
+        "带网址的陈述": [
+          {
+            "陈述": "The Transformer proposed in the paper uses no recurrence and no convolution, only attention mechanisms; the paper says it is more parallelizable.",
+            "网址": "https://arxiv.org/abs/1706.03762",
+            "原文": "We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely."
+          },
+          {
+            "陈述": "Table 1 of the paper lists self-attention at O(n²·d) complexity per layer, O(1) sequential operations and O(1) maximum path length; a recurrent layer is O(n·d²), O(n) and O(n).",
+            "网址": "https://arxiv.org/pdf/1706.03762",
+            "原文": "Self-Attention O(n² · d) O(1) O(1); Recurrent O(n · d²) O(n) O(n)."
+          },
+          {
+            "陈述": "In the paper, each position in the self-attention encoder can attend to all positions in the previous layer; attention outputs a weighted sum of the values.",
+            "网址": "https://arxiv.org/pdf/1706.03762",
+            "原文": "In a self-attention layer all of the keys, values and queries come from the same place ... Each position in the encoder can attend to all positions in the previous layer."
+          }
+        ]
+      }
+    ]
+  }
+}

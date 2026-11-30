@@ -1,0 +1,465 @@
+{
+  "slug": "demo-ja-moon-tidal-lock",
+  "title": "月はいつも同じ面。それでも自転しているのはなぜ？",
+  "lang": "ja",
+  "theme": "ink",
+  "base": "A",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "description": "NASAによると、月は一回自転するたびに地球をちょうど一周する。同じ顔しか見えないのは、ぴったり同じ速さで回っているから。",
+  "tags": [
+    "月",
+    "潮汐ロック",
+    "NASA",
+    "自転",
+    "天文"
+  ],
+  "stop_reason": "毎晩見る月はいつも同じ顔なのに、NASAは「自転している」と言う。二つの話が食い違って聞こえる。",
+  "structure": "反常识翻转",
+  "hero": "地球から見た月の表側",
+  "column": "为什么会这样",
+  "mechanisms": [],
+  "main_claim": "月は一回自転するあいだに地球をちょうど一周する。二つの動きがそろっているので、いつも同じ面が地球を向く。",
+  "takeaway": "回っているかどうかは、どこから見るかを決めてから、二つの周期を比べる。",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://science.nasa.gov/moon/tidal-locking/",
+      "title": "Tidal Locking - NASA Science",
+      "org": "NASA",
+      "locator": "ページ冒頭、月の同期自転を説明する段落。原文：Each time that the Moon completes a turn, it also orbits the Earth once"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "text": "月は一回自転するたびに、地球のまわりをちょうど一周する。",
+      "kind": "fact",
+      "status": "verified",
+      "sources": [
+        "S1"
+      ],
+      "excerpt": "Each time that the Moon completes a turn, it also orbits the Earth once"
+    },
+    {
+      "id": "C2",
+      "text": "自転の一周と公転の一周がそろっているので、地球からはいつも月の同じ面が見える。同じ顔しか見えないことは、月が回っている証拠になる。",
+      "kind": "inference",
+      "status": "verified",
+      "sources": [
+        "S1"
+      ],
+      "scope": "C1 からの推論。「同じ面」はおおよその意味で、秤動などの細部には触れない。"
+    },
+    {
+      "id": "C3",
+      "text": "NASA はこの現象を Tidal Locking（潮汐ロック）と呼んでいる。",
+      "kind": "fact",
+      "status": "verified",
+      "sources": [
+        "S1"
+      ],
+      "excerpt": "ページの題：Tidal Locking"
+    },
+    {
+      "id": "C4",
+      "text": "顔を食卓に向けたまま食卓のまわりを一周すると、元の場所に戻ったとき体もちょうど一回転している。",
+      "kind": "analogy",
+      "status": "unverified",
+      "sources": [],
+      "scope": "同期自転をつかむための身近なたとえ。天文の測定ではない。"
+    },
+    {
+      "id": "C5",
+      "text": "月が地球のまわりを回るだけで自転しなければ、地球からは月の各面が順番に見えるはずだ。",
+      "kind": "inference",
+      "status": "unverified",
+      "sources": [],
+      "scope": "反実仮想の推論。二つの動きがそろっていなければ「同じ面が地球を向く」という説明は成り立たない。"
+    },
+    {
+      "id": "C6",
+      "text": "天体が回っているかを判断するときは、まず見る場所を決め、次に自転と公転の周期を比べる。",
+      "kind": "inference",
+      "status": "unverified",
+      "sources": [],
+      "scope": "この動画が視聴者に渡す判断のしかた。"
+    }
+  ],
+  "assets": [
+    {
+      "id": "NEWS",
+      "path": "assets/素材/art002e021110.jpg",
+      "origin": "https://science.nasa.gov/moon/tidal-locking/",
+      "credit": "NASA",
+      "usage": "新闻引用",
+      "license": "新闻引用（标注来源）",
+      "commercial": false,
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "IMG2",
+      "path": "assets/素材/moon_near_far.jpg",
+      "origin": "https://science.nasa.gov/moon/tidal-locking/",
+      "credit": "NASA",
+      "usage": "新闻引用",
+      "license": "新闻引用（标注来源）",
+      "commercial": false,
+      "retrieved": "2026-11-30"
+    },
+    {
+      "id": "IMG3",
+      "path": "assets/素材/preview_tidal_locking.jpg",
+      "origin": "https://science.nasa.gov/moon/tidal-locking/",
+      "credit": "NASA",
+      "usage": "新闻引用",
+      "license": "新闻引用（标注来源）",
+      "commercial": false,
+      "retrieved": "2026-11-30"
+    }
+  ],
+  "cover": {
+    "kind": "face",
+    "img": "素材/art002e021110.jpg",
+    "fy": 0.5,
+    "kicker": "月",
+    "lines": [
+      "裏側はずっと隠れたまま",
+      "それは回っている証拠"
+    ]
+  },
+  "music": {
+    "mode": "score",
+    "bpm": 96
+  },
+  "lines": [
+    {
+      "id": "L01",
+      "text": "月はいつも同じ顔。なのにNASAは、自転していると言う。",
+      "visual_prompt": "満月の報道写真を画面いっぱいに。見出しで食い違いを出す。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "hook",
+      "claims": [
+        "C2",
+        "C1"
+      ],
+      "assets": [
+        "NEWS"
+      ],
+      "visual": {
+        "type": "NewsPhoto",
+        "component": "newsphoto.NewsPhoto",
+        "src": "素材/art002e021110.jpg",
+        "headline": "同じ顔の月、NASAは「回っている」",
+        "kicker": "NASA・潮汐ロック",
+        "credit": "NASA",
+        "ask": "新闻",
+        "heat": "cold"
+      }
+    },
+    {
+      "id": "L02",
+      "text": "本当に回っているなら、裏側はなぜ見えないのか。",
+      "visual_prompt": "月の表側と裏側を並べた写真に寄る。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [],
+      "assets": [
+        "IMG2",
+        "NEWS"
+      ],
+      "visual": {
+        "type": "Closeup",
+        "tpl": "Closeup",
+        "img": "素材/moon_near_far.jpg",
+        "source": "NASA · 左：表側　右：裏側",
+        "context": "素材/art002e021110.jpg",
+        "note": "回ってる？",
+        "noteAt": 0.2,
+        "say": "裏側はずっと隠れたまま",
+        "sayHl": "隠れたまま",
+        "sayAt": 1.5,
+        "ask": "问题",
+        "heat": "cold",
+        "bed": "none",
+        "band": false
+      }
+    },
+    {
+      "id": "L03",
+      "text": "NASAの説明はこうだ。月が一回自転するたび、地球をちょうど一周する。",
+      "visual_prompt": "NASA の原文の和訳を引用カードで。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C1"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Quote",
+        "tpl": "Quote",
+        "name": "NASA",
+        "meta": "Tidal Locking 原文の和訳",
+        "quote": "月が一回自転するたび、地球をちょうど一周する",
+        "hl": "ちょうど",
+        "say": "二つの一周がぴったり同じ",
+        "sayHl": "ぴったり",
+        "sayAt": 2.2,
+        "note": "自転 1回",
+        "noteAt": 1.1,
+        "ask": "原话",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L04",
+      "text": "食卓のまわりを、顔を食卓に向けたまま一周してみよう。",
+      "visual_prompt": "三段階で、食卓のまわりを歩くたとえ。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C4"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Steps",
+        "tpl": "Steps",
+        "steps": [
+          {
+            "big": "1/4周",
+            "label": "たとえ話：顔は食卓へ"
+          },
+          {
+            "big": "半周",
+            "label": "まだ食卓を向いている"
+          },
+          {
+            "big": "一周",
+            "label": "ずっと食卓を向いたまま"
+          }
+        ],
+        "gap": 1.0,
+        "ask": "原理",
+        "heat": "hot",
+        "bed": "none",
+        "band": false
+      }
+    },
+    {
+      "id": "L05",
+      "text": "元の場所に戻ると、体もちょうど一回転している。",
+      "visual_prompt": "360° を大きく。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "drop",
+      "claims": [
+        "C4"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Slam",
+        "tpl": "Slam",
+        "value": "360",
+        "unit": "°",
+        "sub": "元の場所に戻ると",
+        "stamp": "まる一回転",
+        "at": 0.15,
+        "ask": "数字",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L06",
+      "text": "もし月が自転しなければ、裏側も順番に見えてくるはずだ。",
+      "visual_prompt": "自転しない場合に見えるはずの面を順に並べ、実際と比べる。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C5"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Flow",
+        "tpl": "Flow",
+        "say": "もし回らないなら",
+        "sayHl": "回らない",
+        "sayAt": 0.1,
+        "nodes": [
+          "表側が地球へ",
+          "横顔が地球へ",
+          "裏側が地球へ",
+          "実際：いつも同じ面"
+        ],
+        "cut": 2,
+        "gap": 0.6,
+        "at": 0.3,
+        "ask": "原理",
+        "heat": "hot",
+        "bed": "none",
+        "band": false
+      }
+    },
+    {
+      "id": "L07",
+      "text": "同じ面しか見えないのは、ちょうどよく回っている証拠だ。",
+      "visual_prompt": "三つの言葉で結論。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "payoff",
+      "claims": [
+        "C2"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Steps",
+        "tpl": "Steps",
+        "steps": [
+          {
+            "big": "同じ面",
+            "label": "いつも見える"
+          },
+          {
+            "big": "回っている",
+            "label": "その証拠"
+          },
+          {
+            "big": "ぴったり",
+            "label": "周期が同じ"
+          }
+        ],
+        "gap": 1.6,
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "grid",
+        "band": true
+      }
+    },
+    {
+      "id": "L08",
+      "text": "動きがそろって固定されたこの状態を、潮汐ロックと呼ぶ。",
+      "visual_prompt": "NASA のページの図に寄り、呼び名を出す。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "build",
+      "claims": [
+        "C3"
+      ],
+      "assets": [
+        "IMG3",
+        "NEWS"
+      ],
+      "visual": {
+        "type": "Closeup",
+        "tpl": "Closeup",
+        "img": "素材/preview_tidal_locking.jpg",
+        "fy": 0.5,
+        "source": "NASA · Tidal Locking ページの画像",
+        "mark": "動きが固定",
+        "markAt": 0.9,
+        "say": "潮汐ロック、正式な呼び名",
+        "sayHl": "潮汐ロック",
+        "sayAt": 2.2,
+        "ask": "证据",
+        "heat": "hot",
+        "bed": "素材/art002e021110.jpg#2",
+        "band": false
+      },
+      "tts_text": "動きがそろって固定されたこの状態を、ちょうせきロックと呼ぶ。"
+    },
+    {
+      "id": "L09",
+      "text": "回っているかを見るときは、どこから見るかを決めて、周期を比べる。",
+      "visual_prompt": "判断の二段階カード。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "breath",
+      "claims": [
+        "C6"
+      ],
+      "assets": [],
+      "visual": {
+        "type": "Steps",
+        "tpl": "Steps",
+        "steps": [
+          {
+            "label": "回っている？"
+          },
+          {
+            "big": "どこから",
+            "label": "地球から / 宇宙から"
+          },
+          {
+            "big": "周期を比べる",
+            "label": "自転一周 vs 公転一周"
+          }
+        ],
+        "gap": 1.25,
+        "ask": "判断",
+        "heat": "hot",
+        "bed": "grid",
+        "band": false
+      }
+    },
+    {
+      "id": "L10",
+      "text": "今夜見上げるあの変わらない顔も、ずっと回り続けている。",
+      "visual_prompt": "もう一度、月の表側の写真に戻る。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "payoff",
+      "claims": [
+        "C2"
+      ],
+      "assets": [
+        "IMG2"
+      ],
+      "visual": {
+        "type": "Closeup",
+        "tpl": "Closeup",
+        "img": "素材/moon_near_far.jpg",
+        "source": "NASA · 左が表側",
+        "say": "この顔も、回り続けている",
+        "sayHl": "回り続けている",
+        "ask": "新闻",
+        "heat": "cold",
+        "bed": "none",
+        "band": true
+      }
+    },
+    {
+      "id": "L11",
+      "text": "あなたの身近にも、止まって見えて実は回っているものはある？",
+      "visual_prompt": "天秤で「止まって見える」と「実は回っている」を並べ、問いで終える。",
+      "pause_after": 0.12,
+      "cap": "plain",
+      "beat": "breath",
+      "claims": [],
+      "assets": [],
+      "visual": {
+        "type": "Balance",
+        "tpl": "Balance",
+        "left": "止まって見える",
+        "right": "実は回っている",
+        "tilt": "right",
+        "say": "身近にある？",
+        "sayHl": "身近",
+        "ask": "问题",
+        "heat": "cold",
+        "bed": "grid",
+        "band": false
+      }
+    }
+  ]
+}
