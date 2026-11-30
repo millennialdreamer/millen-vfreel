@@ -60,8 +60,8 @@ cd factreel
 | 系统 | 要装的 | 状态 |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | 实测跑通。Apple 芯片的 Mac 推荐再跑 `./setup-voice.sh` 装免费的本机声音；没配任何声音时用系统自带的 `say` 朗读（只够试跑） |
-| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng` | **没在 Linux 实机跑过。** 本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
-| Windows | 原生不支持（入口是 shell 脚本）。WSL2 里按 Ubuntu 那行走 | 没试过 |
+| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 线上每周一在全新的 Ubuntu 24.04 上从零安装、把三条示例片各出一遍（`.github/workflows/smoke.yml`）。本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
+| Windows | 原生不支持（入口是 shell 脚本）。用 WSL2（Windows 自带的 Linux），在里面按 Ubuntu 那行装；渲染用的浏览器还要几样系统库，清单在 `.github/workflows/smoke.yml` 的 Windows 那段 | 线上每周一在 Windows 的 WSL（Ubuntu 24.04）里从零安装、出一条中文示例片 |
 
 装完跑 `./vf doctor`，它会列出必需的齐不齐、现在出片会用哪个声音、哪些可选的没装。
 
@@ -118,7 +118,7 @@ cd factreel
 | **本机开源声音（推荐）** | Apple 芯片的 Mac。`./setup-voice.sh` 一条命令装好 Qwen3-TTS（MLX 版，Apache-2.0）和听写核对用的模型，下载约 4.5GB | 免费。不用密钥，出片时不联网 | 自带 7 个预置音色，默认 `ryan`；`.venv/bin/python tools/voices.py use <名字>` 换。安装脚本在一份全新克隆里从头真跑过一遍，只在一台机器上验证过。见 [本机开源声音](.claude/skills/vf-make/声音/本机开源声音.md) |
 | 付费官方音色 | 任何系统都行。火山引擎或微软的账号和密钥；密钥放自己电脑的配置目录，不进仓库。放好后 `.venv/bin/python tools/voices.py use <名字>`，以后出片直接用 | 很便宜：火山引擎新版 3 元/万字，一条片约 300 字、约一毛钱，试用期送 2 万字；微软免费档每月 50 万字符。火山引擎老版 5.5 元/千次（其中不在赠送名单的音色转正式版后要另付 1000 元/音色/月，选音色时避开就行）。以服务商当前控制台为准 | 抖音、剪映上常听到的 21 个解说音色，开通步骤和每个多少钱见 [官方音色与费用](.claude/skills/vf-make/声音/怎么开通和付费.md)。接口按官方文档实现并有测试，**没用真实密钥调用过** |
 | 自己的声音 | 上面的本机模型加一个复刻版模型（`./setup-voice.sh --clone`），再放一段自己的录音或已获授权的录音 | 免费 | 见 [用自己的本机声音](.claude/skills/vf-make/声音/用自己的本机声音.md) |
-| 系统朗读 | macOS 自带 `say`；Linux 装 `espeak-ng` | 免费 | 只够试跑。`espeak-ng` 这条没在实机验证过 |
+| 系统朗读 | macOS 自带 `say`；Linux 装 `espeak-ng` | 免费 | 只够试跑，念得慢：同一条日文示例，用 `espeak-ng` 是 107 秒，用本机预置音色是 63 秒 |
 
 只用自己的声音，或你有明确授权的声音。模型的开源许可不等于你有权模仿某个人的声音。
 
@@ -176,7 +176,7 @@ cd factreel
 
 **成片会自动加 AI 标识吗？** 不会。FactReel 不写入任何 AI 标识或元数据。发布前按所在地法规和平台当前规则判断并主动声明，使用平台提供的标识功能；不要删除、遮挡或篡改已有标识。用了 AI 配音、AI 配乐或 AI 写稿时尤其要查。
 
-**能做英文、日文片吗？** 能，前提是剧本你自己（或让 Claude）用那种语言写好：`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，旁白、屏幕上的字、封面字都用那种语言。仓库带的 `demo-en-transformer-attention`、`demo-ja-moon-tidal-lock` 可以照着改。声音用本机开源模型里那种语言的说话人（英文 `ryan`、日文 `ono_anna`）。全自动写稿目前只按中文调过。
+**能做英文、日文片吗？** 能。全自动：`选题.json` 顶层写 `"lang": "en"` 或 `"ja"`，模型就用那种语言写稿。自己写稿：`script.json` 顶层写同样的 `lang`，旁白、屏幕上的字、封面字都用那种语言。仓库带的 `demo-en-transformer-attention`、`demo-ja-moon-tidal-lock` 可以照着改。声音用本机开源模型里那种语言的说话人（英文 `ryan`、日文 `ono_anna`）。每种语言的规矩（念多快、一句多长、钩子和说教的词）收在语言包 `vidfactory/lang.py` 一处，数字是按实跑定的起步值。
 
 **会自动发布吗？** 不会。只在本地打包，上传由你手动做。
 
@@ -186,12 +186,12 @@ cd factreel
 
 ## 老实话
 
-- 全自动命令在一份全新克隆里从头跑通过一条（macOS）。Linux、Windows 没跑过。
+- 全自动命令（模型写稿、看片）在全新导出的仓库里从头跑通过中文、英文、日文各一条（macOS）。Linux 和 Windows（WSL）的线上自检跑的是不调模型的示例出片。
 - 火山引擎和微软的配音接口按官方文档实现并有测试，但没用真实密钥调用过。
 - 本机配音模型的安装步骤只在一台机器上验证过。
 - 公开版不带「按题目自动找图、找帖」的功能：有出处网址时模型可以用 `./vf asset page` / `./vf asset grab` 从出处页面取图，取不到就用图标、小人、图表和文字版式。
-- 中文是主场：技能页、字数和口播节奏的规矩都按中文定。英文、日文走得通的是「写好剧本再出片」——`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，配音、听写核对、字幕分屏、字体跟着走，仓库带的两条外语示例就是这么出的。让模型全自动写英文、日文稿还没实跑过；外语配音没有人耳听过。
-- 日文片的字用系统自带的日文字体（macOS 的 Hiragino、Windows 的 Yu Gothic）。Linux 上要自己装 Noto Sans CJK JP，不然汉字会是简体中文的字形。
+- 中文是主场，调得最多。英文、日文全自动各实跑过一条（各约 45–60 分钟）；外语配音还没有人耳听过。日文的听写核对把原句当提示，汉字读错不一定听得出来，可能读错的句子会列进交片说明的「读音待听」。
+- 日文片的字用系统自带的日文字体（macOS 的 Hiragino）。Linux 和 WSL 里要装 Noto Sans CJK JP（Ubuntu：`sudo apt install fonts-noto-cjk`），不然汉字会是简体中文的字形；线上自检装了它，出来的是日文字形。
 - 看片返工会「按下葫芦浮起瓢」：修了一处可能冒出另一处，四轮封顶，剩下的写进交片说明。
 
 ## 不做什么
@@ -207,7 +207,7 @@ cd factreel
 
 ## 路线图
 
-- 在干净的 Linux 机器上走一遍安装和首片流程。
+- 在真人用的 Linux、Windows 电脑上走一遍安装（线上自检用的是全新的云端机器）。
 - 用真密钥把火山引擎、微软两家配音接口调通一遍。
 - 本机配音模型的跨机器安装脚本。
 - 按题目找图的公开实现。

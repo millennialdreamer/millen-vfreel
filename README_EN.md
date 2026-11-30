@@ -64,8 +64,8 @@ Install these first:
 | System | What to install | Status |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | Verified. On Apple silicon, run `./setup-voice.sh` next to install the free local voice; with no voice configured it falls back to the built-in `say` voice, which is only good enough for a trial run |
-| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng` | **Not yet run on a real Linux machine.** The local open-source voice cannot be installed on Linux; use a paid official voice for real videos. `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
-| Windows | Not supported natively (the entry point is a shell script). Under WSL2, follow the Ubuntu row | Untested |
+| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | Every Monday a fresh Ubuntu 24.04 runner installs from scratch and renders all three examples (`.github/workflows/smoke.yml`). The local open-source voice cannot be installed on Linux; use a paid official voice for real videos. `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
+| Windows | Not supported natively (the entry point is a shell script). Use WSL2 and follow the Ubuntu row inside it; the render browser also needs a few system libraries, listed in the Windows job of `.github/workflows/smoke.yml` | Every Monday a fresh Windows runner installs inside WSL (Ubuntu 24.04) and renders the Chinese example |
 
 Then run `./vf doctor`. It lists what is required, which voice a run would use right now, and which optional parts are missing.
 
@@ -124,7 +124,7 @@ The program walks a fixed order, uses the first voice that works, and records "p
 | **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `.venv/bin/python tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/vf-make/声音/本机开源声音.md) (Chinese) |
 | Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `.venv/bin/python tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/vf-make/声音/怎么开通和付费.md) (Chinese). The integrations follow the official docs and have tests, but **have never been called with real keys** |
 | Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/vf-make/声音/用自己的本机声音.md) (Chinese) |
-| System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only. The `espeak-ng` path has not been verified on a real machine |
+| System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only, and slow: the Japanese example runs 107 s with `espeak-ng` versus 63 s with the local preset voice |
 
 Use only your own voice or a voice you have explicit permission to use. An open-source model licence does not give you the right to imitate a person.
 
@@ -182,7 +182,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 **Does it add an AI label?** No. FactReel writes no AI label or metadata. Before publishing, check the law where you are and the platform's current rules, declare AI-generated content yourself, and use the platform's labelling feature. Do not remove, hide or alter existing labels. Check especially when AI voice, AI music or AI-written scripts are involved.
 
-**Can it make English or Japanese videos?** Yes, as long as the script is already written in that language, by you or by Claude: set `"lang": "en"` or `"ja"` at the top of `script.json` and write the narration, the on-screen text and the cover lines in that language. `demo-en-transformer-attention` and `demo-ja-moon-tidal-lock` are there to copy from. The voice is the speaker of that language in the local open-source model (`ryan` for English, `ono_anna` for Japanese). Fully automatic script writing has only been tuned for Chinese.
+**Can it make English or Japanese videos?** Yes. Fully automatic: put `"lang": "en"` or `"ja"` at the top of `选题.json` and the model writes the script in that language. Your own script: set the same `lang` at the top of `script.json` and write the narration, the on-screen text and the cover lines in that language. `demo-en-transformer-attention` and `demo-ja-moon-tidal-lock` are there to copy from. The voice is the speaker of that language in the local open-source model (`ryan` for English, `ono_anna` for Japanese). Each language's rules (reading speed, line length, hook and preachy-ending words) live in one place, the language pack in `vidfactory/lang.py`; the numbers are starting values measured on real runs.
 
 **Does it publish automatically?** No. It only builds a local package.
 
@@ -192,12 +192,12 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 ## Honest notes
 
-- The fully automatic command has been run end to end once from a fresh clone, on macOS. It has not been run on Linux or Windows.
+- The fully automatic command (a model writes the script and reviews the cut) has been run end to end from a fresh export in Chinese, English and Japanese, on macOS. The Linux and Windows (WSL) smoke runs render the examples without a model.
 - The Volcengine and Azure voice integrations follow the official docs and have unit tests, but have never been called with real keys.
 - The local TTS install steps have been verified on one machine.
 - This public release does not include automatic image or post discovery by topic. Given source URLs, the model can use `./vf asset page` and `./vf asset grab` to take images from the source pages; otherwise it falls back to icons, stick figures, charts and type.
-- Chinese is the home ground: the skill pages and the rules for line length and pacing are tuned for Chinese. English and Japanese work for ready-made scripts (`"lang": "en"` or `"ja"` in `script.json`); that is how the two non-Chinese examples were made. Fully automatic script writing in English or Japanese has not been run, and nobody has listened to the non-Chinese voice-over by ear.
-- Japanese text is drawn with the Japanese fonts that come with the system (Hiragino on macOS, Yu Gothic on Windows). On Linux, install Noto Sans CJK JP yourself; otherwise kanji appear in their Simplified Chinese shapes.
+- Chinese is the home ground and the most tuned. One fully automatic English video and one Japanese video have been made end to end (about 45–60 minutes each); nobody has listened to the non-Chinese voice-over by ear yet. The Japanese read-back check uses the script line as a prompt, so a misread kanji may slip through; lines that might be misread are listed under "listen to these" in the hand-off notes.
+- Japanese text is drawn with the system's Japanese fonts (Hiragino on macOS). On Linux and in WSL, install Noto Sans CJK JP (`sudo apt install fonts-noto-cjk` on Ubuntu); otherwise kanji appear in their Simplified Chinese shapes. The smoke runs install it and render proper Japanese glyphs.
 - Review and rework can chase their own tail: fixing one thing may surface another. The loop is capped at four rounds and the rest is written into the handover note.
 
 ## What it will not do
@@ -213,7 +213,7 @@ The project's own code and documentation are released under Apache-2.0; see [LIC
 
 ## Roadmap
 
-- Run install and first video on a clean Linux machine.
+- Run the install on people's own Linux and Windows machines (the smoke runs use fresh cloud machines).
 - Call both voice APIs once with real keys.
 - A cross-machine install script for the local TTS model.
 - A public implementation of image discovery by topic.
