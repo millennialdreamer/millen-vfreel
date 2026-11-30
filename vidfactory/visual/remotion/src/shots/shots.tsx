@@ -134,8 +134,9 @@ export const Steps: React.FC<D & { steps: Step[]; gap?: number }> = ({ d, steps,
       const word = s.big ?? s.label, room = s.img ? 400 : W - 236;
       const fs = fit(word, 270, room), lit = last && dim > 0.5;
       const e = hitStyle(b, d, at, "0 60%");
+      // 最后一步的红条：有小字时条要盖到小字下沿以下，不然小字一半在红底一半在纸上（真跑时三句都这样）
       return <React.Fragment key={i}>
-        {last ? <div style={{ position: "absolute", left: -60, top: y - 24, width: 1200, height: Math.max(fs * 1.2, 250) + (s.big ? 60 : 0), background: b.accent, clipPath: `inset(0 ${(1 - bp) * 100}% 0 0)`, transform: `rotate(${-2 * (b.tilt || 0.4)}deg)` }} /> : null}
+        {last ? <div style={{ position: "absolute", left: -60, top: y - 24, width: 1200, height: Math.max(fs * 1.2, 250) + (s.big && s.big !== s.label ? 104 : 0), background: b.accent, clipPath: `inset(0 ${(1 - bp) * 100}% 0 0)`, transform: `rotate(${-2 * (b.tilt || 0.4)}deg)` }} /> : null}
         <div style={{ opacity: last ? 1 : 1 - dim * 0.66 }}>
           {d >= at ? <div style={{ position: "absolute", left: X0 - 10, top: y - 4, width: 200, fontFamily: b.num, fontWeight: 800, fontSize: 250, lineHeight: 1, color: "transparent", WebkitTextStroke: `4px ${lit ? b.onAccent : b.id === "A" ? b.faint : b.mute}` }}>{i + 1}</div> : null}
           {e ? <div style={{ position: "absolute", left: X0 + 230, top: y + (250 - fs) / 2 - 10, whiteSpace: "nowrap", fontFamily: b.head, fontWeight: b.headWeight, fontSize: fs, lineHeight: 1.05, letterSpacing: -fs * 0.02, color: lit ? b.onAccent : b.ink, ...e }}>{word}</div> : null}
