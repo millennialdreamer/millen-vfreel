@@ -50,7 +50,7 @@ The flow of `./vf hot produce` is in `vidfactory/hot/produce.py`, in six steps: 
 
 Two things may be prepared before the script is written; check whether they exist. When the topic carries its own material pack (`material` in `选题.json`, made by the cloud topic desk), the program first downloads its candidate images (not again if a material list or first-frame image already exists). With the cloud topic desk also connected, the program also searches once for posts and screenshots them (an existing post list is reused). **Without the desk (the default), neither exists**: the material list may be missing or contain no images, and `帖子.json` may not exist at all. Before writing, read only files that really exist; if they are missing, do not wait and do not search.
 
-In the fully automatic flow, the model that writes the script and lays out the shots has tight permissions: it can read only this repo, write only this episode's folder, and run only these `./vf` commands: `validate`, `facts`, `scriptlint`, `shot`, `cover`, `asset page`, `asset grab` (its working directory is the episode folder, so `./vf` is written `../../vf` there). It cannot run python3 and cannot search the web. Every page is written with this in mind. When making a video by hand in a Claude Code conversation with web search available, you can search for URLs first, then use the same commands to screenshot and grab images.
+In the fully automatic flow, the model that writes the script and lays out the shots has tight permissions: it can read only this repo, write only this episode's folder, and run only these `./vf` commands: `validate`, `facts`, `scriptlint`, `shot`, `cover`, `asset page`, `asset grab` (plus `plot` and `music` when the other millen skills are installed; see "Working with the other millen skills"; its working directory is the episode folder, so `./vf` is written `../../vf` there). It cannot run python3 and cannot search the web. Every page is written with this in mind. When making a video by hand in a Claude Code conversation with web search available, you can search for URLs first, then use the same commands to screenshot and grab images.
 
 ## Fixed for the whole account (does not change with the base)
 
@@ -113,6 +113,20 @@ Paths that hold only for one machine are not written into the code. Use environm
 If the person set `VF_QWEN3_HOME` and the folder is not there (most likely an external drive is unplugged), fully automatic rendering does not start this time; it waits for the drive. It does not quietly render with another voice.
 
 Before changing a rule, walk the seven steps to see what it affects, and keep the existing checks. For example: the script writes the facts first, and when images are missing it uses shots that do not need images, so facts are not changed to fit a picture. Self-review rework changes only what was named and keeps the existing base and first-frame image; if the picture changes, the sound effects are laid out again, so other shots do not shift and the sound does not stay on the old beats.
+
+## Working with the other millen skills
+
+millen-vfreel is one of the millen skills. The other two are separate repositories, and installing them is up to you: if they are installed, a video uses them automatically; if not, the video is made as before. `./vf doctor` reports whether each one is installed.
+
+| Skill | Step | What it adds | Without it |
+|---|---|---|---|
+| millen-plotreel (story structure) | 1 script | Before writing, it picks the closest explainer skeleton from its library (WSJ formula, SCQA, inverted pyramid, misconception first and others) and lays the topic into each beat; the lines are then written beat by beat, each with its source. After writing, its narration check runs: the opening question is answered by the end, a question stays open at least every 8 seconds, and no line runs longer than one breath. The top-level `structure` is written `plotreel:<id> <name>` | Pick the structure yourself from `1-script.md` and `docs/structures.md` |
+| millen-tunereel (music) | 5 sound | A version with only narration and sound effects is made first; tunereel picks one existing piece of music (it does not generate music), sets the level, lays it under the video and self-checks. The cue sheet is kept in `episodes/<slug>/music/cue_sheet.json`, and when rework makes the video again, the same cue sheet is laid again automatically. If the chosen song may be used only inside a platform, no music is mixed into the finished video, and the hand-off notes say which song to add when uploading, from which second and how loud | A track generated locally, your own `audio/bgm.*`, or the fallback bed synthesised by the program (see `5-sound.md`) |
+
+- Where they are looked for, in order: the path in `VF_PLOTREEL` / `VF_TUNEREEL`, this repo's `.claude/skills/`, `~/.claude/skills/`, `~/.agents/skills/`, and Claude Code's plugin folder. Set either to `off` to treat it as not installed; `VF_SIBLINGS=off` turns both off.
+- tunereel needs a Python with numpy, scipy, librosa and soundfile: its own `.venv` is tried first; otherwise point `VF_TUNEREEL_PY` at one.
+- In the fully automatic flow, the model that writes the script gets one more command, `./vf plot <slug> <fit|check|narrate|blindread> …`; the model that picks music gets only `./vf music <slug> <command> …`. Both run only inside the episode's `plot/` or `music/` folder, and no argument can leave the episode folder. "I have the right to use this song" can be switched on only by the person, in tunereel's settings; the model cannot declare it for them.
+- When the two sets of rules disagree: for the script, follow `1-script.md` (the four-part shell, a source for every line, the hook); for the music, follow tunereel (which song, how to use it legally, the level). tunereel makes a preview: by its own bottom line, someone must listen from start to finish before publishing.
 
 ## Not connected yet (do not pretend it is)
 

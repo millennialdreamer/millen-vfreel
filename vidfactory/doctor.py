@@ -87,6 +87,13 @@ def run(out: Callable[[str], object] = print) -> int:
     optional(local.ace_python().exists(), "本机配乐模型 ACE-Step", "没装：配乐改用自己放的 audio/bgm 文件，或程序合成的垫乐")
     optional(bool(local.claude_bin()), "claude 命令行", "没找到：./vf hot produce 全自动那条路要它；在 Claude Code 里对话出片或手动一步步做不受影响")
     optional(importlib.util.find_spec("playwright") is not None, "playwright（自动截出处网页）", "没装：pip install -r requirements-optional.txt")
+    from . import siblings
+    plot, tune = siblings.find("plotreel"), siblings.find("tunereel")
+    optional(plot is not None, "故事骨架技能 millen-plotreel" + (f"（{plot}）" if plot else ""),
+             "没装：写稿照 1-script.md 自己挑结构。装了会先挑骨架、排拍子，写完查口播")
+    optional(tune is not None and siblings.tune_python(tune) is not None, "配乐技能 millen-tunereel" + (f"（{tune}）" if tune else ""),
+             "没装：配乐用本机生成曲、自己放的 audio/bgm 文件或程序合成的垫乐。装了会从现成的音乐里挑一首铺上" if tune is None
+             else "装了，但找不到装着 numpy、scipy、librosa、soundfile 的 Python：照它的 README 装好，或用 VF_TUNEREEL_PY 指到它")
     optional(bool(local.get("VF_INSIGHT_URL")), "云端选题工作台", "没接：用 ./vf hot produce --local <选题.json> 或直接在 Claude Code 里说题目")
     out("都齐了，可以出片。" if not missing else f"必需的还缺 {missing} 样。")
     return 1 if missing else 0

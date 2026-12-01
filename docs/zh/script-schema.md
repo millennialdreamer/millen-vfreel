@@ -37,7 +37,7 @@
 | `voice_report` | 程序写 | 实际配音记录：`选的`、`实际`、`退回原因`。交片说明应照这份记录写。 |
 | `music` | 否 | 见下一节。 |
 | `description`、`tags` | 否 | 发布说明和标签。`tags` 是字符串数组。 |
-| `stop_reason`、`structure`、`hero` | 否 | 一句停留理由、结构名、贯穿画面的具体主角。 |
+| `stop_reason`、`structure`、`hero` | 否 | 一句停留理由、结构名（用 millen-plotreel 挑的骨架写 `plotreel:<编号> <名字>`）、贯穿画面的具体主角。 |
 | `column` | 否 | `假如你是X`、`为什么会这样`、`同题比赛` 或空字符串。 |
 | `mechanisms` | 否 | 机制编号数组，如 `M001`。编号必须是 `M` 加三位数字。 |
 | `main_claim`、`takeaway` | 否 | 核心主张和观众带走的判断方法。 |
@@ -81,6 +81,7 @@
 | `gen` | 使用本机生成的配乐；要有本机配乐模型和生成曲。 |
 | `score` | 程序合成垫乐，零额外模型；公开版的保底选项。 |
 | `platform` | 成片不混配乐，上传时自己在平台加。 |
+| `pick` | 装了配乐技能 millen-tunereel 时：先出不带音乐的，它从现成的音乐里挑一首铺上；点歌单在 `music/cue_sheet.json`，返工重出时自动重铺。公开版自动出片装了它就先走这条。 |
 | 不写或空字符串 | 旧模式：优先本集 `audio/bgm.*`，否则程序合成普通垫乐。公开版自动出片会按规格优先本机生成曲，再查自带配乐，最后用 `score`。 |
 
 常用配乐字段：`bpm`（默认 100）、`seed`（默认 0）、`bed_db`（默认 -16）、`duck_db`（默认 -10）、`pause_lift_db`（默认 3）。`gen` 可带 `gen.caption`（英文风格描述）、`gen.tail`、`gen.pick`。`natural`、`pace`、`voice_db` 等是进阶参数，可省略。

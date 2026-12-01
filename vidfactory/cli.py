@@ -293,6 +293,17 @@ def main(argv=None):
         for line in cover_mod.check(script, ep.dir / "assets"):
             print("·", line)
     add("cover", cmd_cover, help="单看封面：渲一张 + 主页小图，并列出程序查出的毛病")
+    def cmd_plot(a):
+        from . import siblings
+        lang = str(read_json(Episode(a.slug).script).get("lang") or "zh") if Episode(a.slug).script.exists() else "zh"
+        sys.exit(siblings.run_plot(Episode(a.slug).dir, a.tool, a.args, lang))
+    sp = add("plot", cmd_plot, help="装了 millen-plotreel 时：在本集 plot/ 里跑它的 fit / check / narrate / blindread（挑骨架、排拍子、查口播）")
+    sp.add_argument("tool"); sp.add_argument("args", nargs=argparse.REMAINDER)
+    def cmd_music(a):
+        from . import siblings
+        sys.exit(siblings.run_music(Episode(a.slug).dir, a.tool, a.args))
+    sp = add("music", cmd_music, help="装了 millen-tunereel 时：在本集 music/ 里跑它的子命令（找歌、量歌、铺歌、自查）")
+    sp.add_argument("tool"); sp.add_argument("args", nargs=argparse.REMAINDER)
     add("validate", cmd_validate, help="校验剧本")
     add("facts", cmd_facts, help="核对 claims/素材授权，并生成 dist/sources.md")
     sp = add("tts", cmd_tts, help="逐句配音，生成 master.wav + segments.json + props.json + srt"); sp.add_argument("--force", action="store_true")

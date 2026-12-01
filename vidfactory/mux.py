@@ -162,7 +162,7 @@ def build_mix(ep: Episode, script: Script) -> Path:
         voice = voice * _voice_envelope(n, script, seg["segments"])[:, None]
 
     human_bgm = next((p for p in ep.audio_dir.glob("bgm.*") if p.suffix in (".wav", ".mp3", ".m4a", ".flac")), None)
-    platform = str(music.get("mode", "")) == "platform"
+    platform = str(music.get("mode", "")) in ("platform", "pick")   # pick：先出不带音乐的，再交给 millen-tunereel 铺现成的歌（vidfactory/siblings.py）
     scored = str(music.get("mode", "")) == "score"
     if scored:
         secs, last = [], "hook"
@@ -197,7 +197,10 @@ def build_mix(ep: Episode, script: Script) -> Path:
         log(f"配乐：ACE-Step 生成曲 {best[2].name}，副歌对到第一个爆点 {drop_t:.2f}s")
     elif platform:
         # 抖音曲库的歌只授权在站内用、不能下载混进成片：成片只留旁白 + 音效，发布时在抖音里「选择音乐」加上
-        log("BGM 走平台曲库：成片不混配乐，发布时在抖音里添加（见 episodes/<slug>/发布配乐.md）")
+        if music.get("mode") == "pick":
+            log("配乐交给 millen-tunereel：这一步只混旁白和音效，出完再铺它挑的现成音乐")
+        else:
+            log("BGM 走平台曲库：成片不混配乐，发布时在抖音里添加（见 episodes/<slug>/发布配乐.md）")
         bed = np.zeros((n, 2), dtype=np.float32)
     elif human_bgm:
         log(f"BGM 用人工提供的 {human_bgm.name}（循环裁到 {duration:.1f}s）")
@@ -239,7 +242,7 @@ def build_mix(ep: Episode, script: Script) -> Path:
         mix = np.tanh(mix / peak * 1.2) * _db(-1.0) / np.tanh(1.2)
     _write_wav(ep.mix_wav, mix)
     _loudnorm(ep.mix_wav, float(music.get("lufs", -14)), float(music.get("true_peak", -1.0)))
-    bgm_desc = "不混配乐（发布时在抖音加）" if platform else "ACE-Step 生成曲" if music.get("mode") == "gen" else f"BGM({music.get('bed_db', -16)} dB, 说话时 {music.get('duck_db', -10)} dB)"
+    bgm_desc = "不混配乐（交给 millen-tunereel 铺）" if music.get("mode") == "pick" else "不混配乐（发布时在抖音加）" if platform else "ACE-Step 生成曲" if music.get("mode") == "gen" else f"BGM({music.get('bed_db', -16)} dB, 说话时 {music.get('duck_db', -10)} dB)"
     log(f"mix.wav：旁白 + {bgm_desc} + 音效，峰值 {20*np.log10(float(np.max(np.abs(mix)))+1e-9):.1f} dBFS")
     return ep.mix_wav
 
@@ -268,4 +271,7 @@ def mux(ep: Episode, script: Script | None = None) -> None:
         _loudnorm(audio, target, tp, headroom)
     if m["TP"] > tp:
         log(f"⚠ 成片真峰 {m['TP']:.1f} dBTP 仍高于 {tp}")
+    if music.get("mode") == "pick":   # 已经有点歌单（第一次配过、或返工重出）：按同一份点歌单把歌重铺上
+        from . import siblings
+        siblings.lay(ep.dir, log=log)
     log(f"final.mp4 → {ep.final}")

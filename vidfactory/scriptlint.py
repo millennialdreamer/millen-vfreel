@@ -127,7 +127,7 @@ def lint_script(ep_dir: Path) -> dict:
     names = structure_names()
     if not st or any(p in st for p in PLACEHOLDERS):
         warns.append(f"structure 缺失：从 docs/structures.md 选一个（{' / '.join(names)}）")
-    elif names and st not in names:
+    elif names and st not in names and not st.startswith("plotreel:"):   # 用 millen-plotreel 挑的骨架写成 plotreel:<编号> <名字>
         warns.append(f"structure「{st}」不在结构库里：用 docs/structures.md 的原名，或先在那页加一节")
     if not hero or any(hero.startswith(p) for p in PLACEHOLDERS):
         warns.append("hero 缺失：写一个画面主角（具体物件或角色，开头出现、中途变形、结尾回来）")

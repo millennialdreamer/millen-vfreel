@@ -3,6 +3,7 @@
 ## v0.1.0
 
 - 名字定为 millen-vfreel。英文为准：技能页、字段文档、说明书都以英文为准，中文（`zh/`）、日文（`ja/`）是全文；`tools/check_docs.py` 查三种语言的章节和表格行数一致。新增 `AGENTS.md`、`UPDATING.md`、`.claude-plugin/`。
+- 合集里另外两个技能装了就接上：millen-plotreel 在写稿前挑解说骨架、排拍子，写完查口播；millen-tunereel 给成片从现成的音乐里挑一首铺上（`music.mode = "pick"`），返工时按同一份点歌单重铺。`./vf doctor` 会报这两个装没装；没装什么都不变。
 - 发布 millen-vfreel 公开版，提供 Claude Code、全自动命令和手动分步三种出片入口。
 - 支持 macOS、Linux，Windows 走 WSL；输出竖屏 1080×1920 视频，不自动发布。2026-12-01 在全新的 Linux 和 Windows（WSL）云端机器上从零安装并出了示例片；这项自检只手动跑。
 - 提供本机配音、已配置的官方配音和 macOS 系统朗读等声音回退路径；配乐可使用本机模型、自备音频、程序合成垫乐或平台后加。

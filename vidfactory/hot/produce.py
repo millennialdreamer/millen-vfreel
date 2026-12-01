@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from . import notify
 from .. import cover as cover_mod, local, net, picture
+from .. import siblings     # 合集里的 millen-plotreel（故事骨架）、millen-tunereel（配乐）：装了就用上
 try:
     from . import sync          # 云端选题工作台（可选外挂）。没有这部分时只能用 --local 拿本地选题出片
 except ImportError:
@@ -93,24 +94,26 @@ VF_FOR_AGENT = ("validate", "facts", "scriptlint", "shot", "cover", "asset page"
 SECRET_ENV = ("VOLC_TTS_", "AZURE_TTS_", "AWS_", "OPENAI_", "GITHUB_TOKEN", "GH_TOKEN")   # 这些环境变量不带进模型的进程
 
 
-def claude_cmd(claude: str, prompt: str, write: Path, shell: bool = True) -> list[str]:
-    """无界面跑一次 claude 的完整命令行。write 是它唯一能写的目录；shell=False 时一条命令都不许跑（看片那步）。"""
-    allow = [f"Read(/{ROOT}/**)", f"Edit(/{write}/**)"]
+def claude_cmd(claude: str, prompt: str, write: Path, shell: bool = True, cmds: tuple = VF_FOR_AGENT,
+               read: tuple = (), edit: tuple = ()) -> list[str]:
+    """无界面跑一次 claude 的完整命令行。write 是它唯一能写的目录；shell=False 时一条命令都不许跑（看片那步）。
+    12-01：装了合集里的另外两个技能时，写稿的多给 ./vf plot 和 plotreel 目录的读权限，配乐的只给 ./vf music、./vf validate 和 tunereel 的目录。"""
+    allow = [f"Read(/{ROOT}/**)", f"Edit(/{write}/**)"] + [f"Read(/{d}/**)" for d in read] + [f"Edit(/{d}/**)" for d in edit]
     if shell:
         vf = os.path.relpath(ROOT / "vf", write)                       # 在本集目录里就是 ../../vf
-        allow += [f"Bash({vf} {sub}:*)" for sub in VF_FOR_AGENT]
+        allow += [f"Bash({vf} {sub}:*)" for sub in cmds]
     return [claude, "-p", prompt, "--model", local.claude_model(), "--permission-mode", "acceptEdits",
             "--tools", CLAUDE_TOOLS if shell else "Read,Glob,Grep,Write,Edit", "--allowedTools", *allow, "--strict-mcp-config"]
 
 
-def _claude(task_id: str, prompt: str, write: Path, shell: bool = True) -> tuple[bool, str]:
+def _claude(task_id: str, prompt: str, write: Path, shell: bool = True, **more) -> tuple[bool, str]:
     """本机 claude 命令行无界面跑一次：当前目录就是 write，权限见 claude_cmd。"""
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT") + SECRET_ENV)}
     claude = local.claude_bin()
     if not claude:
         return False, "找不到 claude 命令行（写剧本、排画面、看片这三步要用它）：装好 Claude Code，或用 VF_CLAUDE_BIN 指到它"
     try:
-        p = subprocess.run(claude_cmd(claude, prompt, write, shell), cwd=write, env=env, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
+        p = subprocess.run(claude_cmd(claude, prompt, write, shell, **more), cwd=write, env=env, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False, f"{task_id} 超过 {CODEX_TIMEOUT} 秒没写完"
     except OSError as exc:
@@ -118,10 +121,10 @@ def _claude(task_id: str, prompt: str, write: Path, shell: bool = True) -> tuple
     return p.returncode == 0, (p.stdout + p.stderr)[-2000:]
 
 
-def _codex(task_id: str, prompt: str, write: Path) -> tuple[bool, str]:
+def _codex(task_id: str, prompt: str, write: Path, **more) -> tuple[bool, str]:
     """写剧本、排画面交给谁：默认本机 claude 命令行；VF_PRODUCE_AGENT 设成一个 Python 文件时用它的 run()。"""
     if AGENT == "claude":
-        return _claude(task_id, prompt, write)
+        return _claude(task_id, prompt, write, **more)
     import importlib.util
     plugin = Path(AGENT).expanduser()
     if not plugin.is_file():
@@ -289,11 +292,15 @@ HOT_DUCK_DB = -4.0   # 说话时配乐只压 4 dB（旧 -10 让配乐比人声�
 BGM_EXT = (".wav", ".mp3", ".m4a", ".flac")
 
 
-def music_mode(ep: Path, want: str = "") -> str:
-    """这条片的配乐走哪条路。剧本自己写了 score / platform 就照它；
-    否则：本机有 ACE-Step 或已经有生成曲 → gen；自己在 audio/ 放了 bgm.* → 用它（返回空字符串，合成那步会认）；都没有 → score（程序合成的垫乐，什么都不用装）。"""
-    if want in ("score", "platform"):
+def music_mode(ep: Path, want: str = "", pick: bool = True) -> str:
+    """这条片的配乐走哪条路。剧本自己写了 score / platform / pick 就照它；
+    否则：装了 millen-tunereel（且写稿工具是 claude 命令行）→ pick（先出不带音乐的，它从现成的音乐里挑一首铺上）；
+    本机有 ACE-Step 或已经有生成曲 → gen；自己在 audio/ 放了 bgm.* → 用它（返回空字符串，合成那步会认）；都没有 → score（程序合成的垫乐，什么都不用装）。
+    pick=False：tunereel 没配成时往下找别的路。"""
+    if want in ("score", "platform") or (want == "pick" and pick):
         return want
+    if pick and AGENT == "claude" and siblings.find("tunereel"):
+        return "pick"
     if list((ep / "audio" / "gen").glob("*.wav")) or local.ace_python().exists():
         return "gen"
     if any(p.suffix in BGM_EXT for p in (ep / "audio").glob("bgm.*")):
@@ -393,7 +400,7 @@ def write_collage_index(scenes: Path, ep: Path) -> None:
 
 SKILL = ROOT / ".claude" / "skills" / "millen-vfreel"   # 11-28 起：规矩只写在技能这几页，程序只叫模型去读，不在这里另写一份
 VF = "../../vf"      # 模型的当前目录是 episodes/<slug>/，它只被允许跑这个写法的几条子命令（见 claude_cmd）
-TOOLS_NOTE = "你能跑的命令只有 ../../vf 的 validate / facts / scriptlint / shot / cover / asset page / asset grab 这几条，别的命令（python3、curl、cd 等）都会被拒绝，不要试；技能页里写的 ./vf 在这里都写成 ../../vf。"
+TOOLS_NOTE = "你能跑的命令只有 ../../vf 的 validate / facts / scriptlint / shot / cover / asset page / asset grab（装了 millen-plotreel 时还有 plot）这几条，别的命令（python3、curl、cd 等）都会被拒绝，不要试；技能页里写的 ./vf 在这里都写成 ../../vf。"
 
 
 def script_prompt(slug: str, n: int, errors: str = "") -> str:
@@ -407,11 +414,30 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
 5. 当前目录已有的 script.json 是 ./vf new 建的骨架，保留 slug，整份改写。
 6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-script.md「出处」一节。
 7. 选题.json 顶层写了 lang（en 英文 / ja 日文）就用那种语言写，script.json 顶层写同样的 lang，照 1-script.md「英文、日文稿」一节。
-这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
+{_plot_note(slug)}这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
 
 写 script.json 和 brief.md，写完在当前目录跑 {VF} validate {slug}、{VF} scriptlint {slug}、{VF} facts {slug}，错误清零。{TOOLS_NOTE}
 {('上一版机器检查没过，报错如下，逐条改掉：' + chr(10) + errors) if errors else ''}
 最后用一句中文说明写了什么。"""
+
+
+def plot_more() -> dict:
+    """写稿的模型额外的权限：装了 plotreel 才有 ./vf plot 和读 plotreel 目录。"""
+    root = siblings.find("plotreel")
+    return {"cmds": VF_FOR_AGENT + ("plot",), "read": (root,)} if root else {}
+
+
+def _plot_note(slug: str) -> str:
+    """装了 millen-plotreel 就叫写稿的模型先用它挑骨架、排拍子，写完用它查口播。"""
+    root = siblings.find("plotreel")
+    if root is None:
+        return ""
+    return f"""另：这台机器装了故事骨架技能 millen-plotreel（{root}）。写稿前先用它挑骨架、排拍子，再照拍写句子：
+  a. 读 {root}/zh/SKILL.zh.md（英文稿读 {root}/SKILL.md）里口播（voiceover）那条路。它的命令在这里写成 {VF} plot {slug} <fit|check|narrate|blindread> …，当前目录是本集的 plot/，文件都放在那里。
+  b. {VF} plot {slug} fit --idea "<这条的角度：观众的问题、钩子、主张，一句话>" --seconds <目标秒数> --type voiceover --out . ；退出码 2 是等回答：照它在 plot/ 里留的提示自己写回答文件，再带 --answer 跑一次。只在解说骨架里挑（X1–X13、F7、F5、F14、F1），挑一个，不问人。
+  c. 照选中骨架的每一拍写句子：四段（新闻→分析→升华→回到新闻）照旧是外壳，骨架排的是里面的顺序和转折；每句照旧挂出处、照旧守 1-script.md 的规矩，两边冲突时听 1-script.md。script.json 顶层 structure 写成 "plotreel:<骨架编号> <骨架名>"。
+  d. 把写好的句子照 plotreel 的口播句格式存成 plot/lines.json（文字和 script.json 一字不差，标上属于哪一拍、留下了什么问题、回答了哪句的问题），跑 {VF} plot {slug} narrate lines.json --check，没过就改句子（script.json 一起改）。
+"""
 
 
 def review_prompt(slug: str, shots: Path, only: list[str] | None = None) -> str:
@@ -423,6 +449,22 @@ def review_prompt(slug: str, shots: Path, only: list[str] | None = None) -> str:
 先读 {SKILL}/6-review.md，按里面「看什么」「挑这几类」逐条看；剧本是 {ROOT}/episodes/{slug}/script.json（顶层 base 是本集底座，样子见 {SKILL}/3-base.md）。
 {scope}当前目录的每张图都用 Read 打开看，一张都不能跳。结论按 6-review.md 的格式写成当前目录的 自审.json。宁可多看一遍，也不要放过空屏、看不清的字和不动的画面。
 最后一句中文说明看了几张、挑出几条。"""
+
+
+def pick_prompt(slug: str, root: Path) -> str:
+    """配乐那步：交给 millen-tunereel，从现成的音乐里挑一首铺上。当前目录是本集的 music/。"""
+    vf = "../../../vf"
+    return f"""你在给一条做好的竖屏热点解说片配乐。当前目录是 {ROOT}/episodes/{slug}/music/，只许写这个目录（和 {root}/local/ 里的用过清单）。
+voice.mp4 是成片，只有旁白和音效、没有音乐；dialogue_windows.json 是每句在说话的时间段（秒）；剧本在 {ROOT}/episodes/{slug}/script.json。
+
+照配乐技能 millen-tunereel 做：读 {root}/zh/SKILL.zh.md（英文片读 {root}/SKILL.md），{root}/local/ 里有这台机器的口味和用过的歌，有就读。片型是口播（voiceover）。全自动：不问人；只从现成的音乐里挑，不生成音乐。
+你能跑的命令只有 {vf} music {slug} <子命令> …（analyze-video / reactions / fetch / lyrics / analyze-track / find-repeats / lay / check / preview），技能页里写的 python tools/bgm.py 在这里都写成它；别的命令都会被拒绝，不要试。
+1. 先 analyze-video voice.mp4，读剧本和量出来的结果，定方向，列三首候选（一首主选、两首备选），每首写一句「打算怎么合法地用」。
+2. fetch 拿音频（能不能下载由人在 tunereel 的设置里定，你不能替人声明有权使用；拿不到就换备选），analyze-track 量歌。
+3. 写 cue_sheet.json：film 写 voice.mp4，film_type 写 voiceover，dialogue_windows 抄 dialogue_windows.json，song 写拿到的音频路径，segments 照技能定，out 写 scored.mp4。跑 preview cue_sheet.json，读 scored.mp4.lay_report.json 的 warnings 和 scored.mp4.self_check.json，有硬伤就改点歌单重跑，最多三次。
+4. 最合适的歌如果只能在抖音站内用：不写 cue_sheet.json，在 说明.txt 写清「上传时在抖音站内加《歌名》，从歌的第几秒起，音量多少」。
+5. 最后写 说明.txt（中文两三句）：用了哪首（歌名、作者、从哪来、怎么合法地用）、为什么选它、备选是哪两首。用过的歌照技能记进 {root}/local/ 的用过清单。
+最后用一句中文说明配了什么。"""
 
 
 def scene_prompt(slug: str, errors: str = "") -> str:
@@ -535,7 +577,7 @@ class Job:
         errors = ""
         for i in range(TRIES if self.agent else 1):
             if self.agent:
-                ok, out = _codex(f"{self.slug}-剧本{i + 1}", script_prompt(self.slug, n, errors), ep)
+                ok, out = _codex(f"{self.slug}-剧本{i + 1}", script_prompt(self.slug, n, errors), ep, **plot_more())
                 if not ok:
                     errors = "写稿工具没有完成：" + out
                     continue
@@ -551,6 +593,11 @@ class Job:
                     got = None
                 if got is not None and got != _lang.code(want):
                     bad.append(f"选题.json 要的是{_lang.NAMES[_lang.code(want)]}（lang: {want}），script.json 顶层 lang 是「{got}」：照选题的语言写稿，并在 script.json 顶层写 \"lang\": \"{want}\"")
+            plot_bad = siblings.plot_check(ep) if not bad else ""
+            if plot_bad and i < (TRIES if self.agent else 1) - 1:
+                bad.append("口播检查（millen-plotreel）没过，照它说的改句子（plot/lines.json 和 script.json 一起改）：\n" + plot_bad)
+            elif plot_bad:
+                self.save(骨架检查="millen-plotreel 的口播检查最后一轮仍有没过的：" + plot_bad[-300:])
             if not bad:
                 fast_voice(ep / "script.json")
                 plain_caps(ep / "script.json")
@@ -609,6 +656,18 @@ class Job:
         except (OSError, ValueError):
             mode = "gen"
         note = {"score": "本机没有配乐模型，用的是程序合成的垫乐", "platform": "成片没混配乐，发布时在平台里加", "": "用的是自己放的 audio/bgm 文件"}.get(mode or "", "")
+        if mode == "pick":
+            ok, why = self.pick_music(ep)
+            if ok:
+                note = why
+                mode = (json.loads((ep / "script.json").read_text("utf-8")).get("music") or {}).get("mode")
+            else:   # tunereel 没配成不卡片子：往下找别的路，交片说明里写清
+                data = json.loads((ep / "script.json").read_text("utf-8"))
+                data.setdefault("music", {})["mode"] = mode = music_mode(ep, "", pick=False)
+                (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+                note = f"millen-tunereel 没配成（{why[-200:]}），" + {"score": "这条用的是程序合成的垫乐", "gen": "这条用的是本机生成曲", "": "这条用的是自己放的 audio/bgm 文件"}.get(mode or "", "")
+                if mode == "gen":
+                    self.save(配乐说明=note)
         if mode == "gen" and not list((ep / "audio" / "gen").glob("*.wav")):
             for _ in range(2):   # 11-30 真跑：模型放在外置盘上，盘闪断一下进程就崩，隔一会儿重跑常常就过
                 ok, why = music_gen(self.slug)
@@ -629,6 +688,31 @@ class Job:
             if not ok:
                 return False, out
         return True, ""
+
+    def pick_music(self, ep: Path) -> tuple[bool, str]:
+        """装了 millen-tunereel：先出一版只有旁白和音效的，交给它从现成的音乐里挑一首；点歌单写好后，后面的合成（含返工重出）都会按它铺歌。
+        返回 (配成没有, 交片说明里的一句)。只能在抖音站内用的歌：成片不混，改成 platform，说明里写清上传时怎么加。"""
+        work = ep / "music"
+        note_file = work / "说明.txt"
+        if (work / siblings.CUE).exists():
+            return True, note_file.read_text("utf-8").strip() if note_file.exists() else "配乐：millen-tunereel 选的现成音乐"
+        ok, out = _vf("mux", self.slug, timeout=3600)
+        if not ok:
+            return False, "不带音乐的那版没合成出来：" + out[-300:]
+        siblings.prepare_music(ep)
+        root = siblings.find("tunereel")
+        read, edit = siblings.agent_dirs()
+        ok, out = _claude(f"{self.slug}-配乐", pick_prompt(self.slug, root), work,
+                          cmds=("music",), read=tuple(read), edit=tuple(edit))
+        said = note_file.read_text("utf-8").strip() if note_file.exists() else ""
+        if (work / siblings.CUE).exists():
+            return True, said or "配乐：millen-tunereel 选的现成音乐"
+        if said:      # 选中的歌只能在平台站内加：成片不混配乐
+            data = json.loads((ep / "script.json").read_text("utf-8"))
+            data.setdefault("music", {})["mode"] = "platform"
+            (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
+            return True, "成片没混配乐。" + said
+        return False, ("配乐的模型没写出点歌单：" + out[-300:]) if ok else out[-300:]
 
     # —— 自审循环——
     def review_frames(self, rnd: int, only: list[str] | None = None) -> Path:

@@ -37,7 +37,7 @@ This example shows the shape of the fields. It passes the parse and reference ch
 | `voice_report` | Written by the program | Record of the actual voice-over: `选的` (chosen), `实际` (actual), `退回原因` (fallback reason). Base the hand-off notes on this record. |
 | `music` | No | See the next section. |
 | `description`, `tags` | No | Release description and tags. `tags` is an array of strings. |
-| `stop_reason`, `structure`, `hero` | No | One sentence on why viewers stop, the structure name, and the concrete main subject that runs through the picture. |
+| `stop_reason`, `structure`, `hero` | No | One sentence on why viewers stop, the structure name (a skeleton picked with millen-plotreel is written `plotreel:<id> <name>`), and the concrete main subject that runs through the picture. |
 | `column` | No | `假如你是X` (if you were X), `为什么会这样` (why does this happen), `同题比赛` (same-question contest), or an empty string. |
 | `mechanisms` | No | Array of mechanism IDs, such as `M001`. An ID must be `M` followed by three digits. |
 | `main_claim`, `takeaway` | No | The core claim, and the way of judging that viewers take away. |
@@ -81,6 +81,7 @@ So not every narration line traces to a URL; what traces to one is every factual
 | `gen` | Use music generated on this machine; needs a local music model and a generated track. |
 | `score` | Fallback bed synthesised by the program, no extra model; the public version's safe default. |
 | `platform` | The finished video has no music mixed in; add it on the platform when uploading. |
+| `pick` | When the music skill millen-tunereel is installed: the video is made without music first, and it picks one existing piece of music and lays it under. The cue sheet is in `music/cue_sheet.json` and is laid again automatically when rework makes the video again. The public version's automatic render takes this route first when the skill is installed. |
 | Omitted or empty string | Old mode: prefer the episode's `audio/bgm.*`, otherwise the program synthesises a plain bed. The public version's automatic render, per spec, prefers a locally generated track, then checks the bundled music, and finally uses `score`. |
 
 Common music fields: `bpm` (default 100), `seed` (default 0), `bed_db` (default -16), `duck_db` (default -10), `pause_lift_db` (default 3). `gen` can take `gen.caption` (style description in English), `gen.tail`, `gen.pick`. `natural`, `pace`, `voice_db` and others are advanced settings and can be left out.

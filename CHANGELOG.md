@@ -2,6 +2,7 @@
 
 ## v0.1.0
 
+- Works with the other millen skills when they are installed: millen-plotreel picks an explainer skeleton and lays out the beats before the script is written, then checks the narration; millen-tunereel picks one existing piece of music for the finished video and lays it under (`music.mode = "pick"`), and rework lays the same cue sheet again. `./vf doctor` reports both; without them nothing changes.
 - Named millen-vfreel. English is authoritative: the skill pages, field docs and README are in English, with full Chinese (`zh/`) and Japanese (`ja/`) copies; `tools/check_docs.py` checks that the three keep the same sections and table rows. `AGENTS.md`, `UPDATING.md` and `.claude-plugin/` added.
 - Released the public version of millen-vfreel, with three ways to make a video: Claude Code, a fully automatic command, and manual step by step.
 - Supports macOS and Linux; Windows goes through WSL. Outputs vertical 1080×1920 video and does not publish automatically. On 2026-12-01 it was installed from scratch on fresh Linux and Windows (WSL) cloud machines and rendered the examples; this self-check is run by hand only.
