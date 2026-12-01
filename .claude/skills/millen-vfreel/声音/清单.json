@@ -1,9 +1,9 @@
 {
- "说明": "抖音、剪映上最常见的配音音色，都是原声、走官方接口。名字是剪映里的叫法。怎么听、怎么选见 ../5-声音.md。排行是多来源证据加权的候选顺序，不是使用率统计。试听录音不跟着仓库走：每个音色的「试听来源」是公开地址，`tools/voices.py fetch` 现取到本机的 试听/ 目录。",
+ "说明": "抖音、剪映上最常见的配音音色，都是原声、走官方接口。名字是剪映里的叫法。怎么听、怎么选见 ../5-sound.md。排行是多来源证据加权的候选顺序，不是使用率统计。试听录音不跟着仓库走：每个音色的「试听来源」是公开地址，`tools/voices.py fetch` 现取到本机的 试听/ 目录。",
  "更新": "2026-11-29",
  "钥匙": {
-  "volc": "火山引擎「豆包语音」。写进 ~/.config/vidfactory/volc_tts.env：编号以 BV 开头的老版音色要 VOLC_TTS_APP_ID 和 VOLC_TTS_ACCESS_KEY 两行；其余新版音色一行 VOLC_TTS_API_KEY 就够。怎么开通、多少钱见 声音/怎么开通和付费.md",
-  "azure": "微软 Azure 语音服务。写进 ~/.config/vidfactory/azure_tts.env：AZURE_TTS_KEY 和 AZURE_TTS_REGION 两行。怎么开通、多少钱见 声音/怎么开通和付费.md"
+  "volc": "火山引擎「豆包语音」。写进 ~/.config/vidfactory/volc_tts.env：编号以 BV 开头的老版音色要 VOLC_TTS_APP_ID 和 VOLC_TTS_ACCESS_KEY 两行；其余新版音色一行 VOLC_TTS_API_KEY 就够。怎么开通、多少钱见 voice/paid-voices.md",
+  "azure": "微软 Azure 语音服务。写进 ~/.config/vidfactory/azure_tts.env：AZURE_TTS_KEY 和 AZURE_TTS_REGION 两行。怎么开通、多少钱见 voice/paid-voices.md"
  },
  "音色": [
   {

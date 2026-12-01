@@ -1,33 +1,33 @@
-# 参与贡献
+# Contributing
 
-感谢你愿意帮助改进 millen-vfreel。欢迎报告问题、提出功能建议，也欢迎提交修复。
+Thank you for helping improve millen-vfreel. Bug reports, feature ideas and fixes are all welcome.
 
-## 报告问题
+## Reporting a problem
 
-请到 GitHub 的 Issues 新建问题，并选择「问题报告」模板。说明你的操作系统、Python 和 Node.js 版本、复现步骤、实际结果与预期结果。贴日志前请删掉钥匙、个人信息和本机文件路径。一次只描述一个问题，方便复现和处理。
+Open a new GitHub issue and pick the `问题报告` (bug report) template. Give your operating system, your Python and Node.js versions, the steps to reproduce, what happened and what you expected. Before you paste logs, remove keys, personal information and local file paths. Describe one problem per issue so it is easier to reproduce and handle.
 
-## 提议功能
+## Proposing a feature
 
-新建 Issue 并选择「功能建议」模板。描述使用场景、希望得到的结果，以及你考虑过的实现方式。涉及新增镜头或配音提供方时，请先说明需求和接口行为，再开始实现。
+Open a new issue and pick the `功能建议` (feature request) template. Describe the use case, the result you want and any ways of building it you have considered. If it adds a new shot or a new voice-over provider, describe the need and the interface behaviour first, before you start building it.
 
-## 加一种镜头
+## Adding a shot
 
-先阅读 `.claude/skills/millen-vfreel/` 中的镜头与画面规矩，按现有镜头接口实现。镜头应由输入数据决定画面，不能依赖作者机器上的文件或服务。补上覆盖正常输入和边界情况的测试，并更新必要的用户说明。镜头的创作规矩只写在技能页；程序中不要再抄一份相同规矩。
+First read the shot and frame rules in `.claude/skills/millen-vfreel/`, then build the shot on the existing shot interface. The input data decides what a shot draws; it must not depend on files or services on the author's machine. Add tests that cover normal input and edge cases, and update the user notes where needed. The creative rules for a shot live only in the skill pages; do not copy the same rules into the code.
 
-## 加一个配音提供方
+## Adding a voice-over provider
 
-沿用现有配音提供方的调用方式，支持缺少配置时给出清楚提示，并确保钥匙从环境变量或用户本机配置读取，不提交钥匙。用假响应测试请求、音频保存和错误处理；测试不得调用真实付费接口。更新安装或配置说明，并在交付说明中标明哪些行为没有用真实账户核实。
+Follow the way the existing voice-over providers are called. When configuration is missing, give a clear message. Read keys from environment variables or the user's local config, and never commit keys. Test requests, audio saving and error handling with fake responses; tests must not call a real paid API. Update the install or configuration notes, and in your hand-off notes state which behaviours were not checked with a real account.
 
-## 本地检查
+## Local checks
 
-安装项目依赖后运行：
+After installing the project dependencies, run:
 
 ```sh
-.venv/bin/python -m pip install -r requirements-dev.txt   # 第一次
+.venv/bin/python -m pip install -r requirements-dev.txt   # first time only
 .venv/bin/python -m pytest tests -q
 ```
 
-Remotion TypeScript 检查：
+Remotion TypeScript check:
 
 ```sh
 cd vidfactory/visual/remotion
@@ -35,8 +35,8 @@ npm ci
 npx tsc --noEmit
 ```
 
-提交前请确认改动没有包含钥匙、个人声音或未经授权的素材，并在拉取请求中写明已运行的检查及结果。
+Before you submit, make sure the change contains no keys, no personal voices and no material you are not authorised to use. In the pull request, list the checks you ran and their results.
 
-## 修改技能页
+## Changing the skill pages
 
-技能页是创作规矩的唯一来源。规矩只写在技能页，程序里不抄第二份。程序需要执行某项规矩时，应读取或遵循技能页定义的约定；不要在代码注释、配置或其他说明中另造一套同义规则。面向使用者的操作说明可以描述怎么使用，但不要复制创作规矩。
+The skill pages are the only source of the creative rules. Rules are written only in the skill pages, and the code does not keep a second copy. When the code needs to apply a rule, it reads or follows the convention the skill page defines; do not create a parallel set of rules with the same meaning in code comments, config or other notes. User-facing instructions may explain how to use something, but must not copy the creative rules.

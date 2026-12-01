@@ -1,4 +1,4 @@
-"""系统朗读：macOS 自带的 say；Linux 上装了 espeak-ng 就用它。不要钥匙、不联网，声音只够试跑，正式发布换更好的（见技能的 5-声音.md）。
+"""系统朗读：macOS 自带的 say；Linux 上装了 espeak-ng 就用它。不要钥匙、不联网，声音只够试跑，正式发布换更好的（见技能的 5-sound.md）。
 espeak-ng 这条是照它的命令行文档写的（-v cmn 普通话、-s 语速、-w 写 wav），还没在 Linux 实机上跑过。"""
 from __future__ import annotations
 import shutil

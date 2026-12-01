@@ -3,7 +3,7 @@
 复刻版模型会连参考音的腔调（重音、句尾、节奏）一起学过来，所以读出来的嗓音和腔调都跟着参考音走。
 
 声音放在 $VF_QWEN3_HOME/voices/<名字>/：ref.wav（24k 单声道，8–15 秒）、ref.txt（参考音的文字）。
-只许用自己的声音或已获授权的声音；怎么放见 .claude/skills/millen-vfreel/声音/用自己的本机声音.md。
+只许用自己的声音或已获授权的声音；怎么放见 .claude/skills/millen-vfreel/voice/your-own-voice.md。
 script.json 里这样用：  "voice": {"provider": "qwen3_clone", "name": "<名字>"}
 """
 from __future__ import annotations
@@ -27,7 +27,7 @@ def voice_dir(name: str) -> Path:
     d = VOICES / str(name)
     if not name or not (d / "ref.wav").exists() or not (d / "ref.txt").exists():
         have = sorted(p.name for p in VOICES.iterdir() if (p / "ref.wav").exists()) if VOICES.exists() else []
-        raise StageError(f"没有叫「{name}」的声音（{VOICES}）。现有：{'、'.join(have) or '还没有'}；怎么放自己的声音见 .claude/skills/millen-vfreel/声音/用自己的本机声音.md")
+        raise StageError(f"没有叫「{name}」的声音（{VOICES}）。现有：{'、'.join(have) or '还没有'}；怎么放自己的声音见 .claude/skills/millen-vfreel/voice/your-own-voice.md")
     return d
 
 

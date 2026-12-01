@@ -155,7 +155,7 @@ def register(sub, add):
     make.add_argument("--url", help=cloud_only("工作台根地址（默认读取 VF_INSIGHT_URL）"))
     make.add_argument("--from", dest="restart", choices=produce_steps(), metavar="步骤", help="从这一步起重做（改了稿子、素材或声音之后用）：" + " / ".join(produce_steps()))
     make.add_argument("--dry-run", action="store_true", help="只说会做哪题")
-    make.add_argument("--local", metavar="选题.json", help="拿一份本地选题直接出片，不连云端（格式见 docs/选题格式.md）")
+    make.add_argument("--local", metavar="选题.json", help="拿一份本地选题直接出片，不连云端（格式见 docs/topic-format.md）")
     make.add_argument("--no-agent", action="store_true", help="和 --local 一起用：不调用 claude，拿 episodes/<slug>/ 里现成的 script.json 直接配音、渲染、打包（示例片、自己写好的稿）")
     make.set_defaults(fn=_produce)
     if not WORKBENCH:      # 没有云端选题工作台这部分：只有上面这一条命令

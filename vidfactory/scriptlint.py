@@ -30,7 +30,7 @@ PREACHY = list(_ZH.preachy)
 # data 里会被当成"顶部大字"的字段名
 BIG_KEYS = ("big", "stamp", "headline", "word", "punch", "on_screen", "onScreen", "title_word")
 
-# 深度档的时长（秒），和 1-剧本.md「口吻和长度」、6-自审.md 第 8 条同一组数（tests/test_lang.py 核对）
+# 深度档的时长（秒），和 1-script.md「口吻和长度」、6-review.md 第 8 条同一组数（tests/test_lang.py 核对）
 DEPTH_SECS = {"快讯": (30, 45), "分析": (45, 75), "深挖": (60, 90)}
 
 PLACEHOLDERS = ("观众凭什么停下来（", "从 docs/structures.md", "画面主角：一个具体物件")
@@ -138,7 +138,7 @@ def lint_script(ep_dir: Path) -> dict:
     htxt = str(h["text"])
     hooks = pack.hook_question + pack.hook_counter + pack.hook_suspense
     if not hooks:
-        warns.append(f"钩子这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：第一句是不是问题/反常识/悬念，自己对着 1-剧本.md 看")
+        warns.append(f"钩子这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：第一句是不是问题/反常识/悬念，自己对着 1-script.md 看")
     elif not _hit(hooks, htxt):
         warns.append(f"{h.get('id', '?')}: 钩子「{htxt}」是平铺陈述，不是问题/反常识/悬念；"
                      f"把后面的反转或问题提到第一句（见 docs/structures.md 钩子正反例）")

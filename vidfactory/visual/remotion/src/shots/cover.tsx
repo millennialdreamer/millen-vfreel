@@ -4,7 +4,7 @@
 // 因题材变的是：强调色（跟这条片的底座走，底座本来就是按题材选的）、主体（kind）：
 //   face 人物或现场照满屏 / versus 两方对峙 / number 一个大数 / post 一张原帖截图 / word 只有字。
 // 版式只有一种：主体在上，两行字在下，第二行压色带。
-// 规矩在 .claude/skills/millen-vfreel/4b-封面.md；选 kind、查字数和「和标题重不重复」在 vidfactory/cover.py。
+// 规矩在 .claude/skills/millen-vfreel/4b-cover.md；选 kind、查字数和「和标题重不重复」在 vidfactory/cover.py。
 import React from "react";
 import { AbsoluteFill, Img } from "remotion";
 import { fontStack, LANG } from "../lib/fonts";

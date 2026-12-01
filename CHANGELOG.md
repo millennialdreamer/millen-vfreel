@@ -1,20 +1,21 @@
-# 更新记录
+# Changelog
 
 ## v0.1.0
 
-- 发布 millen-vfreel 公开版，提供 Claude Code、全自动命令和手动分步三种出片入口。
-- 支持 macOS、Linux，Windows 走 WSL；输出竖屏 1080×1920 视频，不自动发布。2026-12-01 在全新的 Linux 和 Windows（WSL）云端机器上从零安装并出了示例片；这项自检只手动跑。
-- 提供本机配音、已配置的官方配音和 macOS 系统朗读等声音回退路径；配乐可使用本机模型、自备音频、程序合成垫乐或平台后加。
-- 画面由 Remotion 代码生成，不使用 AI 生图或生视频。
-- `./setup.sh` 会先下好渲染用的浏览器；`./vf doctor` 检查它在不在。
-- 本机配乐模型跑不起来时重试一次，仍不行就退回程序合成的垫乐，片子照出，原因写进交片说明。
-- 成片从第 0 帧就有第一句的画面；字幕分屏不把词拦腰切开；说明字排成两行时不再和大字、配图叠在一起。
-- 全自动时写稿、看片的模型只能读仓库、只能写当前这一集、只能跑指定的几条 `./vf` 子命令；找图和截图只访问公网地址。
-- 新增 `./vf shot`、`./vf cover`、`./vf asset page`、`./vf asset grab`；`./vf hot produce` 新增 `--from <步骤>`，卡住时终端说明原因并返回非 0。
-- 剧本检查的错误不再被放过；`--no-agent` 找不到剧本时停下，不再用占位稿往下做；镜头名写错会提醒。
-- Linux 上装了 `espeak-ng` 可以零配置试跑。
-- 新增 `./setup-voice.sh`：一条命令装好免费的本机开源声音（Qwen3-TTS，Apple 芯片的 Mac），之后出片默认用它的预置音色；预置音色可以用 `tools/voices.py use / try <名字>` 选和试读。
-- 剧本可以是英文或日文：`script.json` 顶层写 `"lang": "en"` 或 `"ja"`，配音、听写核对、字数上限、字幕分屏、日文字体跟着走。仓库带的示例改成三条，中文、英文、日文各一条，素材和底座也各不一样。英文、日文的规则收在一处（语言包）；全自动写英文、日文稿各实跑过一条。
-- 公开版只带用得到的字体和依赖（体积约减半）；第三方小人动画引擎的许可随源码带上。
-- 返工只重渲、只复看改过的句子；付费配音被拒时说清是钥匙、开通还是额度的问题；可选的本机口味档案记下人对片子说过的话。
-- 首次公开版本的限制和配置要求以仓库使用说明为准。
+- Named millen-vfreel. English is authoritative: the skill pages, field docs and README are in English, with full Chinese (`zh/`) and Japanese (`ja/`) copies; `tools/check_docs.py` checks that the three keep the same sections and table rows. `AGENTS.md`, `UPDATING.md` and `.claude-plugin/` added.
+- Released the public version of millen-vfreel, with three ways to make a video: Claude Code, a fully automatic command, and manual step by step.
+- Supports macOS and Linux; Windows goes through WSL. Outputs vertical 1080×1920 video and does not publish automatically. On 2026-12-01 it was installed from scratch on fresh Linux and Windows (WSL) cloud machines and rendered the examples; this self-check is run by hand only.
+- Voice fallbacks: local voice-over, a configured official voice, and the macOS system voice. Music can come from a local model, your own audio, a fallback bed synthesised by the program, or be added on the platform later.
+- Frames are generated with Remotion code, with no AI image or AI video generation.
+- `./setup.sh` downloads the browser used for rendering up front; `./vf doctor` checks that it is there.
+- If the local music model will not run, it retries once; if it still fails, it falls back to the fallback bed synthesised by the program, the video is still made, and the reason is written into the hand-off notes.
+- The finished video shows the first line's picture from frame 0; caption splitting no longer cuts a word in half; explanatory text set on two lines no longer overlaps the headline text or images.
+- In fully automatic mode the writing and reviewing model can only read the repository, only write the current episode, and only run a few named `./vf` subcommands; image fetching and screenshots visit public addresses only.
+- Added `./vf shot`, `./vf cover`, `./vf asset page` and `./vf asset grab`; `./vf hot produce` adds `--from <step>`, and when it gets stuck the terminal says why and it exits non-zero.
+- Script check errors are no longer let through; `--no-agent` stops when it cannot find a script instead of carrying on with a placeholder; a misspelled shot name gets a warning.
+- On Linux, with `espeak-ng` installed, you can do a trial run with zero configuration.
+- Added `./setup-voice.sh`: one command installs the free local open-source voice (Qwen3-TTS, Apple-silicon Macs), and later renders use its preset voice by default; pick and try preset voices with `tools/voices.py use / try <name>`.
+- Scripts can be English or Japanese: put `"lang": "en"` or `"ja"` at the top level of `script.json`, and the voice-over, read-back check, length limits, caption splitting and Japanese fonts follow. The bundled examples are now three, one each in Chinese, English and Japanese, each with different material and base. The English and Japanese rules live in one place (the language pack); one English and one Japanese script have each been written in a real fully automatic run.
+- The public version ships only the fonts and dependencies it uses (about half the size); the licence of the third-party stick-figure engine ships with the source.
+- Rework only re-renders and re-reviews the lines that changed; when a paid voice is refused, it says whether the cause is the key, activation or quota; an optional local taste profile records what people have said about the videos.
+- For the limits and configuration requirements of the first public version, the repository's usage notes are authoritative.

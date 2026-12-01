@@ -45,7 +45,7 @@ def list_() -> None:
         print("\n这台机器自己存的本机声音（不用钥匙，同样用 use <名字> 选）：" + "、".join(("→" if n == now else "") + n for n in local))
     have = sum((catalog.DIR / v["试听"]).exists() for v in catalog.entries())
     print(f"\n试听：{catalog.DIR / '试听'}/<名字>.m4a（本机已有 {have}/{len(catalog.entries())} 段；没有的跑 tools/voices.py fetch 现取）")
-    print(f"怎么开通、怎么付费：{catalog.DIR / '怎么开通和付费.md'}")
+    print("怎么开通、怎么付费：.claude/skills/millen-vfreel/voice/paid-voices.md")
 
 
 def fetch(names: list[str]) -> None:

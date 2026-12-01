@@ -1,5 +1,5 @@
 """发布封面：自动定主体、查毛病、单独渲一张。
-长什么样在 vidfactory/visual/remotion/src/shots/cover.tsx（统一骨架 + 五种主体）；规矩在 .claude/skills/millen-vfreel/4b-封面.md。
+长什么样在 vidfactory/visual/remotion/src/shots/cover.tsx（统一骨架 + 五种主体）；规矩在 .claude/skills/millen-vfreel/4b-cover.md。
 这里做三件事：plan 把剧本写的 cover 补全成能渲的一份（没写就自己凑一张，不再截成片的帧）；check 查字数、夸张词、
 封面上的数有没有出处、封面大字和标题是不是在说同一句话；render / thumb 渲封面和主页格子那么大的小图。"""
 from __future__ import annotations
@@ -74,7 +74,7 @@ def check(script: dict, assets: Path) -> list[str]:
     c = plan(script, assets)
     title = str(script.get("title") or "")
     if not raw:
-        out.append("剧本没写 cover，程序按开场那句凑了一张：照 4b-封面.md 写一份")
+        out.append("剧本没写 cover，程序按开场那句凑了一张：照 4b-cover.md 写一份")
     for k in ("img", "img2", "shot"):
         if raw.get(k) and k not in c:
             out.append(f"cover.{k} 写的图 {raw[k]} 不在 assets/ 里")

@@ -5,7 +5,7 @@
     一条片单独指定：script.json 里写  "voice_pick": "解说小帅"
     这台机器的默认：tools/voices.py use 解说小帅   （存在 ~/.config/vidfactory/voice.txt）
     临时换一次：    环境变量 VF_VOICE=解说小帅
-清单里的音色要那一家的钥匙（见清单里的「钥匙」和 5-声音.md）。
+清单里的音色要那一家的钥匙（见清单里的「钥匙」和 5-sound.md）。
 同样的三种写法也能选本机开源模型自带的预置音色（ryan、uncle_fu、vivian…，见下面 PRESETS；./setup-voice.sh 一条命令装好，不用钥匙），
 和这台机器自己存的本机声音（本机配音模型目录 voices/ 里的名字）。
 什么都没选、或者选的用不了时，auto_voice() 按固定顺序往下找第一个能用的，并把原因记下来。
@@ -127,8 +127,8 @@ PRESET = {"provider": "qwen3", "speaker": "ryan"}
 SAY = {"provider": "say", "voice": "Tingting", "rate": 240}   # 190 实测约 3.7 字/秒，像念稿；240 接近快口播
 NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
   1. 免费的本机开源声音（推荐，Apple 芯片的 Mac）：在仓库根目录跑 ./setup-voice.sh，一条命令装好，约 4.5GB；
-     想用自己的声音，再看 .claude/skills/millen-vfreel/声音/用自己的本机声音.md；
-  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/millen-vfreel/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
+     想用自己的声音，再看 .claude/skills/millen-vfreel/voice/your-own-voice.md；
+  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/millen-vfreel/voice/paid-voices.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
   3. 系统朗读（只够试跑）：macOS 自带 say；Linux 装 espeak-ng（Ubuntu：sudo apt install espeak-ng）。这台机器上两个都没找到。
 装好后跑 ./vf doctor 看「声音」那一块。"""
 

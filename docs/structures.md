@@ -1,184 +1,206 @@
-# 结构库（script.json 的 `structure` 从这里选；2026-11-19 立）
+# Structure library (the `structure` in script.json is chosen from here; set up 2026-11-19)
 
-> 为什么有这页：早先 4 集都是"陈述句开头 → 一串算术 → 一句道理"，刷到第二集就知道下一句。爆款账号固定的是**气质**（配色、字体、声音），每集换的是**结构和画面主角**。
-> 用法：写剧本前先在 brief.md 里填 `stop_reason`、`structure`、`hero`；`structure` 写下面某个二级标题的原名（`vidfactory/scriptlint.py` 按这页的 `## ` 标题核对，新增结构就加一节，lint 自动认）。
-> 和最近 2 集用同一结构/同一主角时 lint 会提醒；连用要有理由。
-> 每节五项：**节拍**（句子怎么排）、**适合**（什么题材）、**钩子**（第一句怎么写）、**结尾**（最后一句怎么收，一律翻转或回扣，不说教）、**例子**。
+> Why this page exists: the first 4 episodes all went "statement opening → a run of arithmetic → one moral", so by the second episode you knew the next line. Hit accounts keep their **feel** fixed (colours, fonts, voice) and change the **structure and the picture's hero** every episode.
+> How to use: before writing the script, fill `stop_reason`, `structure` and `hero` in brief.md. Write `structure` as the original name of one of the level-2 headings below, exactly as the Chinese heading text (`vidfactory/scriptlint.py` checks against the `## ` headings of this page; to add a structure, add a section and lint picks it up). The bold English line under each heading is a translation only; do not write it into `structure`.
+> Lint gives a reminder when the structure or hero is the same as either of the last 2 episodes; reusing one needs a reason.
+> Each section has five items: **Beats** (how the lines are arranged), **Fits** (what subjects), **Hook** (how to write the first line), **Ending** (how the last line closes — always a flip or a callback, never a lecture), **Example**.
 
 ---
 
 ## 悬念揭晓
-- **节拍**：抛出一个具体问题 → 给两三条错误猜测并逐个排除 → 静默 ≥1 秒 → 揭晓答案 → 答案带出的第二层意外。
-- **适合**：有确定答案、但答案违背直觉的问题（概率、物理、历史"为什么"）。
-- **钩子**：一个观众想知道答案、自己又答不上的问题。"一张纸对折多少次能到月球？"
-- **结尾**：答案落地后再推一步，让答案本身变成新问题，或回到开头那张纸。
-- **例子**：一张 A4 纸 → 对折 7 次就折不动了 → 如果能折呢？ → 42 次到月球 → 结尾："可它第 8 次就折不动了。"
+**Mystery reveal**
+- **Beats**: pose a concrete question → give two or three wrong guesses and rule them out one by one → silence ≥1 second → reveal the answer → the second surprise the answer brings.
+- **Fits**: questions with a definite answer that goes against intuition (probability, physics, historical "why").
+- **Hook**: a question viewers want answered and cannot answer themselves. "一张纸对折多少次能到月球？" (How many times must you fold a sheet of paper to reach the Moon?)
+- **Ending**: once the answer lands, push one step further so the answer becomes a new question, or return to the sheet of paper from the start.
+- **Example**: a sheet of A4 → after 7 folds it won't fold → what if it could? → 42 folds reach the Moon → ending: "可它第 8 次就折不动了。" (But it won't fold an 8th time.)
 
 ## 反常识翻转
-- **节拍**：先说一个大家都信的说法（观众点头）→ 一个证据让它裂开 → 第二个证据把它翻过来 → 翻转后的世界长什么样。
-- **适合**：常识误区、伪科学、"大家都这么说"的规则。
-- **钩子**：用"你总以为…"或直接说出错误常识，让观众先站队。"你总以为，越努力越接近目标。"
-- **结尾**：一句和开头句式相同、意思相反的话（镜像句）。
-- **例子**：金鱼只有 7 秒记忆 → 实验：金鱼能记住喂食信号几个月（数字需查出处） → 结尾："7 秒的，是这个说法的记忆。"
+**Counter-intuitive flip**
+- **Beats**: first state something everyone believes (viewers nod) → one piece of evidence cracks it → a second piece turns it over → what the flipped world looks like.
+- **Fits**: common misconceptions, pseudoscience, rules that "everyone says".
+- **Hook**: use "你总以为…" (you always think…) or state the wrong belief directly, so viewers take a side first. "你总以为，越努力越接近目标。" (You always think the harder you try, the closer you get.)
+- **Ending**: a line with the same pattern as the opening and the opposite meaning (a mirror line).
+- **Example**: goldfish have a 7-second memory → experiment: goldfish remember a feeding signal for months (the number needs a source) → ending: "7 秒的，是这个说法的记忆。" (What lasts 7 seconds is the memory of this claim.)
 
 ## 倒计时
-- **节拍**：给出一个终点（某个数字归零 / 某件事发生）→ 每一句都让倒数往前走一格，并在每格加一个新代价 → 最后一格前留真静默 → 归零那一刻。
-- **适合**：有阈值、有期限的事（电量、寿命、截止、半衰期、"还剩几步"）。
-- **钩子**：先亮出终点和剩余量。"这块冰川，还剩 30 年。"
-- **结尾**：归零的那一刻只给画面和一个声音，或者把计时器重新拨回开头、换成观众自己的数字。
-- **例子**：手机电量 100% → 每句掉一格并说出这 1% 去了哪 → 1% → 黑屏 → 结尾："你今天看它，用掉了几格？"
+**Countdown**
+- **Beats**: give an end point (some number reaches zero / some event happens) → each line moves the count forward one step and adds a new cost at each step → leave real silence before the last step → the moment it hits zero.
+- **Fits**: things with a threshold or a deadline (battery, lifespan, due dates, half-life, "how many steps left").
+- **Hook**: show the end point and what remains first. "这块冰川，还剩 30 年。" (This glacier has 30 years left.)
+- **Ending**: at the moment of zero, give only the picture and one sound, or reset the timer to the start and swap in the viewer's own number.
+- **Example**: phone battery 100% → each line drops one step and says where that 1% went → 1% → black screen → ending: "你今天看它，用掉了几格？" (How many bars did you use looking at it today?)
 
 ## 一个物件贯穿
-- **节拍**：一个具体物件开头出场 → 每句它"出一件事"（被移动、变形、复制、毁坏、被人拿走），约 2 秒一件 → 最后它回到开头的位置，但意义变了。
-- **适合**：历史、物流、经济流转、一件东西的身世（硬币、钞票、包裹、玉玺）。
-- **钩子**：物件在第 0 帧就在"出事"。"这枚硬币，被 300 个人摸过。"
-- **结尾**：物件回到开头的画面（同机位、同构图），只换一个细节。
-- **例子**：传国玉玺：被摔缺一角 → 扔进井 → 丢在草丛 → 被烧 → 上新闻（Vibe 103.5 万赞那条的节奏）→ 结尾回到缺角特写。
+**One object throughout**
+- **Beats**: a concrete object appears at the start → in each line something "happens" to it (moved, changed, copied, broken, taken), about one thing every 2 seconds → finally it returns to its opening position, but its meaning has changed.
+- **Fits**: history, logistics, economic flows, the life story of a thing (a coin, a banknote, a parcel, an imperial seal).
+- **Hook**: at frame 0 something is already "happening" to the object. "这枚硬币，被 300 个人摸过。" (This coin has been touched by 300 people.)
+- **Ending**: the object returns to the opening picture (same camera position, same composition), with one detail changed.
+- **Example**: the Heirloom Seal of the Realm: a corner broken off → thrown into a well → left in the grass → burned → in the news (the rhythm of the Vibe post with 1.035 million likes) → ending returns to the close-up of the broken corner.
 
 ## 时间轴推到屏外
-- **节拍**：从一个人能理解的时间刻度开始 → 每句把时间轴拉长一档（镜头后拉），之前的刻度缩成一个点 → 最后一档推出屏幕 → 回头看起点。
-- **适合**：极大/极小的时间尺度（概率换算成年、地质、宇宙、复利几十年）。
-- **钩子**：一个日常时长，后面马上接一个离谱的倍数。"你每周买彩票，要买 11 万年。"
-- **结尾**：把整条时间轴压回开头那个日常刻度，或停在屏外那头的一个点。
-- **例子**：11.4 万年 → 人类文字 5000 年缩成一小格 → 农业 1 万年 → 智人 30 万年才装得下 → 结尾："而你一周买一次。"
+**Timeline pushed off screen**
+- **Beats**: start from a time scale a person can grasp → each line stretches the timeline one notch (camera pulls back) and the earlier scale shrinks to a dot → the last notch pushes off the screen → look back at the start.
+- **Fits**: extremely large or small time scales (probabilities converted into years, geology, the universe, decades of compounding).
+- **Hook**: an everyday length of time, followed at once by an absurd multiple. "你每周买彩票，要买 11 万年。" (Buying lottery tickets every week, you'd have to buy for 110,000 years.)
+- **Ending**: compress the whole timeline back to the everyday scale from the start, or stop at a dot at the far end off screen.
+- **Example**: 114,000 years → 5,000 years of human writing shrinks to a small cell → 10,000 years of agriculture → it takes 300,000 years of Homo sapiens to fit → ending: "而你一周买一次。" (And you buy once a week.)
 
 ## 对照实验
-- **节拍**：两个起点相同的人/东西 → 只改一个变量 → 并排推进，差距逐句拉开 → 中途一次意外让领先者反转 → 揭示真正起作用的变量。
-- **适合**：两种做法、两种选择、"一样的钱/时间，不同结果"。
-- **钩子**：先把两边摆出来再问"谁赢"，并让观众先猜。"同样 12 万，谁一年后更多？"
-- **结尾**：说出那个被忽略的变量，不说"所以你应该选哪个"。
-- **例子**：两杯同样的热水，一杯先放冰箱 → 谁先结冰（姆潘巴效应）→ 结尾："赢的那杯，起点更差。"
+**Controlled experiment**
+- **Beats**: two people or things with the same starting point → change only one variable → advance them side by side, the gap widening line by line → a surprise halfway flips the leader → reveal the variable that really mattered.
+- **Fits**: two methods, two choices, "same money/time, different results".
+- **Hook**: lay out both sides first, then ask "who wins", and let viewers guess first. "同样 12 万，谁一年后更多？" (Same 120,000 — who has more after a year?)
+- **Ending**: name the overlooked variable; do not say "so you should choose this one".
+- **Example**: two identical cups of hot water, one put in the fridge first → which freezes first (the Mpemba effect) → ending: "赢的那杯，起点更差。" (The cup that won started worse.)
 
 ## 第一人称独白
-- **节拍**：用"我"（物件或角色）说话 → 先说它的处境 → 再说一件观众不知道的事 → 情绪转折（委屈/骄傲/害怕）→ 一句只有它能说的话。
-- **适合**：共鸣、情绪、"站在它的角度"（一张被遗忘的银行卡、一块旧电池、一个 INFJ、一句存在主义）。
-- **钩子**：第一句就暴露身份和处境，带情绪。"我是你抽屉里那张卡，余额 3 块 2。"
-- **结尾**：一句对观众说的话，像告别或像提问，不给建议。
-- **例子**：一只被扔掉的旧手机 → "我记得你 2019 年的每一张照片" → "你换了 4 部手机" → 结尾："你还记得我的密码吗？"
+**First-person monologue**
+- **Beats**: speak as "I" (an object or character) → first its situation → then something viewers don't know → an emotional turn (hurt / pride / fear) → a line only it could say.
+- **Fits**: empathy, emotion, "from its point of view" (a forgotten bank card, an old battery, an INFJ, an existentialist line).
+- **Hook**: the first line reveals identity and situation, with emotion. "我是你抽屉里那张卡，余额 3 块 2。" (I'm the card in your drawer, balance 3.20.)
+- **Ending**: one line to the viewer, like a farewell or a question, giving no advice.
+- **Example**: a discarded old phone → "我记得你 2019 年的每一张照片" (I remember every photo you took in 2019) → "你换了 4 部手机" (you've gone through 4 phones) → ending: "你还记得我的密码吗？" (Do you still remember my passcode?)
 
 ## 尺度缩放
-- **节拍**：从一个手掌大小的东西开始 → 每句放大或缩小一个数量级，用一个熟悉的东西做参照 → 中途一次"尺度断裂"（熟悉的参照失效）→ 停在最远/最小那一级。
-- **适合**：大小、数量、距离、人口、钱的总量（"1 亿是多少"）。
-- **钩子**：一个熟悉物件 + 一个离谱的数字。"把 1 亿颗米铺开，能铺多远？"
-- **结尾**：镜头一口气缩回开头那颗米，或停在一个观众没想到的参照上。
-- **例子**：一粒米 → 一碗 → 一个人一年 → 一个城市一天 → 结尾停在"1 亿粒 = 一个人吃多少年"（每级数字都要写算式核算后再用）。
+**Scale zoom**
+- **Beats**: start from something the size of a palm → each line grows or shrinks by an order of magnitude, using a familiar thing as reference → a "scale break" halfway (the familiar reference stops working) → stop at the farthest or smallest level.
+- **Fits**: size, quantity, distance, population, total amounts of money ("how much is 100 million").
+- **Hook**: a familiar object + an absurd number. "把 1 亿颗米铺开，能铺多远？" (Lay out 100 million grains of rice — how far do they reach?)
+- **Ending**: the camera zooms all the way back to the grain of rice from the start, or stops on a reference viewers did not expect.
+- **Example**: one grain of rice → a bowl → one person for a year → a city for a day → ending stops on "1 亿粒 = 一个人吃多少年" (100 million grains = how many years one person eats) (write out and check the calculation for every level before using it).
 
 ## 一个人的一天
-- **节拍**：按钟点推进（7:00、9:00……）→ 每个钟点发生一件小事，背后是一个数字 → 小事累积成一个大结论 → 深夜一个安静的镜头。
-- **适合**：日常行为背后的统计（注意力、通勤、外卖、手机使用）。
-- **钩子**：一个具体钟点 + 一件反常的小事。"早上 7 点，他还没起床，已经看了 40 条消息。"
-- **结尾**：回到第二天的同一个钟点，同一个画面，只改一个数字。
-- **例子**：一个上班族一天被打断 87 次 → 每次平均回到专注要 23 分钟（需查出处）→ 结尾：第二天 7 点，屏幕又亮了。
+**A day in one life**
+- **Beats**: advance by the clock (7:00, 9:00…) → at each hour a small thing happens, with a number behind it → the small things add up to a big conclusion → a quiet shot late at night.
+- **Fits**: statistics behind daily behaviour (attention, commuting, food delivery, phone use).
+- **Hook**: a specific hour + a small abnormal thing. "早上 7 点，他还没起床，已经看了 40 条消息。" (7 a.m., not out of bed yet, he's already read 40 messages.)
+- **Ending**: return to the same hour the next day, the same picture, with one number changed.
+- **Example**: an office worker interrupted 87 times a day → each time it takes 23 minutes on average to get back to focus (needs a source) → ending: 7 a.m. the next day, the screen lights up again.
 
 ---
 
-## 钩子与结尾：正反例（所有结构通用）
-| | 反例（lint 会拦） | 正例 |
+## 钩子与结尾：正反例
+**Hooks and endings: bad and good examples (for all structures)**
+| | Bad (lint blocks it) | Good |
 |---|---|---|
-| 钩子 | 他每周买三张彩票。（陈述，没有悬念） | 每周三张彩票，他要买 11 万年。 |
-| 钩子 | 小A和小B，各有12万。 | 同样 12 万，一个人亏了，却赚得更多？ |
-| 结尾 | 咖啡可以喝，但要知道它的价格。（可以…但…） | 他今天还是点了那杯 30 块的。 |
-| 结尾 | 猜不准涨跌，就分批买。（…就…） | 跌得最惨的那个月，赚得最多。 |
-| 结尾 | 记住，时间是最好的朋友。（记住） | 第一年的那 100 块，最后变成了 432。 |
+| Hook | 他每周买三张彩票。(He buys three lottery tickets a week. — a statement, no suspense) | 每周三张彩票，他要买 11 万年。(Three tickets a week, he'd have to buy for 110,000 years.) |
+| Hook | 小A和小B，各有12万。(A and B each have 120,000.) | 同样 12 万，一个人亏了，却赚得更多？(Same 120,000 — one lost money, yet earned more?) |
+| Ending | 咖啡可以喝，但要知道它的价格。(You can drink coffee, but know what it costs. — "can… but…") | 他今天还是点了那杯 30 块的。(Today he still ordered the 30-yuan one.) |
+| Ending | 猜不准涨跌，就分批买。(If you can't call the market, buy in batches. — "… then…") | 跌得最惨的那个月，赚得最多。(The month it fell hardest earned the most.) |
+| Ending | 记住，时间是最好的朋友。(Remember, time is your best friend. — "remember") | 第一年的那 100 块，最后变成了 432。(The 100 from the first year ended up as 432.) |
 
-收尾三种好写法：**翻转**（一个和前文相反的事实）、**回扣**（回到开头的物件/画面/句式，只改一处）、**留问**（把问题交给观众自己的数字）。都不替观众下结论。
+Three good ways to close: **flip** (a fact that runs against what came before), **callback** (return to the opening object / picture / sentence pattern, changing one thing), **leave a question** (hand the question to the viewer's own number). None of them draws the conclusion for the viewer.
 
 ---
 
-> 以下为 2026-11-21 新增结构。前文原样保留。新增节的例子均为原创教学设定；其中的角色、组织和数字不指向现实事件。成片须就地标“示意 / 模拟”，改用真实案例时先补原始证据与 claims。每节仍只保留节拍、适合、钩子、结尾、例子五项；组件名均来自落地接口。栏目、机制与条件式主张写在正式字段中；口播结尾用回扣呈现判断工具，不以训诫收尾。
+> The structures below were added on 2026-11-21. The text above is kept as it was. The examples in the new sections are all original teaching setups; their characters, organisations and numbers do not refer to real events. A finished video must label them "示意 / 模拟" (illustrative / simulated) on screen; to use a real case instead, first add original evidence and claims. Each section still keeps only the five items beats, fits, hook, ending, example; all component names come from the implemented interfaces. Columns, mechanisms and conditional claims go in the formal fields; the spoken ending presents the judging tool as a callback and does not close with a lecture.
 
 ## 结果倒查因果
+**Trace cause back from the outcome**
 
-- **节拍**：先展示一个已经发生的结果 → 沿记录逆查三到五个关键节点，每次区分“发生在前”与“可能导致” → 定位最早改变约束的节点 → 以正向因果链重放，缺证据的箭头保留为空 → 用一个替代原因检查归因 → 回到结果，标明能解释到哪一步。推进靠缩小原因范围，不靠时间跨度越来越大。
-- **适合**：公司_品牌史、编年_时间线长卷、科技_AI解读；《为什么会这样》。适用于有过程记录的失败、故障和转折；没有记录时不能靠倒叙补出责任人。用 `LongTimeline` 对齐事件，用 `CausalChain` 区分时间先后与因果箭头。
-- **钩子**：结果先亮出，追问最早失效的环节。“这批冷藏货坏了，可停电之前，哪条记录已经不对了？”
-- **结尾**：回到开场损坏的货物，旁边留下最早异常记录，避免把“最早异常”直接判成最终责任。“停电发生在半夜，异常温度从傍晚就开始了。”
-- **例子**：教学冷链事故：次晨发现货损 → 回查半夜断电记录 → 再查发现傍晚已有超温报警 → 再查装车时封条完整、温度正常 → 正向重放“装车正常→傍晚超温→半夜断电→次晨货损” → 加入最强替代解释：传感器失准也会产生异常读数，必须与独立测温和货品检验交叉核对 → 当前只能判定“停电不能解释全部超温时段”，不能判定超温起因或责任人 → 结尾停在货箱与傍晚报警的同屏画面。
+- **Beats**: first show an outcome that has already happened → trace back three to five key points along the records, each time separating "happened earlier" from "may have caused" → locate the earliest point that changed a constraint → replay as a forward causal chain, leaving arrows without evidence empty → test the attribution with one alternative cause → return to the outcome and mark how far the explanation reaches. It moves forward by narrowing the range of causes, not by stretching the time span.
+- **Fits**: 公司_品牌史 (company / brand history), 编年_时间线长卷 (chronicle / long timeline), 科技_AI解读 (tech / AI explained); 《为什么会这样》 (Why does this happen). Use for failures, breakdowns and turning points with a process record; without records, do not fill in a person to blame by telling it backwards. Use `LongTimeline` to align events and `CausalChain` to separate time order from causal arrows.
+- **Hook**: show the outcome first and ask which link failed earliest. "这批冷藏货坏了，可停电之前，哪条记录已经不对了？" (This batch of chilled goods spoiled — but before the power cut, which record was already wrong?)
+- **Ending**: return to the spoiled goods from the opening, with the earliest abnormal record beside them, and avoid ruling "earliest abnormality" as final responsibility. "停电发生在半夜，异常温度从傍晚就开始了。" (The power cut came at midnight; the abnormal temperature started in the evening.)
+- **Example**: teaching cold-chain incident: spoiled goods found the next morning → trace back to the midnight power-cut record → trace further and find an over-temperature alarm already in the evening → trace further: at loading the seal was intact and the temperature normal → replay forward "loaded normally → over temperature in the evening → power cut at midnight → spoiled next morning" → add the strongest alternative explanation: a faulty sensor would also give abnormal readings, so cross-check against independent temperature measurement and inspection of the goods → for now it can only be said that "the power cut does not explain the whole over-temperature period"; neither the cause of the over-temperature nor who is responsible can be determined → ending stops on the crate and the evening alarm in the same frame.
 
 ## 三本账勾稽
+**Reconcile the three ledgers**
 
-- **节拍**：从一笔交易或一项“好成绩”起步 → 分别打开收入费用账、现金账、权利义务账 → 在同一交易上对齐确认、收付与履约时点 → 找到看似矛盾的差额 → 以账目恒等关系闭合 → 改变到账时点检查边界 → 回收开场成绩。推进靠三种口径对上，不是追着一枚钱旅行。
-- **适合**：资料_财报年报、商业_案例模式、公司_品牌史；《为什么会这样》《假如你是X》。适用于利润、现金与应收应付的错位，需按实际合同与会计政策核验。用 `StatementTable` 并排账本，用 `Waterfall` 解释差额。
-- **钩子**：一笔收益与支付困境并置。“这张订单已经赚了两千，今天的工资为什么还付不出？”
-- **结尾**：让开场订单和付款日历同时出现，落到时间差。“利润记在今天，工资也在今天；货款要下个月才来。”
-- **例子**：教学订单假定货物交付时确认收入一万元，全部成本八千元已现金付出，客户三十天后付款；期初现金恰为八千元且无其他收支 → 利润账显示一万元减八千元＝两千元 → 现金账显示八千元减八千元＝零元 → 权利义务账显示应收一万元、客户尚欠款 → 三账合看解释“盈利且现金为零” → 反例：若客户当日付清，现金为一万元，利润仍为两千元，短缺结论随账期改变 → 结尾回到订单旁尚未到来的收款日期。所有金额、天数与收入确认均为模型设定。
+- **Beats**: start from one transaction or one "good result" → open the income-and-expense ledger, the cash ledger and the rights-and-obligations ledger in turn → on the same transaction, align the points of recognition, payment and performance → find the difference that looks contradictory → close it with the accounting identity → change when the money arrives to test the boundary → bring back the opening result. It moves forward by making three measures agree, not by following one coin on a journey.
+- **Fits**: 资料_财报年报 (sources / financial and annual reports), 商业_案例模式 (business / case models), 公司_品牌史 (company / brand history); 《为什么会这样》 (Why does this happen), 《假如你是X》 (If you were X). Use for mismatches between profit, cash and receivables/payables; verify against the actual contract and accounting policy. Use `StatementTable` for ledgers side by side and `Waterfall` to explain the difference.
+- **Hook**: put a gain next to a payment problem. "这张订单已经赚了两千，今天的工资为什么还付不出？" (This order has already made 2,000 — so why can't today's wages be paid?)
+- **Ending**: show the opening order and the payment calendar together, landing on the timing gap. "利润记在今天，工资也在今天；货款要下个月才来。" (The profit is booked today, the wages are due today; the payment for the goods comes next month.)
+- **Example**: the teaching order assumes revenue of 10,000 yuan is recognised on delivery, all costs of 8,000 yuan have been paid in cash, and the customer pays after thirty days; opening cash is exactly 8,000 yuan with no other income or spending → the profit ledger shows 10,000 minus 8,000 = 2,000 yuan → the cash ledger shows 8,000 minus 8,000 = 0 yuan → the rights-and-obligations ledger shows 10,000 receivable, still owed by the customer → read together, the three ledgers explain "profitable with zero cash" → counter-example: if the customer pays in full the same day, cash is 10,000 and profit is still 2,000; the shortfall conclusion changes with the payment terms → ending returns to the payment date beside the order, not yet arrived. All amounts, day counts and revenue recognition are model settings.
 
 ## 竞争解释对赌
+**Competing explanations bet**
 
-- **节拍**：同一现象摆出至少两种都能解释它的假说 → 各自写下对同一后续观察的不同预测 → 寻找能区分预测的证据 → 更新支持强弱而非急于宣布胜者 → 检查第三种解释和测量误差 → 给出暂定结论及下一项分辨信号。核心是预测之间的竞争，不是先摆错误答案再公布谜底。
-- **适合**：科学_前沿发现、热议_舆论热点、商业_案例模式；《为什么会这样》《同题比赛》。用于证据尚不能唯一归因的题，允许最终仍不能区分。用 `ArgumentMap` 对齐假说、预测和证据，`ClaimBadge` 标假设或推断。
-- **钩子**：同一条证据引出相反预测。“订单少了，是没人想买，还是想买却没货？恢复供货后，两种解释预言的一样吗？”
-- **结尾**：回到开场指标，留下可证伪的观察窗口。“下周货架补满后，这条订单曲线会先检验‘只是缺货’这个解释。”
-- **例子**：虚构店铺订单下降 → 假说甲：需求减弱；假说乙：缺货挡住成交 → 先约定补货后七天观察，保持价格、曝光和营业时间不变 → 乙预测补货商品成交恢复，甲预测即使有货仍低迷 → 实验观察有货商品转化回升、总订单仍低于原水平 → 更新为“缺货能解释一部分，尚不足以解释全部” → 第三解释：流量构成变化，需继续核对来源分组 → 结尾回到订单曲线，标出补货日与尚未解释的缺口。模型中的干预条件不自动适用于真实经营。
+- **Beats**: lay out at least two hypotheses that can both explain the same phenomenon → write down the different prediction each makes about the same later observation → look for evidence that tells the predictions apart → update the strength of support instead of rushing to declare a winner → check a third explanation and measurement error → give a provisional conclusion and the next signal that would tell them apart. The core is competition between predictions, not setting up wrong answers first and then revealing the solution.
+- **Fits**: 科学_前沿发现 (science / new discoveries), 热议_舆论热点 (debate / public hot topics), 商业_案例模式 (business / case models); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for topics where the evidence cannot yet point to a single cause; it is fine if they still cannot be told apart at the end. Use `ArgumentMap` to align hypotheses, predictions and evidence, and `ClaimBadge` to mark hypotheses or inferences.
+- **Hook**: one piece of evidence leading to opposite predictions. "订单少了，是没人想买，还是想买却没货？恢复供货后，两种解释预言的一样吗？" (Orders dropped — is it that nobody wants to buy, or people want to but it's out of stock? Once supply returns, do the two explanations predict the same thing?)
+- **Ending**: return to the opening metric and leave a falsifiable observation window. "下周货架补满后，这条订单曲线会先检验‘只是缺货’这个解释。" (Next week, once the shelves are full, this order curve will be the first test of the "just out of stock" explanation.)
+- **Example**: a fictional shop's orders fall → hypothesis A: demand weakened; hypothesis B: stock-outs blocked sales → agree first on a seven-day observation after restocking, keeping price, exposure and opening hours unchanged → B predicts sales of restocked items recover, A predicts they stay low even with stock → the experiment observes conversion rising for in-stock items while total orders stay below the old level → update to "stock-outs explain part of it, not enough to explain all" → third explanation: the mix of traffic changed, so keep checking source groups → ending returns to the order curve, marking the restock date and the gap still unexplained. The intervention conditions in the model do not automatically apply to a real business.
 
 ## 失败驱动模型更新
+**Model updated by failure**
 
-- **节拍**：提出一个能运行的最小模型及明确预测 → 执行一次测试 → 展示预测失败的位置 → 只增补一个有依据的变量 → 再跑新场景 → 用未参与修改的案例检查是否过拟合 → 留下模型适用范围。每一轮改变的是解释模型；不同于固定变量后并排比较两条路线。
-- **适合**：工具_AI技能与工作流、学科_考试知识点、理论_概念模型；《为什么会这样》《同题比赛》。适用于“为什么第一版办法失败”，要保存失败结果，不能只展示最后一次成功。用 `ExperimentBoard` 保存预测和实测，`CounterCard` 保留未解释案例。
-- **钩子**：让一个清楚的预测当场失败。“每分钟扫十箱，一百箱十分钟就能发完吗？第一轮已经超时了。”
-- **结尾**：让初版估计和新版条件同时留在屏上。“那十分钟只算了扫码；打包台一直没进公式。”
-- **例子**：教学串行仓库：扫码每分钟十箱，打包每分钟五箱，整批扫码后才开始整批打包，无搬运时间 → 初版模型只按扫码估计一百箱需十分钟 → 模型运行得到扫码十分钟、打包二十分钟，共三十分钟 → 新版加入打包工时，预测一百箱三十分钟 → 对未用于修正的五十箱检验，结果十五分钟 → 再给反例：改为逐箱流水并行后，简单相加工时不再适用，必须重建模型 → 结尾回到初版公式里漏掉的打包台。
+- **Beats**: propose a minimal model that runs, with a clear prediction → run one test → show where the prediction fails → add only one variable that has grounds → run a new scenario → check for overfitting with a case not used in the revision → leave the range where the model applies. Each round changes the explanatory model; this differs from fixing variables and comparing two routes side by side.
+- **Fits**: 工具_AI技能与工作流 (tools / AI skills and workflows), 学科_考试知识点 (subjects / exam topics), 理论_概念模型 (theory / conceptual models); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for "why did the first method fail"; keep the failed results, do not show only the last success. Use `ExperimentBoard` to keep predictions and measurements, and `CounterCard` to keep unexplained cases.
+- **Hook**: let a clear prediction fail on the spot. "每分钟扫十箱，一百箱十分钟就能发完吗？第一轮已经超时了。" (Ten boxes scanned a minute — can a hundred boxes ship in ten minutes? The first round already ran over.)
+- **Ending**: keep the first estimate and the new conditions on screen together. "那十分钟只算了扫码；打包台一直没进公式。" (Those ten minutes only counted scanning; the packing station was never in the formula.)
+- **Example**: teaching serial warehouse: scanning at ten boxes a minute, packing at five boxes a minute, packing starts as a batch only after the whole batch is scanned, no carrying time → the first model estimates a hundred boxes from scanning alone at ten minutes → running the model gives ten minutes of scanning and twenty of packing, thirty minutes in all → the new model adds packing time and predicts thirty minutes for a hundred boxes → test on fifty boxes not used in the revision: fifteen minutes → then a counter-example: switch to box-by-box parallel flow and simply adding times no longer works; the model must be rebuilt → ending returns to the packing station missing from the first formula.
 
 ## 多方约束议事桌
+**Multi-party constraints table**
 
-- **节拍**：先给共同任务与不可违背的约束 → 依次呈现各方最强方案、收益及代价 → 将所有方案代入同一组具体案例 → 标出谁的哪项约束被触碰 → 改变一个约束重议 → 形成随条件变化的裁决。推进靠可行方案集合收缩，不以谁辩赢或价值口号收场。
-- **适合**：辩论_正反观点、哲学_思想、制度_法律社会规则；《为什么会这样》《同题比赛》。用于公平、资源分配与规则冲突；同题比赛比较规则的结果，不替观众宣判唯一伦理答案。用 `EntityCard` 呈现各方约束，`DecisionFork` 展示方案与代价。
-- **钩子**：给有限资源和不能同时满足的要求。“只有一个预约名额，先来的、最着急的、离得最远的，谁先用？”
-- **结尾**：回到同一个空名额，但揭示裁决依赖的标准。“名额还是一个；变的是‘公平’后面那条排序规则。”
-- **例子**：教学社区设备只有一个晚间时段，甲先预约、乙任务明早到期、丙只有今晚能到场 → 先到先得保确定性，紧急优先保期限，机会均等可用轮转或抽签 → 把三项方案用于同一三人案例，列出落选者及损失 → 补充边界：紧急性若无法验证，紧急优先可能诱发夸报；固定每人每周上限则减少独占 → 只改“紧急性可以独立验证”这一条件，重新比较结果 → 结尾镜头回到唯一时段，不宣称某种原则在所有场合最好。
+- **Beats**: first give the shared task and the constraints that cannot be broken → present each party's strongest proposal with its gains and costs in turn → put every proposal through the same set of concrete cases → mark whose constraint is broken → change one constraint and discuss again → reach a ruling that changes with the conditions. It moves forward by shrinking the set of workable proposals, not by who wins the debate or a value slogan.
+- **Fits**: 辩论_正反观点 (debate / for and against), 哲学_思想 (philosophy / ideas), 制度_法律社会规则 (institutions / law and social rules); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for fairness, resource allocation and rule conflicts; a same-question contest compares the results of rules and does not hand viewers a single ethical verdict. Use `EntityCard` for each party's constraints and `DecisionFork` for proposals and costs.
+- **Hook**: give a limited resource and demands that cannot all be met. "只有一个预约名额，先来的、最着急的、离得最远的，谁先用？" (Only one booking slot — the first to come, the most urgent, the one from farthest away: who goes first?)
+- **Ending**: return to the same empty slot, but reveal the standard the ruling depends on. "名额还是一个；变的是‘公平’后面那条排序规则。" (There's still one slot; what changed is the ordering rule behind "fair".)
+- **Example**: a teaching community has one evening slot for a piece of equipment; A booked first, B's task is due tomorrow morning, C can only come tonight → first come first served keeps certainty, urgency first protects deadlines, equal chance can use rotation or a draw → apply the three proposals to the same three-person case and list who loses out and what they lose → add the boundary: if urgency cannot be verified, urgency first may invite overstatement; a fixed weekly cap per person reduces hogging → change only the condition "urgency can be independently verified" and compare again → ending shot returns to the single slot, without claiming any principle is best in every case.
 
 ## 规则遗产考古
+**Rule heritage archaeology**
 
-- **节拍**：今天一个看似多余的惯例 → 找到它最早解决的具体问题 → 展示当时其他可行方案及限制 → 追踪培训、接口和协同如何让规则被保留 → 原问题消失后盘点切换成本 → 找一个成功退出旧规则的边界案例 → 回看今天留下的痕迹。时间只是证据坐标，主线是“规则为何留存”。
-- **适合**：制度_法律社会规则、公司_品牌史、历史_古代生活；《为什么会这样》《假如你是X》。真实历史需交代来源缺口，不能用“存在即合理”替代考证。用 `ChapterRail` 分阶段，`PropState` 展示同一表单的权限与用途变化。
-- **钩子**：旧问题已消失，旧动作仍存在。“系统已经互通，这张手抄中转表为什么还没退休？”
-- **结尾**：回到旧物的一个残留栏位。“手抄停了，那一格签名还在；现在它只负责确认责任。”
-- **例子**：虚构公司的中转表：早期两套系统不兼容，员工抄写订单并签收 → 当时可选全面换系统，但停机成本超预算 → 表格进入培训、交接与审计流程 → 两系统后来互通，重复抄写不再必要，签收却仍是唯一责任记录 → 退出边界：先上线可追溯电子签收并完成试行，再撤手抄步骤 → 同屏比较“抄写数据”与“确认责任”两个功能 → 结尾留下签名栏。该制度演变为原创设定，不冒充真实企业史。
+- **Beats**: a habit today that looks redundant → find the specific problem it first solved → show the other workable options and limits of the time → trace how training, interfaces and coordination kept the rule in place → once the original problem is gone, take stock of the switching cost → find a boundary case that successfully left the old rule → look back at the traces left today. Time is only the coordinate of the evidence; the main line is "why the rule stayed".
+- **Fits**: 制度_法律社会规则 (institutions / law and social rules), 公司_品牌史 (company / brand history), 历史_古代生活 (history / ancient life); 《为什么会这样》 (Why does this happen), 《假如你是X》 (If you were X). Real history must state the gaps in its sources; "whatever exists is reasonable" does not replace research. Use `ChapterRail` for stages and `PropState` to show the same form's permissions and uses changing.
+- **Hook**: the old problem is gone, the old action remains. "系统已经互通，这张手抄中转表为什么还没退休？" (The systems already talk to each other — why hasn't this hand-copied transfer sheet retired?)
+- **Ending**: return to one leftover field on the old item. "手抄停了，那一格签名还在；现在它只负责确认责任。" (The copying stopped, but the signature box is still there; now it only confirms responsibility.)
+- **Example**: a fictional company's transfer sheet: early on the two systems were incompatible, so staff copied orders by hand and signed for receipt → replacing the whole system was an option, but the downtime cost was over budget → the sheet entered training, hand-over and audit processes → the systems later connected, so the duplicate copying was no longer needed, but the signature was still the only record of responsibility → exit boundary: first launch traceable electronic sign-off and finish a trial, then remove the hand-copying step → compare "copying data" and "confirming responsibility" in the same frame → ending leaves the signature box. This rule's history is an original setup and does not pose as a real company's history.
 
 ## 局部理性全局困局
+**Locally rational, globally stuck**
 
-- **节拍**：明确每个参与者的目标、信息及收益规则 → 站在个体角度逐一作出最优选择 → 汇总所有选择的共同后果 → 检查单个人独自改变是否有利 → 找到使困局稳定的激励 → 只改激励规则后重新决策 → 展示新规则的执行成本与失效条件。结构中心是个体最优如何生成群体结果，不靠先后领先反转。
-- **适合**：理论_概念模型、商业_案例模式、制度_法律社会规则；《同题比赛》《为什么会这样》。适用于博弈、竞争和公共资源，不把参与者写成愚蠢或邪恶。用 `RuleRace` 展示规则，`ExperimentBoard` 展示收益矩阵。
-- **钩子**：个体合理与共同损失并置。“两家店都按最赚钱的方式选，为什么最后反而一起少赚？”
-- **结尾**：回到开头的选择按钮，让规则变化可见。“人没有换，低价按钮后面的收益换了。”
-- **例子**：教学双店矩阵，得分仅为模型收益、不是现实价格建议：双方维持原方案各得三；单方加急促销时促销者得四、另一方得零；双方促销各得一 → 对任意对手选择，各自选促销都有更高收益 → 最终各得一，低于共同维持时各得三 → 单人先停促销会降至零，因此困局稳定 → 模型实验只对促销动作增加两分的外生成本，其余收益不变，重新算出双方维持 → 检查边界：若成本可规避，原激励可能恢复 → 不把教学矩阵改写成现实商家协调定价方案。
+- **Beats**: state each participant's goal, information and payoff rule → make the best choice from each individual's point of view, one by one → add up the joint result of all the choices → check whether one person changing alone would gain → find the incentive that keeps the trap stable → change only the incentive rule and decide again → show the new rule's enforcement cost and the conditions under which it fails. The centre of the structure is how individual best choices produce a group outcome, not a lead that reverses.
+- **Fits**: 理论_概念模型 (theory / conceptual models), 商业_案例模式 (business / case models), 制度_法律社会规则 (institutions / law and social rules); 《同题比赛》 (Same-question contest), 《为什么会这样》 (Why does this happen). Use for games, competition and shared resources; do not write participants as stupid or evil. Use `RuleRace` for the rules and `ExperimentBoard` for the payoff matrix.
+- **Hook**: put individual sense next to shared loss. "两家店都按最赚钱的方式选，为什么最后反而一起少赚？" (Both shops choose the most profitable way — so why do they both end up earning less?)
+- **Ending**: return to the choice buttons from the opening, making the rule change visible. "人没有换，低价按钮后面的收益换了。" (The people didn't change; the payoff behind the low-price button did.)
+- **Example**: teaching two-shop matrix; scores are model payoffs only, not real pricing advice: both keep the original plan, 3 each; if one adds a rush promotion alone, the promoter gets 4 and the other 0; both promote, 1 each → whatever the rival chooses, promoting gives each a higher payoff → they end at 1 each, below 3 each if both had kept the plan → stopping alone drops one to 0, so the trap is stable → the model experiment adds only an external cost of 2 points to the promotion move, all other payoffs unchanged, and recomputes: both keep the plan → check the boundary: if the cost can be dodged, the old incentive may return → do not rewrite the teaching matrix into a real plan for merchants to coordinate prices.
 
 ## 反馈回路逐轮放大
+**Feedback loop amplifying round by round**
 
-- **节拍**：给出一个很小的初始差异 → 追踪它如何改变下一轮输入 → 合上结果反过来影响原因的回路 → 按轮次重复，区分随机扰动与自我放大 → 切断一条回边并重算 → 展示容量、饱和或纠偏使放大停止 → 回到起初的小差异。每一轮都必须有明确状态更新规则。
-- **适合**：商业_案例模式、科技_AI解读、理论_概念模型；《为什么会这样》《同题比赛》。用于推荐、口碑、库存与传播系统；不能仅凭曲线变陡就认定正反馈。用 `RelationGraph` 标明回边，`SmallMultiples` 比较不同轮次与断边后的轨迹。
-- **钩子**：把最终差距压回微小起点。“这两家店只差一条早期评价，为什么后面的曝光越差越远？”
-- **结尾**：回到第一轮，把后续规则放在同屏。“第一条评价只差一点，后面每一轮都在重复使用它。”
-- **例子**：教学推荐模型：两店真实质量相同、起初好评分别为二和一；下一轮三份展示按累计好评比例分配，允许分数展示量；每份展示固定带来一份新好评 → 第一轮各分二和一，累计变四和二 → 第二轮仍各分二和一，累计变六和三，绝对差扩大、相对份额未扩大 → 对照：断开“好评决定展示”的回边，每轮各分一点五，绝对差保持一 → 再设评价总容量上限，增长停止 → 明说该模型证明绝对差可累积，不证明比例必然越来越悬殊。
+- **Beats**: give a very small initial difference → trace how it changes the next round's input → close the loop where the result feeds back into the cause → repeat round by round, separating random noise from self-amplification → cut one back-edge and recompute → show capacity, saturation or correction stopping the amplification → return to the small initial difference. Every round must have an explicit state-update rule.
+- **Fits**: 商业_案例模式 (business / case models), 科技_AI解读 (tech / AI explained), 理论_概念模型 (theory / conceptual models); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for recommendation, word of mouth, inventory and spreading systems; a curve getting steeper alone does not prove positive feedback. Use `RelationGraph` to mark the back-edge and `SmallMultiples` to compare paths across rounds and after the cut.
+- **Hook**: press the final gap back to its tiny start. "这两家店只差一条早期评价，为什么后面的曝光越差越远？" (These two shops differed by just one early review — so why does their exposure keep drifting further apart?)
+- **Ending**: return to the first round, with the later rule on the same screen. "第一条评价只差一点，后面每一轮都在重复使用它。" (The first review was only a little different; every round after kept reusing it.)
+- **Example**: teaching recommendation model: the two shops have the same real quality, starting with 2 and 1 good reviews; the next round splits three exposures by share of cumulative good reviews, fractional exposures allowed; each exposure always brings one new good review → round one splits 2 and 1, cumulative becomes 4 and 2 → round two again splits 2 and 1, cumulative becomes 6 and 3; the absolute gap grows, the relative share does not → control: cut the back-edge "good reviews decide exposure", each round splits 1.5 each, the absolute gap stays at 1 → then set a cap on total reviews and growth stops → state plainly that the model proves the absolute gap can accumulate, not that the ratio must grow ever more lopsided.
 
 ## 样本入口追踪
+**Trace the sample's way in**
 
-- **节拍**：先呈现一张看似有说服力的结果图 → 追踪谁有机会进入样本 → 逐层显示进入、退出、失访与未测量对象 → 用完整分母重算能重算的部分 → 对未知部分给区间或明确不可判断 → 回看原图，只保留它实际能支持的主张。推进靠样本集合还原，不是一般的尺度放大或常识镜像翻转。
-- **适合**：心理_实验人性、排行_盘点数据对比、投资_市场事件；《为什么会这样》。用于幸存者偏差、选择偏差和调查结论；不可给未观察对象凭空补值。用 `ExperimentBoard` 展示筛选路径，`RangeBand` 标示未知范围。
-- **钩子**：让缺席者成为问题。“这份调查里大家都很满意，没回复的人去哪了？”
-- **结尾**：原图旁边保留空白人群。“满分留在这二十张答卷上，另外八十个人还没回答。”
-- **例子**：教学培训调查：报名一百人，仅二十人回复，全部表示满意 → 原图可写“回复者满意率百分之百” → 追查样本入口，其他八十人未回复，不能当满意也不能当不满意 → 若目标是这一百名报名者的满意比例，且回复真实、每人只记一次，则在零到八十名未回复者满意的假设下，总体比例范围为百分之二十至百分之百 → 不能据此给出点估计或课程有效性结论 → 边界：补访也须检查是否再次只联系上易回复者 → 结尾回到二十张答卷与八十个空位。
+- **Beats**: first show a results chart that looks convincing → trace who had a chance to enter the sample → show, layer by layer, those who entered, left, were lost to follow-up, or were never measured → recompute what can be recomputed with the full denominator → give a range for the unknown part, or say clearly it cannot be judged → look back at the original chart and keep only the claims it actually supports. It moves forward by restoring the sample set, not by ordinary scale zoom or a mirror flip of common sense.
+- **Fits**: 心理_实验人性 (psychology / experiments on human nature), 排行_盘点数据对比 (rankings / round-ups and data comparisons), 投资_市场事件 (investing / market events); 《为什么会这样》 (Why does this happen). Use for survivorship bias, selection bias and survey conclusions; do not invent values for unobserved subjects. Use `ExperimentBoard` for the filtering path and `RangeBand` for the unknown range.
+- **Hook**: make the absent people the question. "这份调查里大家都很满意，没回复的人去哪了？" (Everyone in this survey is satisfied — where did the people who didn't reply go?)
+- **Ending**: keep the blank group next to the original chart. "满分留在这二十张答卷上，另外八十个人还没回答。" (The perfect score stays on these twenty answer sheets; the other eighty people haven't answered.)
+- **Example**: teaching training survey: 100 people signed up, only 20 replied, all satisfied → the original chart can say "100% of respondents satisfied" → trace the sample's way in: the other 80 did not reply and count as neither satisfied nor dissatisfied → if the goal is the satisfaction rate of these 100 sign-ups, replies are genuine and each person counts once, then assuming zero to eighty of the non-repliers are satisfied, the overall rate ranges from 20% to 100% → no point estimate or conclusion about the course's effectiveness can be drawn from this → boundary: a follow-up survey must also check whether it again reaches only the easy repliers → ending returns to twenty answer sheets and eighty empty seats.
 
 ## 双时钟错位
+**Two clocks out of step**
 
-- **节拍**：把同一过程拆成行动时钟与结果时钟 → 显示行动到反馈之间的延迟 → 让参与者在结果未到前再次行动 → 逐笔匹配行动批次及后果 → 对比“按批次等反馈”与“看当前结果连续加码” → 加入随机延迟或需求变化检验 → 用两个时间点回收开场。重点是信息时差如何改变决策，不是把总时长拉长或倒数归零。
-- **适合**：商业_案例模式、宏观_经济数据政策、推演_假设思想实验；《为什么会这样》《同题比赛》。用于补货、政策和生产调度；模型中的延迟不可直接当现实估计。用 `LongTimeline` 对齐下单与到货，`ActionChain` 标明批次。
-- **钩子**：行动早已发生，结果尚未出现。“货还没来，店长已经又补了一次；他在补库存，还是补焦虑？”
-- **结尾**：同屏显示连续下单与集中到货。“货架空了两天，第三天来的，是两天前和一天前的订单。”
-- **例子**：教学商店库存为零、无销售也无取消，每笔订单恰好两天后到货 → 第一天订十箱，第二天看见库存仍为零再订十箱 → 第三天首批十箱到货，第四天第二批十箱到货，最终有二十箱 → 改规则：把在途订单纳入目标库存十箱，第二天库存位置＝现货零＋在途十，不再追加 → 两种规则需求与供货延迟完全相同，差别只在是否计入在途 → 反例：若第二天出现已确认的新需求，追加可能合理 → 结尾并排显示现货库存与库存位置，回收开头重复下单。
+- **Beats**: split one process into an action clock and a result clock → show the delay between action and feedback → let the participant act again before the result arrives → match each batch of actions to its consequences → compare "wait for feedback by batch" with "keep adding based on the current result" → add a random delay or a demand change as a test → bring back the opening with two points in time. The point is how an information lag changes decisions, not stretching the total length or counting down to zero.
+- **Fits**: 商业_案例模式 (business / case models), 宏观_经济数据政策 (macro / economic data and policy), 推演_假设思想实验 (reasoning / hypothetical thought experiments); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for restocking, policy and production scheduling; a delay in the model is not a real-world estimate. Use `LongTimeline` to align ordering and arrival and `ActionChain` to mark batches.
+- **Hook**: the action happened long ago; the result has not appeared. "货还没来，店长已经又补了一次；他在补库存，还是补焦虑？" (The goods haven't arrived and the manager has reordered again — is he restocking inventory, or restocking anxiety?)
+- **Ending**: show repeated orders and bunched arrivals on the same screen. "货架空了两天，第三天来的，是两天前和一天前的订单。" (The shelf was empty for two days; what arrived on day three were the orders from two days ago and one day ago.)
+- **Example**: a teaching shop has zero stock, no sales and no cancellations, and every order arrives exactly two days later → day one orders ten boxes; day two, seeing stock still at zero, orders ten more → day three the first ten boxes arrive, day four the second ten, ending with twenty → change the rule: count orders in transit toward a target stock of ten boxes; on day two, stock position = zero on hand + ten in transit, so no extra order → demand and supply delay are exactly the same under both rules; the only difference is whether in-transit stock counts → counter-example: if confirmed new demand appears on day two, an extra order may be reasonable → ending shows on-hand stock and stock position side by side, bringing back the repeated order from the opening.
 
 ## 临界点扫描
+**Tipping-point sweep**
 
-- **节拍**：固定主体、目标和其他参数 → 连续扫描一个可解释变量 → 同屏记录结果如何随变量变化 → 在阈值两侧放大边界案例 → 解释突变、平台或策略切换由哪条约束造成 → 改变一项背景条件检查阈值是否移动 → 给出分区结论。重点是找到何时换答案，不是比较两个选项谁普遍更好。
-- **适合**：理论_概念模型、商业_案例模式、推演_假设思想实验；《为什么会这样》《同题比赛》。用于容量、收支平衡与风险边界；扫描规则要在计算前固定。用 `RiskScale` 标阈值区间，`SmallMultiples` 呈现边界两侧。
-- **钩子**：让一个单位的变化跨过可解释的线。“这家店卖到第几杯，才能付完今天的房租？”
-- **结尾**：回到开场那杯饮品，改变它在账本上的位置。“第五十杯刚填平固定成本，第五十一杯才留下两元。”
-- **例子**：教学单日模型：固定成本一百元，每杯售价五元、变动成本三元，无税费、损耗和容量限制 → 利润＝二乘销量减一百 → 扫描四十九、五十、五十一杯，利润依次为负二、零、二元 → 临界点为五十杯，解释不是第五十一杯突然变便宜，而是固定成本已经覆盖 → 把固定成本改为一百二十元，阈值移到六十杯 → 反例：若超过五十杯需新增一班人工，线性公式需分段重算 → 结尾回到第五十一杯，注明“两元”为原模型条件下的贡献，不代表真实店铺利润。
+- **Beats**: fix the subject, the goal and the other parameters → sweep one explainable variable continuously → record on the same screen how the result changes with the variable → zoom in on boundary cases on both sides of the threshold → explain which constraint causes the jump, plateau or strategy switch → change one background condition to check whether the threshold moves → give a conclusion by zones. The point is finding when the answer changes, not comparing which of two options is better in general.
+- **Fits**: 理论_概念模型 (theory / conceptual models), 商业_案例模式 (business / case models), 推演_假设思想实验 (reasoning / hypothetical thought experiments); 《为什么会这样》 (Why does this happen), 《同题比赛》 (Same-question contest). Use for capacity, break-even and risk boundaries; fix the sweep rule before calculating. Use `RiskScale` to mark threshold ranges and `SmallMultiples` to show both sides of the boundary.
+- **Hook**: let one unit of change cross an explainable line. "这家店卖到第几杯，才能付完今天的房租？" (At which cup does this shop cover today's rent?)
+- **Ending**: return to the drink from the opening and change its place in the ledger. "第五十杯刚填平固定成本，第五十一杯才留下两元。" (The fiftieth cup just covers the fixed cost; only the fifty-first leaves two yuan.)
+- **Example**: teaching single-day model: fixed cost 100 yuan, each cup sells for 5 yuan with a variable cost of 3 yuan, no tax, waste or capacity limit → profit = 2 × cups sold − 100 → sweep 49, 50, 51 cups: profit is −2, 0, 2 yuan → the tipping point is 50 cups; the explanation is not that the 51st cup suddenly gets cheaper, but that the fixed cost is already covered → change the fixed cost to 120 yuan and the threshold moves to 60 cups → counter-example: if selling more than 50 cups needs an extra shift of labour, the linear formula must be recomputed piecewise → ending returns to the 51st cup, noting that "两元" (two yuan) is its contribution under the original model, not a real shop's profit.
 
 ## 原文证据阶梯
+**Evidence ladder from the original text**
 
-- **节拍**：提出一个流行解读或具体文本判断 → 先核版本、出处及必要上下文 → 拿出一处可观察的字词或画面细节 → 追加不同位置的独立细节，检查是否共同支持同一解释 → 呈现最强竞争解读 → 区分文本能证明的结构与不能证明的作者意图 → 重读开场，给出有边界的转述。推进靠证据强度累积，不靠引用名句装饰观点。
-- **适合**：文学_诗词名著、名言_金句解读、影视_作品解说、艺术_名画建筑；《为什么会这样》。可以把形式规律迁移到新文本，但不能用单句猜作者心理。用 `QuoteCard` 保留上下文，`VariantNote` 核版本，`ArgumentMap` 对齐细节与解释。
-- **钩子**：把一个可核细节变成解释问题。“这封信两次提到钥匙，为什么一次说‘还’，一次说‘留’？”
-- **结尾**：重现同一段原文，只强调真正改变解释的词。“钥匙一直在；第二次出现时，‘还’变成了‘留’。”
-- **例子**：明确标“原创微型文本”：“搬走那天，我把钥匙还给你。后来你来信，说门换了，钥匙留作纪念。” → 待证判断：同一物件从使用凭据变为记忆载体 → 证据一是“还”对应转交，证据二是“门换了”取消实际用途，证据三是“留作纪念”明确新功能 → 最强竞争解读：只是保留一件旧物，不足以证明双方复合或关系改善 → 有限结论：文本能支持钥匙功能改变，不能确定人物此后关系 → 迁移判断工具记录为“先看物件的用途与动作如何改变，再谈象征” → 结尾重读“还”与“留”，不虚构名家出处。
+- **Beats**: put forward a popular reading or a specific judgement about a text → first check the version, the source and the necessary context → bring out one observable detail of wording or image → add independent details from other places and check whether they jointly support the same explanation → present the strongest competing reading → separate the structure the text can prove from the author's intent it cannot → reread the opening and give a bounded paraphrase. It moves forward by building up evidence strength, not by decorating an opinion with famous quotes.
+- **Fits**: 文学_诗词名著 (literature / poetry and classics), 名言_金句解读 (quotes / famous lines explained), 影视_作品解说 (film and TV / work commentary), 艺术_名画建筑 (art / famous paintings and architecture); 《为什么会这样》 (Why does this happen). Formal patterns can be carried over to new texts, but do not guess the author's mind from a single line. Use `QuoteCard` to keep context, `VariantNote` to check versions, and `ArgumentMap` to align details with explanations.
+- **Hook**: turn a checkable detail into a question of interpretation. "这封信两次提到钥匙，为什么一次说‘还’，一次说‘留’？" (This letter mentions the key twice — why does it say "return" once and "keep" once?)
+- **Ending**: show the same passage again, emphasising only the words that really change the reading. "钥匙一直在；第二次出现时，‘还’变成了‘留’。" (The key was there all along; the second time it appears, "return" has become "keep".)
+- **Example**: clearly labelled "原创微型文本" (original micro text): "搬走那天，我把钥匙还给你。后来你来信，说门换了，钥匙留作纪念。" (The day I moved out, I returned the key to you. Later you wrote that the lock had been changed and you kept the key as a memento.) → the judgement to prove: the same object changes from a means of use into a carrier of memory → evidence one is "还" (return) corresponding to handing over; evidence two is "门换了" (the lock was changed) removing its practical use; evidence three is "留作纪念" (kept as a memento) stating the new function → strongest competing reading: it is just keeping an old object, not enough to prove the two reconciled or the relationship improved → bounded conclusion: the text supports the key's function changing, but cannot settle the characters' later relationship → the transferable judging tool is recorded as "first look at how the object's use and the actions on it change, then talk about symbolism" → ending rereads "还" and "留", without inventing a famous-author source.

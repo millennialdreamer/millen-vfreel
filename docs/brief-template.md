@@ -1,57 +1,57 @@
-# brief 模板（每集开工前写进 episodes/<slug>/brief.md；筛素材、选底座的记录也记在这份里）
+# Brief template (write into episodes/<slug>/brief.md before starting each episode; record material filtering and the base choice here too)
 
-> 写法参考了 xilo-opus-video 的 brief-template（MIT）。写完再写 script.json。
+> The format draws on the brief-template of xilo-opus-video (MIT). Write this first, then script.json.
 
 ```xml
-<role>你是这条片的导演、动态设计师和工程师。award-shortlist / 高端商业水准；一个干净但像模板的结果算失败。</role>
+<role>You are the director, motion designer and engineer of this video. Award-shortlist / high-end commercial standard; a clean but template-looking result counts as a failure.</role>
 
-<pitch>（必填，先写这三行再写别的；同样写进 script.json 的 stop_reason / structure / hero）
-stop_reason：观众凭什么停下来——一句话。只能是三种之一：反常识结论 / 与观众自己有关的情绪 / 一个他想知道答案的问题。
-  ✗ "讲讲彩票的中奖概率"（这是选题，不是理由）
-  ✓ "每周买三张，中一次头奖要 11 万年——比人类有文字还久 20 倍"
-structure：从 docs/structures.md 选一个（悬念揭晓 / 反常识翻转 / 倒计时 / 一个物件贯穿 / 时间轴推到屏外 / 对照实验 / 第一人称独白 / 尺度缩放 / 一个人的一天），不能和最近 2 集一样。
-hero：画面主角，一个具体物件或角色（一张彩票、一枚硬币、一杯咖啡），不能和最近 2 集一样；"火柴人+折线图"不算主角。
-钩子句：……（问题 / 反常识 / 悬念，不许是"他每…""小A小B…"的平铺陈述）
-结尾句：……（翻转 / 回扣开头的物件或句式 / 留问；不许"要知道、记住、应该、可以…但…、…就…"）
+<pitch>(Required. Write these three lines before anything else; also write them into stop_reason / structure / hero in script.json)
+stop_reason: Why would viewers stop — one sentence. It can only be one of three: a counter-intuitive conclusion / an emotion tied to the viewer's own life / a question they want the answer to.
+  ✗ "讲讲彩票的中奖概率" (talk about lottery odds — this is a topic, not a reason)
+  ✓ "每周买三张，中一次头奖要 11 万年——比人类有文字还久 20 倍" (three tickets a week, one jackpot takes 110,000 years — 20 times longer than humans have had writing)
+structure: Pick one from docs/structures.md (悬念揭晓 Mystery reveal / 反常识翻转 Counter-intuitive flip / 倒计时 Countdown / 一个物件贯穿 One object throughout / 时间轴推到屏外 Timeline pushed off screen / 对照实验 Controlled experiment / 第一人称独白 First-person monologue / 尺度缩放 Scale zoom / 一个人的一天 A day in one life); it must not be the same as either of the last 2 episodes.
+hero: The main subject of the picture, one concrete object or character (a lottery ticket, a coin, a cup of coffee); it must not be the same as either of the last 2 episodes. "Stick figure + line chart" does not count as a hero.
+Hook line: ... (a question / counter-intuitive / suspense; not a flat statement like "他每…" (he every…) or "小A小B…" (A and B…))
+Ending line: ... (a flip / callback to the opening object or sentence pattern / leave a question; no "要知道、记住、应该、可以…但…、…就…" (you should know, remember, should, can… but…, … then…))
 </pitch>
 
 <inputs>
-主题：……
-看完要记住的一句话：……（一句，不超过 20 字）
-时长/画幅：约 35 秒，1080×1920，30fps
-底座：A–E 选一个，写进 script.json 顶层的 base（怎么选见 .claude/skills/millen-vfreel/3-底座.md；剧本和素材定了再选，一条片只用一个）
-声音：中文配音 + 配乐（本机有配乐模型就用生成曲，没有就用自己放的曲子或程序合成的垫乐；重拍对第一个爆点）
+Topic: ...
+The one sentence to remember after watching: ... (one sentence, at most 20 characters)
+Length/format: about 35 seconds, 1080×1920, 30fps
+Base: pick one of A–E and write it into the top-level base of script.json (how to choose: .claude/skills/millen-vfreel/3-base.md; choose after the script and material are settled; one video uses only one base)
+Sound: Chinese voice-over + music (use a generated track if this machine has a music model; otherwise a track you supply or the program's fallback bed; the downbeat lands on the first big moment)
 </inputs>
 
 <hook>
-第 0 帧：完整画面，自带一个冲突（数字已经亮着 / 一个东西正要出事）。不黑屏渐亮。
-第一句：必须是新闻本身，钩子长在新闻里，不另起一句抽象问题。
-钩子在第一、二句，从五种里挑一种：反常的数字 / 硬核事大白话 / 人人有过的痛点 / 名人或大公司 / 第二人称（见 .claude/skills/millen-vfreel/1-剧本.md 的「钩子」一节）。
-钩子里的数字和说法必须挂 claim，不为抓人夸大。
+Frame 0: a complete picture carrying a conflict of its own (the number is already lit / something is about to go wrong). No fade-up from black.
+First line: must be the news itself; the hook grows from the news, not from a separate abstract question.
+The hook sits in the first or second line; pick one of five kinds: an abnormal number / a hard fact in plain words / a pain everyone has had / a celebrity or big company / second person (see the "Hook" section of .claude/skills/millen-vfreel/1-script.md).
+Numbers and statements in the hook must have a claim; do not exaggerate to grab attention.
 </hook>
 
-<protagonist>全片唯一的主角物件：……（= pitch 里的 hero；开头出现、中途变形、结尾回来）</protagonist>
+<protagonist>The one hero object of the whole video: ... (= hero in pitch; appears at the start, changes in the middle, returns at the end)</protagonist>
 
 <caption_layers>
-大字只放字幕里没有的那层意思：字幕说"平均要买 11.4 万年"，大字不写"11.4万年"，写"×23 部人类文明史"之类的换算/后果/对比。
-热点片的字幕统一是白字黑边、整段出现（cap: "plain"，不配英文副字幕），自动出片会把每句都写成这样，所以不要靠 cap: "quiet" 让字幕让位。大字和原句撞了就改大字，别让配音、字幕、大字三遍说同一件事。
+Headline text carries only the layer of meaning the caption does not: if the caption says "平均要买 11.4 万年" (on average you'd buy for 114,000 years), the headline does not say "11.4万年" (114,000 years); it says something like "×23 部人类文明史" (×23 histories of human civilisation) — a conversion, consequence or comparison.
+Hot-topic captions are always white text with a black outline, shown as a whole line (cap: "plain", no English sub-caption). The automatic render writes every line this way, so do not rely on cap: "quiet" to make captions step aside. If the headline text repeats the line, change the headline; do not let voice-over, caption and headline say the same thing three times.
 </caption_layers>
 
 <structure>
-镜头 N ［起–止秒］｜画面（构图、元素、字）｜动作（进场→主动作→出场）｜镜头（推/拉/跟/固定 + 作用）｜声音（音效/拍点）｜转场
-……
+Shot N [start–end s] | Picture (composition, elements, text) | Motion (enter → main action → exit) | Camera (push/pull/follow/fixed + purpose) | Sound (sound effect/beat) | Transition
+...
 </structure>
 
-<data>每个数字写出处和算式（年份/人名/数字/原话都要有出处，查不到的删掉）。</data>
+<data>Write the source and the calculation for every number (years/names/numbers/quotes all need sources; delete anything you cannot find).</data>
 
 <avoid>
-深色背景配霓虹光；字都堆在正中间；蓝紫渐变；所有元素一起淡入淡出；标题上方的小眉标；"大数字+小标签"模板；
-一屏超过 20 个字；不解释的专业术语；字在动、画面不动超过 2 秒。
+Dark background with neon glow; all text piled in the centre; blue-purple gradients; every element fading in and out together; small eyebrow label above the title; the "big number + small label" template;
+more than 20 characters on one screen; unexplained jargon; text moving while the picture stays still for more than 2 seconds.
 </avoid>
 
 <check>
-先跑 ./vf scriptlint <slug>：0 错误（有错误时命令返回非 0），警告逐条处理或写明理由。再跑 ./vf validate <slug> 和 ./vf facts <slug>。
-要单查每句第 0 帧是不是空画面：./vf firstframe <slug>（先配过音、排好画面再查）。
-完整的看片自审见 .claude/skills/millen-vfreel/6-自审.md。
+First run ./vf scriptlint <slug>: 0 errors (the command returns non-zero on errors); handle each warning or write down why not. Then run ./vf validate <slug> and ./vf facts <slug>.
+To check only whether frame 0 of each line is empty: ./vf firstframe <slug> (after the voice-over is done and the shots are laid out).
+For the full self-review of the video, see .claude/skills/millen-vfreel/6-review.md.
 </check>
 ```

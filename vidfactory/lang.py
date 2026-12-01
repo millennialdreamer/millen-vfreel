@@ -39,7 +39,7 @@ class Pack:
     min_cps: float                 # 每秒至少念几个字符，再慢就是模型拖拍，换种子重读
     rate_floor: float              # 全片每秒至少几个字符（只数字母、数字、汉字、假名，不数空格标点），低于它自审要报
     est_cps: float                 # 估时长用：念的时候每秒约几个字符（同上的数法）；剧本检查拿它估全片多长
-    say_max: str                   # 提炼大字（visual.say）最长多少：写稿规矩，1-剧本.md 的表照抄，测试核对两边一致
+    say_max: str                   # 提炼大字（visual.say）最长多少：写稿规矩，1-script.md 的表照抄，测试核对两边一致
     # ---- 剧本检查（vidfactory/scriptlint.py 照这些查；空表 = 这项没查，会明说） ----
     hook_question: tuple = ()
     hook_counter: tuple = ()
@@ -106,7 +106,7 @@ _EN = Pack(
     ),
     echo="word",
     caption="按单词分屏，句中标点后先断，再让每屏长度尽量平均（不留一两个词的尾巴）；字号比中文小一号",
-    notes=("剧本检查的英文词表只在两三条片上试过，漏报、误报都可能有；拿不准就对着 1-剧本.md 自己看。",),
+    notes=("剧本检查的英文词表只在两三条片上试过，漏报、误报都可能有；拿不准就对着 1-script.md 自己看。",),
 )
 
 _JA = Pack(

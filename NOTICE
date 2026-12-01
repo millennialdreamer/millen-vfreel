@@ -1,30 +1,30 @@
 millen-vfreel
 Copyright 2026 millennialdreamer
 
-本项目原创代码和文档采用 Apache License 2.0。完整条文见根目录 LICENSE。
+The original code and documentation of this project are licensed under the Apache License 2.0. See LICENSE in the root directory for the full text.
 
-以下内容随源码一同分发，但不是本项目原创，不属于 Apache License 2.0 的授权范围：
+The following items are distributed with the source but are not original to this project and are not covered by the Apache License 2.0 grant:
 
-* ToonFlow 的小人动画引擎（`vidfactory/visual/remotion/src/vendor/toonflow/`）
-  Copyright (c) 2026 ToonFlow Studio. MIT License；许可原文在同一目录的 LICENSE。
-  来源：https://github.com/ZALPRO/toonflow
-* NASA Blue Marble / Black Marble 地球底图（`vidfactory/visual/remotion/public/learn/nasa/`）
-  来源：NASA。按 NASA 图像使用指引注明来源，不代表 NASA 背书。
-* 日文示例片用的三张月球照片（`episodes/demo-ja-moon-tidal-lock/assets/素材/`）
-  来源：NASA，取自 https://science.nasa.gov/moon/tidal-locking/ 。按 NASA 图像使用指引注明来源，不代表 NASA 背书。
+* ToonFlow stick-figure animation engine (`vidfactory/visual/remotion/src/vendor/toonflow/`)
+  Copyright (c) 2026 ToonFlow Studio. MIT License; the licence text is in LICENSE in the same directory.
+  Source: https://github.com/ZALPRO/toonflow
+* NASA Blue Marble / Black Marble Earth base maps (`vidfactory/visual/remotion/public/learn/nasa/`)
+  Source: NASA. Credited according to the NASA image use guidelines; this does not imply endorsement by NASA.
+* Three Moon photos used by the Japanese example (`episodes/demo-ja-moon-tidal-lock/assets/素材/`)
+  Source: NASA, taken from https://science.nasa.gov/moon/tidal-locking/ . Credited according to the NASA image use guidelines; this does not imply endorsement by NASA.
 
-字体：
+Fonts:
 
-* Noto Sans SC（`vidfactory/visual/remotion/public/fonts/NotoSansSC-Variable.ttf`）
-  Copyright 2014-2021 Adobe. SIL Open Font License 1.1；保留名称：Source。
-* Noto Serif SC 的子集（`vidfactory/visual/remotion/public/fonts/NotoSerifSC-GB.woff2`）
-  Copyright 2017-2024 Adobe. SIL Open Font License 1.1。
-* Lora（`vidfactory/visual/remotion/public/fonts/Lora[wght].ttf` 与
-  `Lora-Italic[wght].ttf`）
-  Copyright 2011 The Lora Project Authors. SIL Open Font License 1.1；保留名称：Lora。
+* Noto Sans SC (`vidfactory/visual/remotion/public/fonts/NotoSansSC-Variable.ttf`)
+  Copyright 2014-2021 Adobe. SIL Open Font License 1.1; Reserved Font Name: Source.
+* Subset of Noto Serif SC (`vidfactory/visual/remotion/public/fonts/NotoSerifSC-GB.woff2`)
+  Copyright 2017-2024 Adobe. SIL Open Font License 1.1.
+* Lora (`vidfactory/visual/remotion/public/fonts/Lora[wght].ttf` and
+  `Lora-Italic[wght].ttf`)
+  Copyright 2011 The Lora Project Authors. SIL Open Font License 1.1; Reserved Font Name: Lora.
 
-各字体的完整 OFL 1.1 文本和版权声明在 `LICENSES/` 下（OFL-NotoSansSC.txt、OFL-NotoSerifSC.txt、OFL-Lora.txt）。
-`NotoSerifSC-GB.woff2` 是用 fontTools 从 Noto Serif SC 裁出的子集（GB2312 汉字、ASCII 和常用标点）。
+The full OFL 1.1 text and copyright notice for each font are under `LICENSES/` (OFL-NotoSansSC.txt, OFL-NotoSerifSC.txt, OFL-Lora.txt).
+`NotoSerifSC-GB.woff2` is a subset cut from Noto Serif SC with fontTools (GB2312 Chinese characters, ASCII and common punctuation).
 
-画面工程通过包管理器安装第三方依赖。各依赖和可选模型的许可、版权与使用条件见
-`THIRD_PARTY.md`；模型、云服务及用户自行提供的素材不因本 NOTICE 获得授权。
+The visual project installs third-party dependencies through a package manager. For the licences, copyrights and terms of use of each dependency and optional model, see
+`THIRD_PARTY.md`. Models, cloud services and material supplied by users are not licensed by this NOTICE.

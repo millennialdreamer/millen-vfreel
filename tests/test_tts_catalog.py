@@ -1,4 +1,5 @@
 import base64
+from pages import zh_page
 import json
 
 import pytest
@@ -32,7 +33,7 @@ def test_catalog_is_complete_and_every_voice_has_a_sample():
         assert v["男女"] and v["用途"] and v["官方名"] and v["和剪映里的关系"]
         assert v["费用"]                                                             # 给别人用：每个音色都写清要花多少
         assert not v["名字"].startswith("学_")                                       # 清单里只放官方原声
-    assert (catalog.DIR / "怎么开通和付费.md").exists()
+    assert zh_page("voice/paid-voices.md").exists()
     assert "1000 元" in catalog.find("解说小帅")["费用"] and "赠送" in catalog.find("沉稳解说")["费用"]   # 官方赠送名单里有擎苍，没有解说小帅
     assert set(catalog.load()["钥匙"]) == {v["提供方"] for v in rows}
 
@@ -250,9 +251,9 @@ def test_preset_speakers_of_the_local_open_model_can_be_picked_by_name(no_keys, 
     voices.list_()
     out = capsys.readouterr().out
     assert "uncle_fu" in out and "setup-voice.sh" in out
-    assert (catalog.DIR / "本机开源声音.md").exists()
+    assert zh_page("voice/local-open-voice.md").exists()
     for name in catalog.PRESETS:                                                         # 说明页和代码里的名单对得上
-        assert f"`{name}`" in (catalog.DIR / "本机开源声音.md").read_text("utf-8"), name
+        assert f"`{name}`" in zh_page("voice/local-open-voice.md").read_text("utf-8"), name
 
 
 def test_setup_voice_script_pins_what_it_installs():

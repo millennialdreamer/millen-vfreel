@@ -212,7 +212,7 @@ def domestic(*urls: str | None) -> bool:
 def fetch_material(topic: dict, ep: Path, limit: int = 14) -> int:
     """把素材包里的图下进本集 assets/素材/，清单标清
     每张是「原文」配图（这条新闻自己的图）还是「搜索」来的同类图、属于视频结构哪一段、用什么词搜到的；
-    相关视频只记链接当参考，不下载。规矩见 .claude/skills/millen-vfreel/2-素材.md。"""
+    相关视频只记链接当参考，不下载。规矩见 .claude/skills/millen-vfreel/2-material.md。"""
     mat = topic.get("material")
     if isinstance(mat, str):
         try:
@@ -401,12 +401,12 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
 
 先读（规矩全在这几页，照做）：
 1. {SKILL}/SKILL.md（总览、全账号不变的东西）
-2. {SKILL}/1-剧本.md（三问、四段结构、钩子、事实链、每句写什么）
+2. {SKILL}/1-script.md（三问、四段结构、钩子、事实链、每句写什么）
 3. {ROOT}/docs/script-schema.md（字段）
-4. 当前目录的 选题.json：人选的是 insight.角度 第 {n} 个（从 1 数）；有「深度」「深度分析」字段就照 1-剧本.md 用。
+4. 当前目录的 选题.json：人选的是 insight.角度 第 {n} 个（从 1 数）；有「深度」「深度分析」字段就照 1-script.md 用。
 5. 当前目录已有的 script.json 是 ./vf new 建的骨架，保留 slug，整份改写。
-6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-剧本.md「出处」一节。
-7. 选题.json 顶层写了 lang（en 英文 / ja 日文）就用那种语言写，script.json 顶层写同样的 lang，照 1-剧本.md「英文、日文稿」一节。
+6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-script.md「出处」一节。
+7. 选题.json 顶层写了 lang（en 英文 / ja 日文）就用那种语言写，script.json 顶层写同样的 lang，照 1-script.md「英文、日文稿」一节。
 这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
 
 写 script.json 和 brief.md，写完在当前目录跑 {VF} validate {slug}、{VF} scriptlint {slug}、{VF} facts {slug}，错误清零。{TOOLS_NOTE}
@@ -420,8 +420,8 @@ def review_prompt(slug: str, shots: Path, only: list[str] | None = None) -> str:
              "别的句子上一轮看过、这一轮没动，不用再看，也不要凭印象再报它们。\n")
     return f"""你是这条竖屏热点短视频的看片人，只挑毛病，不改任何代码。当前目录是 {shots}。
 
-先读 {SKILL}/6-自审.md，按里面「看什么」「挑这几类」逐条看；剧本是 {ROOT}/episodes/{slug}/script.json（顶层 base 是本集底座，样子见 {SKILL}/3-底座.md）。
-{scope}当前目录的每张图都用 Read 打开看，一张都不能跳。结论按 6-自审.md 的格式写成当前目录的 自审.json。宁可多看一遍，也不要放过空屏、看不清的字和不动的画面。
+先读 {SKILL}/6-review.md，按里面「看什么」「挑这几类」逐条看；剧本是 {ROOT}/episodes/{slug}/script.json（顶层 base 是本集底座，样子见 {SKILL}/3-base.md）。
+{scope}当前目录的每张图都用 Read 打开看，一张都不能跳。结论按 6-review.md 的格式写成当前目录的 自审.json。宁可多看一遍，也不要放过空屏、看不清的字和不动的画面。
 最后一句中文说明看了几张、挑出几条。"""
 
 
@@ -429,14 +429,14 @@ def scene_prompt(slug: str, errors: str = "") -> str:
     return f"""你在 {ROOT} 这个仓库里给一条竖屏热点短视频排画面。画面全部由现成镜头渲染，你只填每句的 visual，不写任何代码。
 
 按顺序读、按顺序做：
-1. {SKILL}/2-素材.md：看 {ROOT}/episodes/{slug}/assets/ 下 素材/（素材清单.json）和 shots/（shots.json 是网页截图，帖子.json 是推文和论坛帖截图）里的每张图，按页里的规矩筛掉不能用的，给每句配素材；有可用的新闻原图就挑一张存成 news.jpg 并在顶层 assets 登记，没有可用原图就照这一页第五节「没有可用原图时」做（不硬找图）；筛选结果写进 brief.md 的「素材」一节。已经有 news.jpg 和「素材」一节（这是按看片意见返工）就不重挑，只改被点名的句子。
-2. {SKILL}/3-底座.md：按这集主要在回答什么、手里是什么素材，选底座写进顶层 base（已有 base 就不动）。
-3. {SKILL}/4-画面.md：每句挑镜头、填字段，写顶层 music 的 bpm 和 gen。
-4. {SKILL}/4b-封面.md：设计发布封面写进顶层 cover；封面大字和顶层 title 要互补不重复，配不上时按页里的规矩改 title。
+1. {SKILL}/2-material.md：看 {ROOT}/episodes/{slug}/assets/ 下 素材/（素材清单.json）和 shots/（shots.json 是网页截图，帖子.json 是推文和论坛帖截图）里的每张图，按页里的规矩筛掉不能用的，给每句配素材；有可用的新闻原图就挑一张存成 news.jpg 并在顶层 assets 登记，没有可用原图就照这一页第五节「没有可用原图时」做（不硬找图）；筛选结果写进 brief.md 的「素材」一节。已经有 news.jpg 和「素材」一节（这是按看片意见返工）就不重挑，只改被点名的句子。
+2. {SKILL}/3-base.md：按这集主要在回答什么、手里是什么素材，选底座写进顶层 base（已有 base 就不动）。
+3. {SKILL}/4-shots.md：每句挑镜头、填字段，写顶层 music 的 bpm 和 gen。
+4. {SKILL}/4b-cover.md：设计发布封面写进顶层 cover；封面大字和顶层 title 要互补不重复，配不上时按页里的规矩改 title。
 5. 还要看：{ROOT}/episodes/{slug}/script.json、brief.md 和 visuals/props.json（每句时长、charAt 每个字的开口秒）；字段以源码为准：{ROOT}/vidfactory/visual/remotion/src/shots/shots.tsx
 
 只许改 script.json 里每句的 visual、句子的 assets，和顶层 base、assets（只增不删）、cover、title（只为和封面互补才改）、music.bpm、music.gen，用 Edit / Write 工具改（保持 UTF-8、两格缩进、合法 JSON）；text、tts_text、claims 等其它字段一个字都不许动。
-出处网页里有能用的图：{VF} asset page {slug} <网址> 列出页面里的图，{VF} asset grab {slug} <图片网址> --name <英文名> 下到 assets/素材/，再按 2-素材.md 登记出处和署名。
+出处网页里有能用的图：{VF} asset page {slug} <网址> 列出页面里的图，{VF} asset grab {slug} <图片网址> --name <英文名> 下到 assets/素材/，再按 2-material.md 登记出处和署名。
 写完在当前目录跑 {VF} validate {slug} 和 {VF} facts {slug}，错误清零。{TOOLS_NOTE}
 {('上一版渲染或看片挑出的问题，逐条改掉（没点名的句子不动）：' + chr(10) + errors) if errors else ''}
 最后用一句中文说明选了哪个底座、为什么，每句用了什么镜头和素材。"""
@@ -687,7 +687,7 @@ class Job:
                 heard[f.name.split(".")[0]] = h
         (out / "测量.json").write_text(json.dumps({"总秒数": segs[-1]["end"], "字每秒": round(chars / segs[-1]["end"], 2), "语速下限": floor,
             "读音待听": _lang.listen_list(script_lines, heard, script_lang),
-            "说明": "最久没新东西秒＝这句里最长隔多久才有新东西出现（镜头慢推不算）；有内容占比＝字幕以上的画面里有东西的地方占多少。「不达标」要报（例外见 6-自审.md），「提醒」对着图判断。标准见 6-自审.md。",
+            "说明": "最久没新东西秒＝这句里最长隔多久才有新东西出现（镜头慢推不算）；有内容占比＝字幕以上的画面里有东西的地方占多少。「不达标」要报（例外见 6-review.md），「提醒」对着图判断。标准见 6-review.md。",
             "素材提醒": picture.photo_notes(script_lines, ep / "assets"),
             "封面": cover_note,
             "句子": [{"id": x["id"], "秒": [x["start"], x["end"]], "旁白": x["text"], **moved.get(x["id"], {})} for x in segs]}, ensure_ascii=False, indent=2), "utf-8")
@@ -808,7 +808,7 @@ def trash_unused_material(ep: Path) -> int:
     return moved
 
 
-# 自审的硬数据（6-自审.md 第 1、4 条）。11-29 全盘检查改过一次：原来量「连续不动几秒」，可画面升级后每句镜头都在慢推，
+# 自审的硬数据（6-review.md 第 1、4 条）。11-29 全盘检查改过一次：原来量「连续不动几秒」，可画面升级后每句镜头都在慢推，
 # 那把尺子永远过关、查不出「出场完就没新东西了」。改成量「隔多久才有新东西出现」，拿黄仁勋那条新旧两版校过：
 # 新版除开场外最长 2.07 秒（一句 5 秒的三步，后两秒没东西），旧剪贴本版有 5 句在 2.1–3.4 秒。
 EVENT = 2.0          # 相邻两帧（缩到 108×192）平均差超过它，算「有新东西出现」；镜头慢推只有 0.2–1.5
@@ -915,7 +915,7 @@ def _try_lock(path: Path):
 
 
 def load_local(path: Path) -> dict:
-    """读一份本地的 选题.json（格式见 docs/选题格式.md）。不连任何云端。"""
+    """读一份本地的 选题.json（格式见 docs/topic-format.md）。不连任何云端。"""
     from ..util import StageError
     path = Path(path)
     try:
@@ -925,7 +925,7 @@ def load_local(path: Path) -> dict:
     if not isinstance(topic, dict) or not str(topic.get("title") or "").strip():
         raise StageError(f"{path} 里没有 title（这条片讲什么）")
     if not ((topic.get("insight") or {}).get("角度")):
-        raise StageError(f"{path} 里没有 insight.角度（至少写一个角度，格式见 docs/选题格式.md）")
+        raise StageError(f"{path} 里没有 insight.角度（至少写一个角度，格式见 docs/topic-format.md）")
     inside = path.resolve().parent
     if inside.parent == (ROOT / "episodes").resolve():        # 放在 episodes/<slug>/选题.json：目录名就是 slug
         topic.setdefault("slug", inside.name)
@@ -978,7 +978,7 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
         _HOLD.append(held)
         return Job(topic, None, agent=agent).run(restart)
     if sync is None:
-        return "这个版本不带云端选题工作台：用 ./vf hot produce --local <选题.json> 拿本地选题出片（格式见 docs/选题格式.md）"
+        return "这个版本不带云端选题工作台：用 ./vf hot produce --local <选题.json> 拿本地选题出片（格式见 docs/topic-format.md）"
     cloud = sync.Cloud(ROOT, url)
     try:
         ids = [topic_id] if topic_id else pending(cloud)

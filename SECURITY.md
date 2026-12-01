@@ -1,29 +1,29 @@
-# 安全问题与声音冒用
+# Security issues and voice misuse
 
-**发现密钥泄露：先去服务商那里撤销或轮换，再查用量。发现某个选题导致异常的读写或联网：先停掉这次任务，暂时别分享相关的成片、日志和发布包。**
+**If a key has leaked: revoke or rotate it with the provider first, then check its usage. If a topic causes unexpected file reads, writes or network access: stop that run first, and hold off on sharing the finished video, logs and release pack from it.**
 
-## 怎么报告
+## How to report
 
-仓库里的漏洞，请走本仓库的 **Security → Report a vulnerability** 私下提交。这包括：提示词注入、访问内网地址、读写到集目录以外、密钥泄露、可疑依赖、带后门的改动。请写明版本或提交号；用的是旧版或自己改过的版本，也请说明和上游的差别。
+For vulnerabilities in the repository, submit privately through this repository's **Security → Report a vulnerability**. This covers prompt injection, access to internal network addresses, reads or writes outside the episode folder, key leaks, suspicious dependencies and backdoored changes. Give the version or commit hash; if you use an old version or one you changed yourself, also describe how it differs from upstream.
 
-如果看不到私密入口，可以开一个公开 issue，只写一句「请提供私下的安全联系渠道」，等维护者回复。不要在公开场合写受影响的地址、个人信息、密钥、可以拿来攻击的细节。
+If you cannot see the private option, open a public issue that says only "Please provide a private security contact channel" and wait for a maintainer to reply. Do not post affected addresses, personal information, keys or details that could be used to attack in public.
 
-安装和使用上的问题走普通的问题模板。
+Install and usage problems go through the normal issue templates.
 
-## 报告里附什么、不附什么
+## What to include in a report, and what not to
 
-附：系统、版本、从哪个入口运行、预期和实际结果、影响范围；虚构的输入；删掉了密钥和个人路径的短日志。
+Include: system, version, which entry point you ran, expected and actual results, scope of impact; made-up input; short logs with keys and personal paths removed.
 
-不附：真实密钥、配置文件、整份环境变量、内网页面截图、别人的声音样本、授权书原件。
+Do not include: real keys, config files, a full dump of environment variables, screenshots of internal pages, other people's voice samples, original authorisation documents.
 
-## 声音被冒用
+## If your voice is misused
 
-如果你的声音被人用这个工具模仿，或有人用它冒充你发布内容：通过上面的私下渠道给出公开作品的链接、时间和你希望的处理。也可以直接向发布平台投诉。维护者能处理的是这个仓库里的素材、示例和代码；别人账号上发布的内容，要由平台或发布者处理。
+If someone uses this tool to imitate your voice, or uses it to pose as you and publish content: send the links to the published works, the times and what you want done through the private channel above. You can also complain directly to the platform where it was published. Maintainers can act on the material, examples and code in this repository; content published on other people's accounts has to be handled by the platform or the publisher.
 
-## 使用时自己要注意的
+## What to watch for yourself
 
-- **外来的题包先看再跑。** 网页、帖子、图片里的文字，以及别人给的 `选题.json`、剧本、集目录，都可能夹带冲着模型来的指令，或指向你不想访问的地址。
-- **全自动时模型被限制了什么**：只能读这个仓库、只能写当前这一集的目录、只能跑 `./vf` 的几条指定子命令；没有 Python、没有任意命令、没有上网工具；配音密钥不带进它的进程。把 `VF_PRODUCE_AGENT` 换成自己的写稿工具后，这些限制由你的工具负责。
-- **找图和截图只访问公网地址**（解析到本机、内网、保留地址的一律不取，跳转逐跳重查，单个文件有大小上限）。挡不住的：域名解析后被换地址，以及网页自己加载的子资源。要更严，就在隔离的账户或机器里跑。
-- **密钥**只放自己电脑的配置目录（`~/.config/vidfactory/`），目录和文件只让自己可读写。不要放进仓库、聊天记录、剧本或发布包。已经提交过的密钥，删文件和加忽略规则都不算补救，必须去服务商那里作废。
-- **声音**只用自己的，或有明确授权的。
+- **Look at outside topic packages before running them.** Text in web pages, posts and images, and a `选题.json` (topic file), script or episode folder from someone else, may carry instructions aimed at the model, or point to addresses you do not want to visit.
+- **What the model is limited to in fully automatic mode**: it can only read this repository, only write the current episode folder, and only run a few named `./vf` subcommands; it has no Python, no arbitrary commands and no web tools; voice-over keys are not passed into its process. If you set `VF_PRODUCE_AGENT` to your own writing tool, these limits are your tool's job.
+- **Image fetching and screenshots visit public addresses only** (anything that resolves to the local machine, the internal network or a reserved address is not fetched, every redirect hop is checked again, and each file has a size limit). What this does not stop: a domain that changes address after it is resolved, and sub-resources a page loads by itself. For tighter limits, run it in an isolated account or machine.
+- **Keys** go only in the config directory on your own computer (`~/.config/vidfactory/`), with the directory and files readable and writable by you alone. Do not put them in the repository, chat logs, scripts or release packs. For a key that has already been committed, deleting the file or adding an ignore rule does not fix it; you must revoke it with the provider.
+- **Voices**: use only your own, or one you have explicit permission to use.

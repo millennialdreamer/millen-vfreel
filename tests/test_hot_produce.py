@@ -1,4 +1,5 @@
 import pytest
+from pages import either, zh_page
 import json
 
 from vidfactory.hot import produce
@@ -143,11 +144,11 @@ def test_fast_voice_sets_quick_narration(tmp_path, monkeypatch):
 
 
 def test_script_prompt_reads_script_page_only_no_base():
-    # 剧本那步只读 1-剧本.md，不选底座、不挑图；四段结构写在技能页里
+    # 剧本那步只读 1-script.md，不选底座、不挑图；四段结构写在技能页里
     p = produce.script_prompt("s", 1)
-    assert "1-剧本.md" in p and "不写顶层 base" in p
-    assert "3-底座.md" not in p and "2-素材.md" not in p
-    page = (produce.SKILL / "1-剧本.md").read_text("utf-8")
+    assert any(n in p for n in either("1-script.md")) and "不写顶层 base" in p
+    assert not any(n in p for n in either("3-base.md") + either("2-material.md"))
+    page = zh_page("1-script.md").read_text("utf-8")
     assert page.index("**新闻**") < page.index("**分析**") < page.index("**升华**") < page.index("**回到新闻**")
 
 
@@ -252,9 +253,10 @@ def test_plain_caps_and_collage_index(tmp_path):
 def test_scene_prompt_material_then_base_then_shots():
     p = produce.scene_prompt("hot1126-x")
     assert "不写任何代码" in p and "text、tts_text、claims" in p
-    assert p.index("2-素材.md") < p.index("3-底座.md") < p.index("4-画面.md") < p.index("4b-封面.md")   # 封面最后做，和标题配成一对
-    for page in ("2-素材.md", "3-底座.md", "4-画面.md", "6-自审.md"):
-        assert (produce.SKILL / page).exists()
+    at = lambda name: min(p.index(n) for n in either(name) if n in p)
+    assert at("2-material.md") < at("3-base.md") < at("4-shots.md") < at("4b-cover.md")   # 封面最后做，和标题配成一对
+    for page in ("2-material.md", "3-base.md", "4-shots.md", "6-review.md"):
+        assert zh_page(page).exists() and any((produce.SKILL / n).exists() for n in either(page))
 
 
 def test_fetch_material_drops_search_images_off_topic(tmp_path, monkeypatch):

@@ -75,8 +75,8 @@ def run(out: Callable[[str], object] = print) -> int:
         out("  ✗ " + str(exc).replace("\n", "\n    "))
     names = catalog.local_names()
     optional(not qwen3.ready(), "本机配音模型", "没装（推荐，不花钱：Apple 芯片的 Mac 跑 ./setup-voice.sh 一条命令装好）")
-    optional(bool(names), f"本机声音 {len(names)} 个", "还没有（想用自己的声音才需要：见技能的 声音/用自己的本机声音.md）")
-    optional(not volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts"), "火山引擎钥匙（新版音色）", "没放（见技能的 声音/怎么开通和付费.md）")
+    optional(bool(names), f"本机声音 {len(names)} 个", "还没有（想用自己的声音才需要：见技能的 voice/your-own-voice.md）")
+    optional(not volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts"), "火山引擎钥匙（新版音色）", "没放（见技能的 voice/paid-voices.md）")
     optional(not volc.ready("BV701_streaming"), "火山引擎钥匙（老版音色）", "没放")
     optional(not azure.ready(), "微软语音钥匙", "没放")
     if not (volc.ready("zh_male_jieshuoxiaoming_uranus_bigtts") and volc.ready("BV701_streaming") and azure.ready()):
