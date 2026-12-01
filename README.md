@@ -60,8 +60,8 @@ cd factreel
 | 系统 | 要装的 | 状态 |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | 实测跑通。Apple 芯片的 Mac 推荐再跑 `./setup-voice.sh` 装免费的本机声音；没配任何声音时用系统自带的 `say` 朗读（只够试跑） |
-| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 线上每周一在全新的 Ubuntu 24.04 上从零安装、把三条示例片各出一遍（`.github/workflows/smoke.yml`）。本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
-| Windows | 原生不支持（入口是 shell 脚本）。用 WSL2（Windows 自带的 Linux），在里面按 Ubuntu 那行装；渲染用的浏览器还要几样系统库，清单在 `.github/workflows/smoke.yml` 的 Windows 那段 | 线上每周一在 Windows 的 WSL（Ubuntu 24.04）里从零安装、出一条中文示例片 |
+| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 2026-12-01 在全新的 Ubuntu 24.04 云端机器上从零安装、把三条示例片各出了一遍（`.github/workflows/smoke.yml`，要再验时在 Actions 里手动点）。本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
+| Windows | 原生不支持（入口是 shell 脚本）。用 WSL2（Windows 自带的 Linux），在里面按 Ubuntu 那行装；渲染用的浏览器还要几样系统库，清单在 `.github/workflows/smoke.yml` 的 Windows 那段 | 2026-12-01 在全新的 Windows 云端机器的 WSL（Ubuntu 24.04）里从零安装、出了一条中文示例片 |
 
 装完跑 `./vf doctor`，它会列出必需的齐不齐、现在出片会用哪个声音、哪些可选的没装。
 

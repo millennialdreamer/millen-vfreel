@@ -1,19 +1,9 @@
 name: 出片冒烟（Linux、Windows）
 
 # 从零装环境，再用系统朗读 + 程序垫乐把三条示例各出一遍。
-# 出一条要十几分钟，所以不跟每次提交跑：手动点、每周一跑一次、改了安装脚本时跑。
+# 只手动跑（GitHub 网页 Actions 里点 Run workflow）：不定时、不跟提交跑。
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 1 * * 1"
-  push:
-    branches: [main]
-    paths:
-      - setup.sh
-      - vf
-      - requirements.txt
-      - vidfactory/visual/remotion/package-lock.json
-      - .github/workflows/smoke.yml
 
 permissions:
   contents: read
