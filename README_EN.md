@@ -1,16 +1,16 @@
-<p align="center"><img src="docs/media/cover-en.png" alt="FactReel: one topic in, a sourced vertical explainer out" width="880"></p>
+<p align="center"><img src="docs/media/cover-en.png" alt="millen-vfreel: one topic in, a sourced vertical explainer out" width="880"></p>
 
 <p align="center">English · <a href="README.md">中文</a></p>
 
-# FactReel
+# millen-vfreel
 
 **Give it a topic. Get a 30–90 second vertical explainer video. Every frame is drawn by code, and every factual line has to carry a registered source or the checks fail.**
 
-[![CI](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml)
+[![CI](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/vf-make/SKILL.md)
+[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/millen-vfreel/SKILL.md)
 
 <table align="center">
 <tr>
@@ -26,13 +26,13 @@
 
 - **What you give it:** a topic, a news URL, or a script you already wrote.
 - **What you get:** a publish package in `dist/<episode>/` with a 1080×1920 video, a cover image, subtitles, a source list and post copy. Uploading is up to you.
-- **What it is:** a Claude Code skill (named `vf-make`) plus a command-line pipeline (`./vf`). You decide three things: which topic, which angle, how deep.
+- **What it is:** a Claude Code skill (named `millen-vfreel`) plus a command-line pipeline (`./vf`). You decide three things: which topic, which angle, how deep.
 
 ## Your first example video in a few minutes
 
 ```bash
-git clone https://github.com/millennialdreamer/factreel.git
-cd factreel
+git clone https://github.com/millennialdreamer/millen-vfreel.git
+cd millen-vfreel
 ./setup.sh
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
@@ -73,7 +73,7 @@ Then run `./vf doctor`. It lists what is required, which voice a run would use r
 
 To make your own video, open Claude Code in the repo and say (the skill is written in Chinese, so the Chinese prompt is the tested one):
 
-> 用 FactReel 做一条片：<topic or news URL>
+> 用 millen-vfreel 做一条片：<topic or news URL>
 
 ## How a video gets made
 
@@ -103,7 +103,7 @@ So: **it does not promise a polished video in one go. Watch and listen to the re
 
 | Entry | How | For whom |
 |---|---|---|
-| One sentence in Claude Code | In the repo, say "用 FactReel 做一条片：<topic or URL>" | You want to discuss angle and depth as you go |
+| One sentence in Claude Code | In the repo, say "用 millen-vfreel 做一条片：<topic or URL>" | You want to discuss angle and depth as you go |
 | One command, fully automatic | `./vf hot produce --local <topic.json>`. Script writing, shot layout and review call your local `claude` CLI. Add `--no-agent` to skip the model; this requires a finished `episodes/<episode>/script.json` | You already have a topic file or a finished script |
 | Step by step | `./vf new <episode> --title "…"` → fill in `script.json` (including the top-level `base` and each line's `visual`) → `./vf validate <episode>` → `./vf scriptlint <episode>` → `./vf facts <episode>` → `./vf tts <episode>` → `./vf visuals <episode>` → `./vf mux <episode>` → `./vf qa <episode>` → `./vf publish <episode>` | You want to inspect every stage |
 
@@ -121,9 +121,9 @@ The program walks a fixed order, uses the first voice that works, and records "p
 
 | Route | What you need | Cost | Notes |
 |---|---|---|---|
-| **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `.venv/bin/python tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/vf-make/声音/本机开源声音.md) (Chinese) |
-| Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `.venv/bin/python tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/vf-make/声音/怎么开通和付费.md) (Chinese). The integrations follow the official docs and have tests, but **have never been called with real keys** |
-| Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/vf-make/声音/用自己的本机声音.md) (Chinese) |
+| **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `.venv/bin/python tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/millen-vfreel/声音/本机开源声音.md) (Chinese) |
+| Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `.venv/bin/python tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/millen-vfreel/声音/怎么开通和付费.md) (Chinese). The integrations follow the official docs and have tests, but **have never been called with real keys** |
+| Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/millen-vfreel/声音/用自己的本机声音.md) (Chinese) |
 | System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only, and slow: the Japanese example runs 107 s with `espeak-ng` versus 63 s with the local preset voice |
 
 Use only your own voice or a voice you have explicit permission to use. An open-source model licence does not give you the right to imitate a person.
@@ -180,7 +180,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 **Can I just use news photos?** Registering such an image as "新闻引用" (news quotation) in the script is an internal usage label. **It does not mean you have a licence.** Prefer your own images and images that are clearly public domain or licensed for your use. Whether someone else's news photo counts as permitted quotation depends on the case and the jurisdiction; if unsure, do not use it. Clear rights first for commercial, advertising or client work.
 
-**Does it add an AI label?** No. FactReel writes no AI label or metadata. Before publishing, check the law where you are and the platform's current rules, declare AI-generated content yourself, and use the platform's labelling feature. Do not remove, hide or alter existing labels. Check especially when AI voice, AI music or AI-written scripts are involved.
+**Does it add an AI label?** No. millen-vfreel writes no AI label or metadata. Before publishing, check the law where you are and the platform's current rules, declare AI-generated content yourself, and use the platform's labelling feature. Do not remove, hide or alter existing labels. Check especially when AI voice, AI music or AI-written scripts are involved.
 
 **Can it make English or Japanese videos?** Yes. Fully automatic: put `"lang": "en"` or `"ja"` at the top of `选题.json` and the model writes the script in that language. Your own script: set the same `lang` at the top of `script.json` and write the narration, the on-screen text and the cover lines in that language. `demo-en-transformer-attention` and `demo-ja-moon-tidal-lock` are there to copy from. The voice is the speaker of that language in the local open-source model (`ryan` for English, `ono_anna` for Japanese). Each language's rules (reading speed, line length, hook and preachy-ending words) live in one place, the language pack in `vidfactory/lang.py`; the numbers are starting values measured on real runs.
 
@@ -223,5 +223,5 @@ The project's own code and documentation are released under Apache-2.0; see [LIC
 ## More
 
 - [Topic file format](docs/选题格式.md) · [Script fields](docs/script-schema.md) (Chinese)
-- [The nine skill pages](.claude/skills/vf-make/SKILL.md) (Chinese)
+- [The nine skill pages](.claude/skills/millen-vfreel/SKILL.md) (Chinese)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

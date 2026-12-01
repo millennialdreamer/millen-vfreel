@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """音色清单巡检：对着火山引擎官方公开的音色表，查清单里每个编号还在不在、官方名变没变。不读钥匙、不调用配音接口、不花钱。
 
-    .venv/bin/python tools/voices_check.py .claude/skills/vf-make/声音/清单.json
+    .venv/bin/python tools/voices_check.py .claude/skills/millen-vfreel/声音/清单.json
 只报告，不自动改清单；文档取不到时写「没核实」，不把取不到当成下线。建议发版前和每月跑一次。
 """
 from __future__ import annotations

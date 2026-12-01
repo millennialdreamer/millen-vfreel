@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-PAID=".claude/skills/vf-make/声音/怎么开通和付费.md"
+PAID=".claude/skills/millen-vfreel/声音/怎么开通和付费.md"
 if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
   die "这套本机声音只能在 Apple 芯片的 Mac 上跑（模型用的是 MLX）。这台机器请用付费官方音色（一条片约一毛钱，放好钥匙就能用，见 $PAID），或者先用系统朗读试跑。"
 fi
@@ -128,5 +128,5 @@ echo
 echo "装好了。以后出片默认用预置音色 ryan。"
 echo "  看有哪些音色：.venv/bin/python tools/voices.py list"
 echo "  换一个：      .venv/bin/python tools/voices.py use uncle_fu"
-[ "$CLONE" -eq 1 ] && echo "  用自己的声音：见 .claude/skills/vf-make/声音/用自己的本机声音.md 第 2 步起"
+[ "$CLONE" -eq 1 ] && echo "  用自己的声音：见 .claude/skills/millen-vfreel/声音/用自己的本机声音.md 第 2 步起"
 echo "  付费官方音色（抖音常见的那批解说声，一条片约一毛钱）：见 $PAID"

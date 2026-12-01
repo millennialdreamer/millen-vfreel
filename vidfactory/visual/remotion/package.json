@@ -2,7 +2,7 @@
   "name": "vidfactory-remotion",
   "version": "0.2.0",
   "private": true,
-  "description": "vf-make 画面层：React 组件 + Remotion 渲染",
+  "description": "millen-vfreel 画面层：React 组件 + Remotion 渲染",
   "license": "Apache-2.0",
   "scripts": {
     "studio": "remotion studio src/index.ts --no-open",

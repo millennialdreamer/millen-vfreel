@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""选配音音色：抖音、剪映上最常见的那批原声，清单和试听在 .claude/skills/vf-make/声音/。
+"""选配音音色：抖音、剪映上最常见的那批原声，清单和试听在 .claude/skills/millen-vfreel/声音/。
 
     .venv/bin/python tools/voices.py list              # 列出能选的音色、各自要哪把钥匙、现在能不能用
     .venv/bin/python tools/voices.py use 解说小帅       # 这台机器以后出片都用它（存在 ~/.config/vidfactory/voice.txt）

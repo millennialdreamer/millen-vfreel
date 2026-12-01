@@ -18,7 +18,7 @@ speaker 写中文名（见 VOICES）或直接写官方的 voice_type；speed 是
 - 老版（编号以 BV 开头，如解说小帅 BV411_streaming、擎苍 BV701_streaming，剪映里一大半是这批）走老接口 /api/v1/tts
   （docs/6561/79820、79823）：必须有 VOLC_TTS_APP_ID 和 VOLC_TTS_ACCESS_KEY 两个值，集群 volcano_tts；
   官方说标免费的音色除 BV001、BV002 外也要先在控制台给这个音色下单（付 0 元），不然报 access denied。
-按名字选音色见 vidfactory/tts/catalog.py 和技能目录 .claude/skills/vf-make/声音/清单.json。
+按名字选音色见 vidfactory/tts/catalog.py 和技能目录 .claude/skills/millen-vfreel/声音/清单.json。
 """
 from __future__ import annotations
 import base64
@@ -110,7 +110,7 @@ def auth_headers() -> dict[str, str]:
     if keys.get("VOLC_TTS_APP_ID") and keys.get("VOLC_TTS_ACCESS_KEY"):
         return {"X-Api-App-Id": keys["VOLC_TTS_APP_ID"], "X-Api-Access-Key": keys["VOLC_TTS_ACCESS_KEY"]}
     raise StageError("火山引擎配音还没有钥匙：在火山引擎控制台开通「豆包语音」拿到 API Key，"
-                     f"写进 {KEY_FILE}（一行 VOLC_TTS_API_KEY=你的值）或设成同名环境变量。做法见 .claude/skills/vf-make/5-声音.md")
+                     f"写进 {KEY_FILE}（一行 VOLC_TTS_API_KEY=你的值）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-声音.md")
 
 
 def classic_keys() -> tuple[str, str, str]:
@@ -119,7 +119,7 @@ def classic_keys() -> tuple[str, str, str]:
     if keys.get("VOLC_TTS_APP_ID") and keys.get("VOLC_TTS_ACCESS_KEY"):
         return keys["VOLC_TTS_APP_ID"], keys["VOLC_TTS_ACCESS_KEY"], keys.get("VOLC_TTS_CLUSTER") or "volcano_tts"
     raise StageError("这个音色是火山引擎的老版音色（编号以 BV 开头），要两个值才能调：在火山引擎控制台「豆包语音」拿到 APP ID 和 Access Token，"
-                     f"写进 {KEY_FILE}（两行：VOLC_TTS_APP_ID=…… 和 VOLC_TTS_ACCESS_KEY=……），并在控制台给这个音色下单。做法见 .claude/skills/vf-make/5-声音.md")
+                     f"写进 {KEY_FILE}（两行：VOLC_TTS_APP_ID=…… 和 VOLC_TTS_ACCESS_KEY=……），并在控制台给这个音色下单。做法见 .claude/skills/millen-vfreel/5-声音.md")
 
 
 def ready(speaker: str = DEFAULT_SPEAKER) -> str:

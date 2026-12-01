@@ -39,7 +39,7 @@ def keys() -> tuple[str, str]:
     if k.get("AZURE_TTS_KEY") and k.get("AZURE_TTS_REGION"):
         return k["AZURE_TTS_KEY"], k["AZURE_TTS_REGION"]
     raise StageError("微软配音还没有钥匙：在 Azure 门户建一个「语音服务」资源，把密钥和区域写进 "
-                     f"{KEY_FILE}（两行：AZURE_TTS_KEY=…… 和 AZURE_TTS_REGION=……）或设成同名环境变量。做法见 .claude/skills/vf-make/5-声音.md")
+                     f"{KEY_FILE}（两行：AZURE_TTS_KEY=…… 和 AZURE_TTS_REGION=……）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-声音.md")
 
 
 def ready(speaker: str = DEFAULT_SPEAKER) -> str:

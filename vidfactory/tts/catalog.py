@@ -1,6 +1,6 @@
 """可选的配音音色清单——抖音、剪映上最常见的那批原声，谁拿到技能都能按名字选。
 
-清单和试听文件跟着技能走：.claude/skills/vf-make/声音/清单.json、试听/<名字>.m4a、全部原声试听.mp4。
+清单和试听文件跟着技能走：.claude/skills/millen-vfreel/声音/清单.json、试听/<名字>.m4a、全部原声试听.mp4。
 选哪个是每个人自己的事，不写进技能：
     一条片单独指定：script.json 里写  "voice_pick": "解说小帅"
     这台机器的默认：tools/voices.py use 解说小帅   （存在 ~/.config/vidfactory/voice.txt）
@@ -17,7 +17,7 @@ import shutil
 from pathlib import Path
 from ..util import StageError
 
-DIR = Path(__file__).resolve().parents[2] / ".claude/skills/vf-make/声音"
+DIR = Path(__file__).resolve().parents[2] / ".claude/skills/millen-vfreel/声音"
 PICK_FILE = Path(os.environ.get("VF_VOICE_FILE") or Path.home() / ".config/vidfactory/voice.txt")
 
 
@@ -127,8 +127,8 @@ PRESET = {"provider": "qwen3", "speaker": "ryan"}
 SAY = {"provider": "say", "voice": "Tingting", "rate": 240}   # 190 实测约 3.7 字/秒，像念稿；240 接近快口播
 NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
   1. 免费的本机开源声音（推荐，Apple 芯片的 Mac）：在仓库根目录跑 ./setup-voice.sh，一条命令装好，约 4.5GB；
-     想用自己的声音，再看 .claude/skills/vf-make/声音/用自己的本机声音.md；
-  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/vf-make/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
+     想用自己的声音，再看 .claude/skills/millen-vfreel/声音/用自己的本机声音.md；
+  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/millen-vfreel/声音/怎么开通和付费.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
   3. 系统朗读（只够试跑）：macOS 自带 say；Linux 装 espeak-ng（Ubuntu：sudo apt install espeak-ng）。这台机器上两个都没找到。
 装好后跑 ./vf doctor 看「声音」那一块。"""
 

@@ -1,16 +1,16 @@
-<p align="center"><img src="docs/media/cover.png" alt="FactReel：一句话热点，一条带出处的竖屏解说片" width="880"></p>
+<p align="center"><img src="docs/media/cover.png" alt="millen-vfreel：一句话热点，一条带出处的竖屏解说片" width="880"></p>
 
 <p align="center"><a href="README_EN.md">English</a> · 中文</p>
 
-# FactReel
+# millen-vfreel
 
 **一句话热点 → 一条 30–90 秒竖屏解说片。画面全是代码画的；事实句都登记出处，没登记的过不了检查。**
 
-[![CI](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/factreel/actions/workflows/ci.yml)
+[![CI](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
 [![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/vf-make/SKILL.md)
+[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/millen-vfreel/SKILL.md)
 
 <table align="center">
 <tr>
@@ -24,13 +24,13 @@
 
 - **给它什么**：一个题目、一个新闻网址，或者一篇写好的稿子。
 - **拿到什么**：`dist/<集名>/` 里一个发布包——1080×1920 成片、封面、字幕、出处清单、发布文案。上传由你手动做。
-- **它是什么**：一个 Claude Code 技能（技能名 `vf-make`）加一条命令行流水线（命令 `./vf`）。你只定三件事：做哪个题、从哪个角度讲、讲多深。
+- **它是什么**：一个 Claude Code 技能（技能名 `millen-vfreel`）加一条命令行流水线（命令 `./vf`）。你只定三件事：做哪个题、从哪个角度讲、讲多深。
 
 ## 几分钟出第一条示例片
 
 ```bash
-git clone https://github.com/millennialdreamer/factreel.git
-cd factreel
+git clone https://github.com/millennialdreamer/millen-vfreel.git
+cd millen-vfreel
 ./setup.sh
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
@@ -69,7 +69,7 @@ cd factreel
 
 然后做你自己的片。在仓库目录打开 Claude Code，说：
 
-> 用 FactReel 做一条片：<题目或新闻网址>
+> 用 millen-vfreel 做一条片：<题目或新闻网址>
 
 ## 一条片怎么做出来
 
@@ -97,7 +97,7 @@ cd factreel
 
 | 入口 | 怎么用 | 适合谁 |
 |---|---|---|
-| 在 Claude Code 里说一句话 | 在仓库目录说「用 FactReel 做一条片：<题目或新闻网址>」 | 想边做边商量角度和深度 |
+| 在 Claude Code 里说一句话 | 在仓库目录说「用 millen-vfreel 做一条片：<题目或新闻网址>」 | 想边做边商量角度和深度 |
 | 一条命令全自动 | `./vf hot produce --local <选题.json>`。写稿、排画面、看片三步调用本机的 `claude` 命令行。加 `--no-agent` 不调用模型，要求 `episodes/<集名>/script.json` 已经写好 | 已有选题文件或写好的剧本 |
 | 手动一步步来 | `./vf new <集名> --title "标题"` → 填 `script.json`（含顶层 `base` 和每句 `visual`）→ `./vf validate <集名>` → `./vf scriptlint <集名>` → `./vf facts <集名>` → `./vf tts <集名>` → `./vf visuals <集名>` → `./vf mux <集名>` → `./vf qa <集名>` → `./vf publish <集名>` | 想逐步检查、自己排镜头 |
 
@@ -115,9 +115,9 @@ cd factreel
 
 | 路线 | 需要什么 | 费用 | 说明 |
 |---|---|---|---|
-| **本机开源声音（推荐）** | Apple 芯片的 Mac。`./setup-voice.sh` 一条命令装好 Qwen3-TTS（MLX 版，Apache-2.0）和听写核对用的模型，下载约 4.5GB | 免费。不用密钥，出片时不联网 | 自带 7 个预置音色，默认 `ryan`；`.venv/bin/python tools/voices.py use <名字>` 换。安装脚本在一份全新克隆里从头真跑过一遍，只在一台机器上验证过。见 [本机开源声音](.claude/skills/vf-make/声音/本机开源声音.md) |
-| 付费官方音色 | 任何系统都行。火山引擎或微软的账号和密钥；密钥放自己电脑的配置目录，不进仓库。放好后 `.venv/bin/python tools/voices.py use <名字>`，以后出片直接用 | 很便宜：火山引擎新版 3 元/万字，一条片约 300 字、约一毛钱，试用期送 2 万字；微软免费档每月 50 万字符。火山引擎老版 5.5 元/千次（其中不在赠送名单的音色转正式版后要另付 1000 元/音色/月，选音色时避开就行）。以服务商当前控制台为准 | 抖音、剪映上常听到的 21 个解说音色，开通步骤和每个多少钱见 [官方音色与费用](.claude/skills/vf-make/声音/怎么开通和付费.md)。接口按官方文档实现并有测试，**没用真实密钥调用过** |
-| 自己的声音 | 上面的本机模型加一个复刻版模型（`./setup-voice.sh --clone`），再放一段自己的录音或已获授权的录音 | 免费 | 见 [用自己的本机声音](.claude/skills/vf-make/声音/用自己的本机声音.md) |
+| **本机开源声音（推荐）** | Apple 芯片的 Mac。`./setup-voice.sh` 一条命令装好 Qwen3-TTS（MLX 版，Apache-2.0）和听写核对用的模型，下载约 4.5GB | 免费。不用密钥，出片时不联网 | 自带 7 个预置音色，默认 `ryan`；`.venv/bin/python tools/voices.py use <名字>` 换。安装脚本在一份全新克隆里从头真跑过一遍，只在一台机器上验证过。见 [本机开源声音](.claude/skills/millen-vfreel/声音/本机开源声音.md) |
+| 付费官方音色 | 任何系统都行。火山引擎或微软的账号和密钥；密钥放自己电脑的配置目录，不进仓库。放好后 `.venv/bin/python tools/voices.py use <名字>`，以后出片直接用 | 很便宜：火山引擎新版 3 元/万字，一条片约 300 字、约一毛钱，试用期送 2 万字；微软免费档每月 50 万字符。火山引擎老版 5.5 元/千次（其中不在赠送名单的音色转正式版后要另付 1000 元/音色/月，选音色时避开就行）。以服务商当前控制台为准 | 抖音、剪映上常听到的 21 个解说音色，开通步骤和每个多少钱见 [官方音色与费用](.claude/skills/millen-vfreel/声音/怎么开通和付费.md)。接口按官方文档实现并有测试，**没用真实密钥调用过** |
+| 自己的声音 | 上面的本机模型加一个复刻版模型（`./setup-voice.sh --clone`），再放一段自己的录音或已获授权的录音 | 免费 | 见 [用自己的本机声音](.claude/skills/millen-vfreel/声音/用自己的本机声音.md) |
 | 系统朗读 | macOS 自带 `say`；Linux 装 `espeak-ng` | 免费 | 只够试跑，念得慢：同一条日文示例，用 `espeak-ng` 是 107 秒，用本机预置音色是 63 秒 |
 
 只用自己的声音，或你有明确授权的声音。模型的开源许可不等于你有权模仿某个人的声音。
@@ -174,7 +174,7 @@ cd factreel
 
 **新闻图片能直接用吗？** 剧本里把这类图登记成「新闻引用」只是内部的用途标签，**不代表你已经获得授权**。优先用自己的图、明确公有领域或许可允许的图；别人的新闻照片是否属于合理引用要逐案判断，拿不准就不用。商用、广告、客户项目先确认权利。
 
-**成片会自动加 AI 标识吗？** 不会。FactReel 不写入任何 AI 标识或元数据。发布前按所在地法规和平台当前规则判断并主动声明，使用平台提供的标识功能；不要删除、遮挡或篡改已有标识。用了 AI 配音、AI 配乐或 AI 写稿时尤其要查。
+**成片会自动加 AI 标识吗？** 不会。millen-vfreel 不写入任何 AI 标识或元数据。发布前按所在地法规和平台当前规则判断并主动声明，使用平台提供的标识功能；不要删除、遮挡或篡改已有标识。用了 AI 配音、AI 配乐或 AI 写稿时尤其要查。
 
 **能做英文、日文片吗？** 能。全自动：`选题.json` 顶层写 `"lang": "en"` 或 `"ja"`，模型就用那种语言写稿。自己写稿：`script.json` 顶层写同样的 `lang`，旁白、屏幕上的字、封面字都用那种语言。仓库带的 `demo-en-transformer-attention`、`demo-ja-moon-tidal-lock` 可以照着改。声音用本机开源模型里那种语言的说话人（英文 `ryan`、日文 `ono_anna`）。每种语言的规矩（念多快、一句多长、钩子和说教的词）收在语言包 `vidfactory/lang.py` 一处，数字是按实跑定的起步值。
 
@@ -217,6 +217,6 @@ cd factreel
 ## 相关文档
 
 - [选题文件格式](docs/选题格式.md) · [剧本字段](docs/script-schema.md)
-- [九页制作规矩（技能页）](.claude/skills/vf-make/SKILL.md)
-- [配音与声音配置](.claude/skills/vf-make/5-声音.md) · [素材筛选规矩](.claude/skills/vf-make/2-素材.md)
+- [九页制作规矩（技能页）](.claude/skills/millen-vfreel/SKILL.md)
+- [配音与声音配置](.claude/skills/millen-vfreel/5-声音.md) · [素材筛选规矩](.claude/skills/millen-vfreel/2-素材.md)
 - [更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [安全](SECURITY.md)

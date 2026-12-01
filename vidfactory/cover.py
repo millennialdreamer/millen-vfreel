@@ -1,5 +1,5 @@
 """发布封面：自动定主体、查毛病、单独渲一张。
-长什么样在 vidfactory/visual/remotion/src/shots/cover.tsx（统一骨架 + 五种主体）；规矩在 .claude/skills/vf-make/4b-封面.md。
+长什么样在 vidfactory/visual/remotion/src/shots/cover.tsx（统一骨架 + 五种主体）；规矩在 .claude/skills/millen-vfreel/4b-封面.md。
 这里做三件事：plan 把剧本写的 cover 补全成能渲的一份（没写就自己凑一张，不再截成片的帧）；check 查字数、夸张词、
 封面上的数有没有出处、封面大字和标题是不是在说同一句话；render / thumb 渲封面和主页格子那么大的小图。"""
 from __future__ import annotations

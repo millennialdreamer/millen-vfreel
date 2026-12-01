@@ -3,7 +3,7 @@
 `./vf hot produce --local <选题.json>` 拿一份本地选题直接做，不连任何云端；
 带了云端选题工作台（可选外挂）时，不带参数就拉工作台上标了「要做」、本机还没做完的题，每到一步把进度写回去。
 一次只做一条，按 剧本 → 配音 → 画面 → 出片 → 自审 → 打包 推进。
-规矩全在 .claude/skills/vf-make/，这里不另抄一份：写剧本、排画面、看片交给本机的 claude 命令行（可换，见 _codex），只许写本集目录；机器检查不过就把报错喂回去重写一次，还不过就停在这一步等人。
+规矩全在 .claude/skills/millen-vfreel/，这里不另抄一份：写剧本、排画面、看片交给本机的 claude 命令行（可换，见 _codex），只许写本集目录；机器检查不过就把报错喂回去重写一次，还不过就停在这一步等人。
 发布包打好后状态是「待你看」：上传由人手动（平台风控，而且要手动勾「内容由 AI 生成」）。
 """
 from __future__ import annotations
@@ -212,7 +212,7 @@ def domestic(*urls: str | None) -> bool:
 def fetch_material(topic: dict, ep: Path, limit: int = 14) -> int:
     """把素材包里的图下进本集 assets/素材/，清单标清
     每张是「原文」配图（这条新闻自己的图）还是「搜索」来的同类图、属于视频结构哪一段、用什么词搜到的；
-    相关视频只记链接当参考，不下载。规矩见 .claude/skills/vf-make/2-素材.md。"""
+    相关视频只记链接当参考，不下载。规矩见 .claude/skills/millen-vfreel/2-素材.md。"""
     mat = topic.get("material")
     if isinstance(mat, str):
         try:
@@ -391,7 +391,7 @@ def write_collage_index(scenes: Path, ep: Path) -> None:
         f"export const scenes: SceneRegistry = collageScenes({json.dumps(ids)});\n", "utf-8")
 
 
-SKILL = ROOT / ".claude" / "skills" / "vf-make"   # 11-28 起：规矩只写在技能这几页，程序只叫模型去读，不在这里另写一份
+SKILL = ROOT / ".claude" / "skills" / "millen-vfreel"   # 11-28 起：规矩只写在技能这几页，程序只叫模型去读，不在这里另写一份
 VF = "../../vf"      # 模型的当前目录是 episodes/<slug>/，它只被允许跑这个写法的几条子命令（见 claude_cmd）
 TOOLS_NOTE = "你能跑的命令只有 ../../vf 的 validate / facts / scriptlint / shot / cover / asset page / asset grab 这几条，别的命令（python3、curl、cd 等）都会被拒绝，不要试；技能页里写的 ./vf 在这里都写成 ../../vf。"
 

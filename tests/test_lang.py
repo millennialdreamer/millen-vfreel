@@ -112,7 +112,7 @@ def test_pack_matches_the_remotion_side_and_the_skill_page():
     fonts = (ROOT / "vidfactory/visual/remotion/src/lib/fonts.ts").read_text("utf-8")
     for f in lang.PACKS["ja"].fonts:
         assert f in fonts, f"日文字体 {f} 在 fonts.ts 里找不到"
-    page = (ROOT / ".claude/skills/vf-make/1-剧本.md").read_text("utf-8")
+    page = (ROOT / ".claude/skills/millen-vfreel/1-剧本.md").read_text("utf-8")
     for p in lang.PACKS.values():
         floor = f"{p.rate_floor:g}"
         assert floor in page and p.say_max in page, f"{p.name}的语速下限 {floor} 或大字上限 {p.say_max} 和 1-剧本.md 不一致"
@@ -191,7 +191,7 @@ def test_script_must_be_in_the_language_the_topic_asked_for(tmp_path, monkeypatc
 
 
 def test_script_length_is_estimated_per_language_against_the_depth(tmp_path):
-    page = (ROOT / ".claude/skills/vf-make/1-剧本.md").read_text("utf-8")
+    page = (ROOT / ".claude/skills/millen-vfreel/1-剧本.md").read_text("utf-8")
     for depth, (lo, hi) in scriptlint.DEPTH_SECS.items():
         assert f"{depth} {lo}–{hi} 秒" in page                     # 页上的深度档和程序是同一组数
     long_ja = ["なぜ月はいつも同じ顔なのか。" + "月は地球のまわりを回りながら、同じ速さで自分も回っている。" * 2] * 12
