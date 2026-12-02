@@ -18,7 +18,7 @@ def fake_skill(tmp_path: Path, name: str) -> Path:
 
 @pytest.fixture
 def on(monkeypatch):
-    monkeypatch.delenv("VF_SIBLINGS", raising=False)
+    monkeypatch.setenv("VF_SIBLINGS", "on")      # 这台机器的 local.env 里关着也照样打开
 
 
 def test_find_follows_the_setting(tmp_path, monkeypatch, on):
