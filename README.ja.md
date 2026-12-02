@@ -130,9 +130,9 @@ cd millen-vfreel
 
 ## millen-plotreel・millen-tunereel と一緒に使う
 
-millen のほかの 2 つのスキルは、入っていれば自動でつながり、入っていなければ何も変わりません。`./vf doctor` がどれを見つけたかを表示します。
+millen-vfreel は [millen-reels](https://github.com/millennialdreamer/millen-reels) の 3 つのスキルの一つです。ほかの 2 つは、入っていれば自動でつながり、入っていなければ何も変わりません。`./vf doctor` がどれを見つけたかを表示します。
 
-- **millen-plotreel**（物語の骨組み）：台本を書く前に一番合う解説用の骨組み（WSJ 方式、SCQA、逆ピラミッドなど）を選び、題材を各ビートに並べます。書き終えたらその規則でナレーションを確かめ、冒頭の問いが最後に答えられ、少なくとも 8 秒ごとに問いが残っているようにします。
+- **[millen-plotreel](https://github.com/millennialdreamer/millen-plotreel)**（物語の骨組み）：台本を書く前に一番合う解説用の骨組み（WSJ 方式、SCQA、逆ピラミッドなど）を選び、題材を各ビートに並べます。書き終えたらその規則でナレーションを確かめ、冒頭の問いが最後に答えられ、少なくとも 8 秒ごとに問いが残っているようにします。
 - **[millen-tunereel](https://github.com/millennialdreamer/millen-tunereel)**（音楽）：まず音楽なしの版を作り、tunereel が既存の音楽から 1 曲選び、音量を決めて敷き、セルフチェックします。作り直しのときは同じキューシートで敷き直します。プラットフォーム内でしか使えない曲は混ぜず、アップロード時にどの曲を何秒目から、どのくらいの音量で付けるかを引き渡しメモに書きます。
 
 詳しくはスキルのページの「millen のほかの 2 つのスキルと一緒に使う」の節を見てください。

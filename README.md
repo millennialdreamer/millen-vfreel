@@ -130,9 +130,9 @@ Use only your own voice or a voice you have explicit permission to use. An open-
 
 ## Works with millen-plotreel and millen-tunereel
 
-Two other millen skills plug in when they are installed; nothing changes when they are not. `./vf doctor` says which ones it found.
+millen-vfreel is one of three skills in [millen-reels](https://github.com/millennialdreamer/millen-reels). The other two plug in when they are installed; nothing changes when they are not. `./vf doctor` says which ones it found.
 
-- **millen-plotreel** (story structure): before the script is written it picks the closest explainer skeleton (WSJ formula, SCQA, inverted pyramid and others) and lays the topic into each beat. After writing, its narration check makes sure the opening question gets answered and a question stays open at least every 8 seconds.
+- **[millen-plotreel](https://github.com/millennialdreamer/millen-plotreel)** (story structure): before the script is written it picks the closest explainer skeleton (WSJ formula, SCQA, inverted pyramid and others) and lays the topic into each beat. After writing, its narration check makes sure the opening question gets answered and a question stays open at least every 8 seconds.
 - **[millen-tunereel](https://github.com/millennialdreamer/millen-tunereel)** (music): the video is made without music first, then tunereel picks one existing piece of music, sets the level, lays it under and self-checks. Rework lays the same cue sheet again. A song that may be used only inside a platform is not mixed in; the hand-off notes say which song to add when uploading, from which second and how loud.
 
 Details are in the skill page, section "Working with the other millen skills".

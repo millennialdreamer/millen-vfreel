@@ -124,9 +124,9 @@ cd millen-vfreel
 
 ## 和 millen-plotreel、millen-tunereel 一起用
 
-合集里另外两个技能装了就自动接上，没装什么都不变。`./vf doctor` 会说找到了哪个。
+millen-vfreel 是 [millen-reels](https://github.com/millennialdreamer/millen-reels) 合集三个技能里的一个。另外两个装了就自动接上，没装什么都不变。`./vf doctor` 会说找到了哪个。
 
-- **millen-plotreel**（故事骨架）：写稿前挑最贴的解说骨架（华尔街日报体、SCQA、倒金字塔等），按选题把每一拍排好；写完用它的规则查口播，保证开头的问题结尾答上、每 8 秒内都有问题悬着。
+- **[millen-plotreel](https://github.com/millennialdreamer/millen-plotreel)**（故事骨架）：写稿前挑最贴的解说骨架（华尔街日报体、SCQA、倒金字塔等），按选题把每一拍排好；写完用它的规则查口播，保证开头的问题结尾答上、每 8 秒内都有问题悬着。
 - **[millen-tunereel](https://github.com/millennialdreamer/millen-tunereel)**（配乐）：先出不带音乐的一版，tunereel 从现成的音乐里挑一首、定音量、铺上、自查；返工时按同一份点歌单重铺。只能在平台站内用的歌不混进成片，交片说明写清上传时加哪首、从第几秒起、多大声。
 
 细节见技能页「和合集里另外两个技能一起用」一节。
