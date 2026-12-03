@@ -174,10 +174,30 @@ def test_photo_notes_tell_the_reviewer_which_pictures_were_judged_texty(tmp_path
 
 def test_dress_writes_hits_for_the_camera(tmp_path):
     ep = _ep(tmp_path, [])
-    lines = [dict(_L("一", tpl="Closeup", say="大字", note="章"), speechFrames=120), dict(_L("二", tpl="Bars"), speechFrames=120)]
+    lines = [dict(_L("开场", component="newsphoto.NewsPhoto"), speechFrames=90),
+             dict(_L("一", tpl="Closeup", say="大字", note="章"), speechFrames=120), dict(_L("二", tpl="Bars"), speechFrames=120)]
     timeline._dress(ep, {"lines": lines, "fps": 30})
-    assert lines[0]["visual"]["hits"] == picture.hits(lines[0]["visual"], 4.0) == [1.2, 2.32]
-    assert lines[1]["visual"]["hits"] == []                    # 没有东西砸：镜头不顶、声音不响
+    assert "pre" not in lines[0]["visual"]                     # 满屏新闻原图第 0 帧本来就完整
+    assert lines[1]["visual"]["hits"] == picture.hits(lines[1]["visual"], 4.0) == [1.2, 2.32]
+    assert lines[2]["visual"]["hits"] == []                    # 没有东西砸：镜头不顶、声音不响
+
+
+def test_first_line_starts_settled(tmp_path):
+    # 12-04 闰秒例片：第 0 帧只有一个「2027」，说明和日期还没进场，看不出是什么新闻。第一句跳过进场，从第二拍站稳的那一刻开演。
+    ep = _ep(tmp_path, [])
+    lines = [dict(_L("2027", tpl="Slam", value="2027", sub="Leap second ends", stamp="From 20 May"), speechFrames=114),
+             dict(_L("二", tpl="Slam", value="1", sub="说明", stamp="章"), speechFrames=114)]
+    timeline._dress(ep, {"lines": lines, "fps": 30})
+    pre = lines[0]["visual"]["pre"]
+    assert pre == picture.lead_in(lines[0]["visual"], 3.8) == 1.8
+    assert "pre" not in lines[1]["visual"]                     # 只有第一句
+    whole = picture.hits({k: v for k, v in lines[0]["visual"].items() if k not in ("pre", "hits")}, 3.8)
+    assert lines[0]["visual"]["hits"] == [round(t - pre, 2) for t in whole if t - pre >= 0]   # 说明已经在场不再顶，章照样后砸
+    assert lines[0]["visual"]["hits"] and lines[0]["visual"]["hits"][0] < 1.0
+    assert picture.lead_in({"tpl": "Slam"}, 2.0) == 1.0         # 短句：开演点不超过半句
+    from pathlib import Path
+    src = (Path(picture.__file__).parent / "visual/remotion/src/explain/collage.tsx").read_text("utf-8")
+    assert "v.pre" in src                                      # 画面那边按同一个数拨钟
 
 
 def test_two_element_shots_hold_second_element_for_long_sentences():

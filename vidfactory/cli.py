@@ -295,8 +295,8 @@ def main(argv=None):
     add("cover", cmd_cover, help="单看封面：渲一张 + 主页小图，并列出程序查出的毛病")
     def cmd_plot(a):
         from . import siblings
-        lang = str(read_json(Episode(a.slug).script).get("lang") or "zh") if Episode(a.slug).script.exists() else "zh"
-        sys.exit(siblings.run_plot(Episode(a.slug).dir, a.tool, a.args, lang))
+        ep = Episode(a.slug).dir
+        sys.exit(siblings.run_plot(ep, a.tool, a.args, siblings.episode_lang(ep)))
     sp = add("plot", cmd_plot, help="装了 millen-plotreel 时：在本集 plot/ 里跑它的 fit / check / narrate / blindread（挑骨架、排拍子、查口播）")
     sp.add_argument("tool"); sp.add_argument("args", nargs=argparse.REMAINDER)
     def cmd_music(a):

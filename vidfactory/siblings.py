@@ -99,6 +99,19 @@ def _safe(args: list[str]) -> str:
     return ""
 
 
+def episode_lang(ep: Path) -> str:
+    """这一集的语言：script.json 顶层 lang；稿子还没写（挑骨架是写稿前）就看 选题.json 的 lang；都没有是中文。
+    12-04：以前只看 script.json，挑骨架时它还不存在，英文片的骨架和口播检查都按中文跑了（闰秒例片）。"""
+    for name in ("script.json", "选题.json"):
+        try:
+            got = json.loads((ep / name).read_text("utf-8")).get("lang")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if got:
+            return str(got)
+    return "zh"
+
+
 def run_plot(ep: Path, tool: str, args: list[str], lang: str = "zh") -> int:
     """在本集 plot/ 目录里跑 plotreel 的一个脚本，输出原样打出来，返回它的退出码（0 过、1 没过、2 等回答）。"""
     root = find("plotreel")
@@ -261,7 +274,8 @@ def plot_check(ep: Path) -> str:
     lines = next((p for name in ("lines.json", "口播句.json") if (p := work / name).exists()), None)
     if root is None or lines is None:
         return ""
-    p = subprocess.run([sys.executable, str(root / "scripts" / "narrate.py"), lines.name, "--check", "--lang", "zh"],
+    lang = "zh" if episode_lang(ep).startswith("zh") else "en"     # plotreel 的说明只有中英两种（同 run_plot）
+    p = subprocess.run([sys.executable, str(root / "scripts" / "narrate.py"), lines.name, "--check", "--lang", lang],
                        cwd=work, capture_output=True, text=True)
     return "" if p.returncode == 0 else (p.stdout + p.stderr)[-1500:]
 

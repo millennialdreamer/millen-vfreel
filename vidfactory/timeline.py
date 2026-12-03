@@ -78,6 +78,11 @@ def _dress(ep: Episode, props: dict) -> None:
     for i, band in picture.plan_bands(lines, claim).items():
         lines[i]["visual"]["band"] = band
     fps = props.get("fps") or 30
+    first = lines[0] if lines and isinstance(lines[0].get("visual"), dict) else None   # 成片第 0 帧就是这一句（Episode.tsx）
+    if first is not None:   # 第一句跳过进场，第 0 帧就是站稳的样子（picture.lead_in）
+        pre = picture.lead_in(first["visual"], (first.get("speechFrames") or first.get("durationInFrames") or 0) / fps)
+        if pre:
+            first["visual"]["pre"] = pre
     for ln in lines:   # 砸点：镜头在这些时刻顶一下，和砸字音效是同一份（只进 props，不写回剧本——句长一变就要重算）
         if isinstance(ln.get("visual"), dict):
             ln["visual"]["hits"] = picture.hits(ln["visual"], (ln.get("speechFrames") or ln.get("durationInFrames") or 0) / fps)

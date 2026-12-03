@@ -144,23 +144,31 @@ export const Crowd: React.FC<D & { count: number; hi?: number; label?: string; u
 };
 
 // ── 重音字：一个特大的词砸下来（全片最多一两次） ──
+// 12-04：分三拍。词开头砸，小字在第二拍，第三拍一条强调色从左往右扫过词底（词变成压在色上的反白字）。
+// 以前词和小字 0.4 秒内全出完，后面整句不再有新东西：闰秒例片 L13 被量出 3.5 秒空等。
 export const BigWord: React.FC<D & { word: string; sub?: string; at?: number; hl?: boolean }> = ({ d, word, sub, at = 0.1, hl = true }) => {
-  const b = useBase();
+  const b = useBase(); const sh = useShot();
   const seed = Math.floor(d * 10);
   const fs = fit(word, 420, 940);
   const k = d < at ? 0 : interpolate(d - at, [0, 0.12, 0.2], [1.6, 0.94, 1], cl);
   const lines = b.id === "A" || b.id === "C";
+  const tSub = sh ? Math.max(at + 0.3, sh.t2) : at + 0.3;
+  const tBand = sh ? Math.max(tSub + 0.5, sh.t3) : -1;                 // 不在镜头里（封面、老的自查合成）不扫
+  const p = tBand >= 0 ? ease(d, tBand, 0.42) : 0;
+  const color = p > 0.5 ? b.onAccent : hl ? b.accent : b.ink;
   return (
     <Ground>
       {lines ? <svg width={1080} height={1920} style={{ position: "absolute", inset: 0, opacity: b.id === "A" ? 0.35 : 0.85 }}>
         <path d={speedLines(seed, 540, 820, 380, 140, 1.25, 2600)} fill={b.id === "A" ? b.mute : b.ink} />
       </svg> : null}
+      {p > 0 ? <div style={{ position: "absolute", left: 30, width: 1020, top: 820 - fs * 0.62, height: fs * 1.18, background: b.accent,
+        clipPath: `inset(0 ${(1 - p) * 100}% 0 0)`, transform: `rotate(${b.tilt ? -4 : 0}deg)` }} /> : null}
       {d >= at ? <div style={{ position: "absolute", left: 0, right: 0, top: 820 - fs * 0.6, textAlign: "center", fontFamily: b.head, fontWeight: b.headWeight, fontSize: fs, lineHeight: 1.1,
-        color: hl ? b.accent : b.ink, transform: `scale(${k}) rotate(${b.tilt ? -4 : 0}deg)`, transformOrigin: "50% 50%", whiteSpace: "nowrap", letterSpacing: -fs * 0.03,
-        textShadow: lines && b.id === "C" ? `0 0 0 ${b.bg}, 0 0 30px ${b.bg}` : undefined }}>
-        {b.id === "C" ? <span style={{ background: b.bg, padding: "0 20px" }}>{word}</span> : word}
+        color, transform: `scale(${k}) rotate(${b.tilt ? -4 : 0}deg)`, transformOrigin: "50% 50%", whiteSpace: "nowrap", letterSpacing: -fs * 0.03,
+        textShadow: lines && b.id === "C" && p <= 0.5 ? `0 0 0 ${b.bg}, 0 0 30px ${b.bg}` : undefined }}>
+        {b.id === "C" && p <= 0.5 ? <span style={{ background: b.bg, padding: "0 20px" }}>{word}</span> : word}
       </div> : null}
-      {sub ? <Head d={d} text={sub} x={X0} y={820 + fs * 0.7} w={W} max={70} at={at + 0.3} align="center" color={b.mute} /> : null}
+      {sub ? <Head d={d} text={sub} x={X0} y={820 + fs * 0.7} w={W} max={70} at={tSub} align="center" color={b.mute} /> : null}
     </Ground>
   );
 };

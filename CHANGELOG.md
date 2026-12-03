@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The first frame says what the story is: the first line starts from the moment its second beat has landed (`picture.lead_in`, `visual.pre`), so frame 0 already shows the main figure and its caption; later beats still arrive. A full-screen news photo is unchanged.
+- The slam-word shot (`BigWord`) comes in three beats: the word, then the small line on the second beat, then an accent band sweeping under the word on the third, so a long line no longer sits still for seconds.
+- millen-plotreel runs in the episode's language even before the script exists (the topic's `lang`), and its narration check uses it too; an English video was checked with Chinese rules before.
+- Self-review no longer reports the dark cover as a base mismatch: every cover is white on dark by design.
 - millen-tunereel hand-off: the self-check is read from its `machine` block, whose names do not change with the interface language (older tunereel files still work), and hard-fault checks it could not measure are logged; a song that may be used only inside a platform comes back as `music/platform_music.json`, the video is delivered without music, and the hand-off notes say which song to add, from which second, how loud and what to use instead.
 
 ## v0.1.0

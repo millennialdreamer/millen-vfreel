@@ -18,9 +18,11 @@ type V = Record<string, unknown> & { tpl?: string; component?: string; heat?: He
 
 export const CollageShot: SceneComponent = ({ line }) => {
   const f = useCurrentFrame(); const { fps } = useVideoConfig();
-  const d = f / fps;
   const v = ((line as unknown as { visual?: V }).visual ?? {}) as V;
   const base = React.useContext(BaseCtx);
+  // 第一句跳过进场（12-04）：timeline.py 按 vidfactory/picture.py 的 lead_in 写了 visual.pre，这句的钟从那一秒开演，
+  // 成片第 0 帧（片头定格也是这一帧）就是第二拍已经站稳的样子；第三拍的东西照样后进来。
+  const d = f / fps + (base && typeof v.pre === "number" ? v.pre : 0);
   if (base) {   // 11-28 起：剧本写了 base，就按底座画（字段和旧模板一样）
     if (v.component === "newsphoto.NewsPhoto" || v.tpl === "Opener") {
       return <BOpener d={d} src={String(v.src ?? "news.jpg")} headline={String(v.headline ?? line.onScreen ?? "")} kicker={v.kicker as string | undefined} credit={String(v.credit ?? "")} />;
@@ -36,7 +38,7 @@ export const CollageShot: SceneComponent = ({ line }) => {
       hits: Array.isArray(v.hits) ? (v.hits as unknown[]).filter((x): x is number => typeof x === "number") : [num(v.sayAt) ?? bt.t2, num(v.noteAt) ?? num(v.stampAt) ?? bt.t3],
       band: v.band === true };
     const S = v.tpl ? ({ ...SHOTS, ...ROUTES, ...ROUTES2 } as Record<string, React.FC<any>>)[v.tpl] : undefined;
-    if (S) { const { tpl: _t, bed: _b, band: _n, hits: _h, ...p } = v; return <ShotCtx.Provider value={info}><S d={d} {...p} /></ShotCtx.Provider>; }
+    if (S) { const { tpl: _t, bed: _b, band: _n, hits: _h, pre: _p, ...p } = v; return <ShotCtx.Provider value={info}><S d={d} {...p} /></ShotCtx.Provider>; }
     const say0 = String(v.say ?? line.onScreen ?? "").trim() || Array.from(line.text).slice(0, 10).join("");
     return <ShotCtx.Provider value={info}><SayOnly d={d} say={say0} sayHl={v.sayHl} /></ShotCtx.Provider>;
   }

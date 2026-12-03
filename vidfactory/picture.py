@@ -172,6 +172,16 @@ def beats(length: float) -> tuple[float, float]:
     return min(1.6, max(0.6, length * 0.3)), min(3.2, max(1.3, length * 0.58))
 
 
+def lead_in(v: dict, length: float | None) -> float:
+    """第一句的画面从第几秒的样子开演（12-04）：成片第 0 帧就是第一句，要一眼看得出是哪件事（6-review.md 第 6 条）。
+    镜头的东西是一拍拍进场的，从第 0 秒演的话第 0 帧只有第一样（闰秒例片：只有一个「2027」，说明和日期都还没来）。
+    所以第一句跳过进场：从第二拍的东西已经站稳的那一刻开演，第三拍的东西照样后进来。满屏新闻原图本来第 0 帧就完整，不用。
+    collage.tsx 读 visual.pre 把这句的钟往前拨；hits 按它往前挪。"""
+    if not length or _is_opener(v):
+        return 0.0
+    return round(min(1.8, length * 0.5), 2)
+
+
 LONG = 3.3   # 只有两样东西的镜头（对比、拼图）：句子不短于它，第二样留到第三拍。必须和 parts.tsx 的 LONG 一样
 
 
@@ -226,6 +236,8 @@ def hits(v: dict, length: float | None) -> list[float]:
         rows = max(0, len([t for t in re.split(r"，|,(?!\d{3})", str(v.get("say") or "")) if t.strip()]) - 1)   # 大字逗号断行，一行一行砸，间隔 0.3
         out = ([say_at] + sweep(say_at + 0.3 * rows) if v.get("say") else []) + \
               ([first(num(v.get("noteAt")), num(v.get("stampAt")), t3)] if (v.get("note") or v.get("stamp")) and tpl in ("Closeup", "People") else [])
+    pre = num(v.get("pre")) or 0.0                    # 第一句跳过进场（lead_in）：东西出场的时刻都往前挪，已经在场的不再顶
+    out = [t - pre for t in out]
     kept: list[float] = []
     for t in sorted(out):
         if 0 <= t < length - 0.15 and all(abs(t - k) > 0.3 for k in kept):
