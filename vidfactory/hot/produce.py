@@ -461,8 +461,8 @@ voice.mp4 是成片，只有旁白和音效、没有音乐；dialogue_windows.js
 你能跑的命令只有 {vf} music {slug} <子命令> …（analyze-video / reactions / fetch / lyrics / analyze-track / find-repeats / lay / check / preview），技能页里写的 python tools/bgm.py 在这里都写成它；别的命令都会被拒绝，不要试。
 1. 先 analyze-video voice.mp4，读剧本和量出来的结果，定方向，列三首候选（一首主选、两首备选），每首写一句「打算怎么合法地用」。
 2. fetch 拿音频（能不能下载由人在 tunereel 的设置里定，你不能替人声明有权使用；拿不到就换备选），analyze-track 量歌。
-3. 写 cue_sheet.json：film 写 voice.mp4，film_type 写 voiceover，dialogue_windows 抄 dialogue_windows.json，song 写拿到的音频路径，segments 照技能定，out 写 scored.mp4。跑 preview cue_sheet.json，读 scored.mp4.lay_report.json 的 warnings 和 scored.mp4.self_check.json，有硬伤就改点歌单重跑，最多三次。
-4. 最合适的歌如果只能在抖音站内用：不写 cue_sheet.json，在 说明.txt 写清「上传时在抖音站内加《歌名》，从歌的第几秒起，音量多少」。
+3. 写 cue_sheet.json：film 写 voice.mp4，film_type 写 voiceover，dialogue_windows 抄 dialogue_windows.json，song 写拿到的音频路径，segments 照技能定，out 写 scored.mp4。跑 preview cue_sheet.json，读 scored.mp4.lay_report.json 的 warnings 和 scored.mp4.self_check.json（看里面 machine 那块：hard_fault_numbers_failed 是没过的硬伤项），有硬伤就改点歌单重跑，最多三次。
+4. 最合适的歌如果只能在抖音站内用：不写 cue_sheet.json，照 {root}/references/07_cue_sheet_format.md 在本目录写 platform_music.json（platform 写 douyin，再写 song、artist、song_start、volume、film_start、film_end、why、fallback），成片不混音乐。
 5. 最后写 说明.txt（中文两三句）：用了哪首（歌名、作者、从哪来、怎么合法地用）、为什么选它、备选是哪两首。用过的歌照技能记进 {root}/local/ 的用过清单。
 最后用一句中文说明配了什么。"""
 
@@ -691,7 +691,7 @@ class Job:
 
     def pick_music(self, ep: Path) -> tuple[bool, str]:
         """装了 millen-tunereel：先出一版只有旁白和音效的，交给它从现成的音乐里挑一首；点歌单写好后，后面的合成（含返工重出）都会按它铺歌。
-        返回 (配成没有, 交片说明里的一句)。只能在抖音站内用的歌：成片不混，改成 platform，说明里写清上传时怎么加。"""
+        返回 (配成没有, 交片说明里的一句)。只能在抖音站内用的歌：tunereel 写 platform_music.json，成片不混，改成 platform，交片说明里写清上传时怎么加。"""
         work = ep / "music"
         note_file = work / "说明.txt"
         if (work / siblings.CUE).exists():
@@ -707,11 +707,12 @@ class Job:
         said = note_file.read_text("utf-8").strip() if note_file.exists() else ""
         if (work / siblings.CUE).exists():
             return True, said or "配乐：millen-tunereel 选的现成音乐"
-        if said:      # 选中的歌只能在平台站内加：成片不混配乐
+        plat = siblings.platform_song(ep)   # tunereel 的 platform_music.json；老写法只写在 说明.txt 里也认
+        if plat or said:      # 选中的歌只能在平台站内加：成片不混配乐
             data = json.loads((ep / "script.json").read_text("utf-8"))
             data.setdefault("music", {})["mode"] = "platform"
             (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
-            return True, "成片没混配乐。" + said
+            return True, "成片没混配乐。" + plat + said
         return False, ("配乐的模型没写出点歌单：" + out[-300:]) if ok else out[-300:]
 
     # —— 自审循环——

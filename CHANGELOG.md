@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- millen-tunereel hand-off: the self-check is read from its `machine` block, whose names do not change with the interface language (older tunereel files still work), and hard-fault checks it could not measure are logged; a song that may be used only inside a platform comes back as `music/platform_music.json`, the video is delivered without music, and the hand-off notes say which song to add, from which second, how loud and what to use instead.
+
 ## v0.1.0
 
 - Works with the other millen skills when they are installed: millen-plotreel picks an explainer skeleton and lays out the beats before the script is written, then checks the narration; millen-tunereel picks one existing piece of music for the finished video and lays it under (`music.mode = "pick"`), and rework lays the same cue sheet again. `./vf doctor` reports both; without them nothing changes.

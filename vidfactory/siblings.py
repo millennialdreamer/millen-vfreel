@@ -31,6 +31,7 @@ PLOT_TOOLS = ("fit", "check", "narrate", "blindread")
 MUSIC_TOOLS = ("analyze-video", "reactions", "fetch", "lyrics", "analyze-track", "find-repeats", "lay", "check", "preview")
 BLOCKED_ARGS = ("--i-have-rights", "--确认有权使用")
 CUE = "cue_sheet.json"
+PLATFORM = "platform_music.json"   # 只能在平台站内加的歌：tunereel 写这个、不铺进成片（格式见它的 references/07_cue_sheet_format.md）
 OFF = ("0", "off", "no", "false", "不用")
 
 
@@ -200,15 +201,57 @@ def lay(ep: Path, log=print) -> tuple[bool, str]:
                         str(ep / "final.mp4")], capture_output=True, text=True)
     if r.returncode != 0:
         return False, "铺好的片子重新封装失败：" + r.stderr[-300:]
-    faults = []
-    try:
-        check = json.loads((work / "scored.mp4.self_check.json").read_text("utf-8"))
-        faults = [str(x) for x in check.get("hard_faults_failed", check.get("硬伤没过")) or []]   # tunereel 设成中文时字段名也是中文
-    except (OSError, ValueError, AttributeError):
-        pass
+    faults, unmeasured = self_check_faults(work / "scored.mp4.self_check.json")
     song = Path(str(cue.get("song") or "")).parent.name or Path(str(cue.get("song") or "")).name
-    log(f"配乐：millen-tunereel 铺了 {song}（{'自查有硬伤：' + '；'.join(faults) if faults else '自查没报硬伤'}）")
+    said = "自查有硬伤：" + "；".join(faults) if faults else "自查没报硬伤"
+    if unmeasured:
+        said += "；没量出来的硬伤项：" + "；".join(unmeasured)
+    log(f"配乐：millen-tunereel 铺了 {song}（{said}）")
     return True, "；".join(faults)
+
+
+def self_check_faults(path: Path) -> tuple[list[str], list[str]]:
+    """读 tunereel 的自查文件，返回 (没过的硬伤项, 没量出来的硬伤项)。
+    先读 machine 那块（字段名不跟着界面语言变）；老版本 tunereel 没有它，就退回读顶层字段（中文界面时字段名是中文）。"""
+    try:
+        check = json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return [], []
+    if not isinstance(check, dict):
+        return [], []
+    m = check.get("machine")
+    if isinstance(m, dict) and "hard_fault_numbers_failed" in m:
+        return [str(x) for x in m.get("hard_fault_numbers_failed") or []], [str(x) for x in m.get("hard_fault_numbers_unmeasured") or []]
+    def pick(*keys):
+        for k in keys:
+            if isinstance(check.get(k), list):
+                return [str(x) for x in check[k]]
+        return []
+    return pick("hard_faults_failed", "硬伤没过"), pick("hard_faults_unmeasured", "硬伤没量")
+
+
+def platform_song(ep: Path) -> str:
+    """tunereel 判定这首歌只能在平台站内加时写的 platform_music.json，翻成交片说明里给人看的一句。没有这个文件返回空字符串。"""
+    try:
+        d = json.loads((ep / "music" / PLATFORM).read_text("utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if not isinstance(d, dict) or not d.get("song"):
+        return ""
+    where = {"douyin": "抖音", "tiktok": "TikTok", "youtube": "YouTube", "bilibili": "B站", "xiaohongshu": "小红书"}.get(str(d.get("platform", "")).lower(), str(d.get("platform") or "平台"))
+    out = f"上传时在{where}站内加《{d['song']}》" + (f"（{d['artist']}）" if d.get("artist") else "")
+    if d.get("song_start") not in (None, ""):
+        out += f"，从歌的第 {d['song_start']} 秒起"
+    if d.get("volume"):
+        out += f"，音量：{d['volume']}"
+    if d.get("film_start") not in (None, "") and d.get("film_end") not in (None, ""):
+        out += f"，铺在片子 {d['film_start']}–{d['film_end']} 秒"
+    out += "。"
+    if d.get("why"):
+        out += f"为什么选它：{d['why']}。"
+    if d.get("fallback"):
+        out += f"站内没有这首就换：{d['fallback']}。"
+    return out + "加完要人自己听一遍再发（自查量不到站内加的歌）。"
 
 
 def plot_check(ep: Path) -> str:

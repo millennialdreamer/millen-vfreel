@@ -1,5 +1,9 @@
 # 更新记录
 
+## 未发布
+
+- 和 millen-tunereel 的交接：自查结果读它的 `machine` 那块，字段名不跟着界面语言变（老版本 tunereel 的文件照样认），没量出来的硬伤项也写进日志；只能在平台站内加的歌由它写 `music/platform_music.json`，成片不混音乐，交片说明写清加哪首、从第几秒起、多大声、平台没有时换哪首。
+
 ## v0.1.0
 
 - 名字定为 millen-vfreel。英文为准：技能页、字段文档、说明书都以英文为准，中文（`zh/`）、日文（`ja/`）是全文；`tools/check_docs.py` 查三种语言的章节和表格行数一致。新增 `AGENTS.md`、`UPDATING.md`、`.claude-plugin/`。

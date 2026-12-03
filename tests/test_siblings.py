@@ -78,7 +78,8 @@ cue = json.load(open(sys.argv[2]))
 json.dump(cue, open('seen_cue.json', 'w'))
 shutil.copyfile(cue['film'], cue['out'])
 open(cue['out'], 'ab').write(b' + music')
-json.dump({'硬伤没过': ['3'], '需要人批准': True}, open(cue['out'] + '.self_check.json', 'w'))
+json.dump({'硬伤没过': ['9'], 'machine': {'hard_fault_numbers_failed': [3], 'hard_fault_numbers_unmeasured': []}},
+          open(cue['out'] + '.self_check.json', 'w'))
 """
 
 
@@ -150,3 +151,47 @@ def test_scriptlint_accepts_a_plotreel_skeleton(tmp_path):
                                                ensure_ascii=False), "utf-8")
     out = scriptlint.lint_script(ep)
     assert not any("structure" in w for w in out["warns"])
+
+
+def test_self_check_reads_the_machine_block_first(tmp_path):
+    f = tmp_path / "c.json"
+    f.write_text(json.dumps({"hard_faults_failed": [8], "machine": {"hard_fault_numbers_failed": [1],
+                                                                     "hard_fault_numbers_unmeasured": [9]}}), "utf-8")
+    assert siblings.self_check_faults(f) == (["1"], ["9"])
+    f.write_text(json.dumps({"硬伤没过": [8], "硬伤没量": [1]}, ensure_ascii=False), "utf-8")   # 老版本 tunereel、中文界面
+    assert siblings.self_check_faults(f) == (["8"], ["1"])
+    f.write_text("not json", "utf-8")
+    assert siblings.self_check_faults(f) == ([], [])
+
+
+def test_platform_song_becomes_a_note_for_the_person(tmp_path):
+    ep = tmp_path / "ep"
+    assert siblings.platform_song(ep) == ""
+    (ep / "music").mkdir(parents=True)
+    (ep / "music" / siblings.PLATFORM).write_text(json.dumps({
+        "platform": "douyin", "song": "某首歌", "artist": "某人", "song_start": 12.0, "volume": "约 30%",
+        "film_start": 0.0, "film_end": 58.0, "why": "冷", "fallback": "公开授权的备选"}, ensure_ascii=False), "utf-8")
+    note = siblings.platform_song(ep)
+    for part in ("抖音", "《某首歌》（某人）", "第 12.0 秒", "约 30%", "0.0–58.0", "公开授权的备选", "听一遍"):
+        assert part in note
+
+
+def test_pick_music_turns_a_platform_song_into_platform_mode(tmp_path, monkeypatch, on):
+    from vidfactory.hot import produce
+    ep = tmp_path / "episodes" / "x"
+    (ep / "audio").mkdir(parents=True)
+    (ep / "script.json").write_text(json.dumps({"music": {"mode": "pick"}}), "utf-8")
+    monkeypatch.setattr(produce, "_vf", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(siblings, "prepare_music", lambda e: (e / "music").mkdir(exist_ok=True))
+    monkeypatch.setenv("VF_TUNEREEL", str(fake_skill(tmp_path, "tunereel")))
+
+    def model(name, prompt, work, **kw):     # 配乐的模型判定只能站内加：只写 platform_music.json
+        assert "platform_music.json" in prompt
+        (work / siblings.PLATFORM).write_text(json.dumps({"platform": "douyin", "song": "站内歌"}, ensure_ascii=False), "utf-8")
+        return True, ""
+    monkeypatch.setattr(produce, "_claude", model)
+    job = produce.Job.__new__(produce.Job)
+    job.slug = "x"
+    ok, note = job.pick_music(ep)
+    assert ok and "成片没混配乐" in note and "《站内歌》" in note
+    assert json.loads((ep / "script.json").read_text("utf-8"))["music"]["mode"] == "platform"
