@@ -4,6 +4,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 from ..util import StageError, run
+from ..ui import t
 
 SAMPLE_RATE = 48000
 ENGINES = ("say", "espeak-ng")
@@ -17,7 +18,8 @@ def engine() -> str:
 def synthesize(text: str, out_wav: Path, voice: str = "Tingting", rate: int = 190, espeak: str = "cmn", **_) -> Path:
     eng = engine()
     if not eng:
-        raise StageError("没找到系统朗读：macOS 自带 say；Linux 先装 espeak-ng（Ubuntu：sudo apt install espeak-ng）")
+        raise StageError(t("没找到系统朗读：macOS 自带 say；Linux 先装 espeak-ng（Ubuntu：sudo apt install espeak-ng）",
+                           "No system speech found. macOS has `say` built in; on Linux install espeak-ng first (Ubuntu: sudo apt install espeak-ng)"))
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     raw = out_wav.with_suffix(".aiff" if eng == "say" else ".raw.wav")
     if eng == "say":

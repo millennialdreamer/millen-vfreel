@@ -1,5 +1,12 @@
 # 更新记录
 
+## v0.1.3
+
+- 分步命令也会说英文了：`./vf new`、`validate`、`scriptlint`、`facts`、`tts`、`visuals`、`mux`、`qa`、`publish`，各家配音和小工具，在 `VF_UI_LANG=en`（或系统语言不是中文）时打英文。`./vf new` 在英文界面下写英文占位句和 `"lang": "en"`，封面小图叫 `cover_thumb.jpg`。结构名、深度档和文件名是数据，不翻。
+- `./vf hot produce` 最后一行（做完、卡住、会做什么）也有英文；`--dry-run` 不再拷贝自带示例。
+- millen-plotreel、millen-tunereel 装在自定义的 `CLAUDE_CONFIG_DIR` 下也找得到。
+- 说明书：自带示例的成片在 `dist/demo-costco-hundred-dollars-run/`（原来漏写了 `-run`）；`--from` 写英文步骤名；写明技能就在克隆目录里，不用另装。
+
 ## v0.1.2
 
 - Python 3.11 能用了：`vidfactory/assets.py` 里有一处 f-string 用了只有 Python 3.12 才认的写法，3.11 上所有命令都报错，而说明书写的是 3.11 起都能用。自动测试现在也在 Python 3.11 上跑。

@@ -35,7 +35,7 @@ cd millen-vfreel
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
 
-最后一条命令拿仓库自带的剧本直接配音、渲染、打包，不调用任何模型，成片在 `dist/demo-costco-hundred-dollars/`。在一台 Apple 芯片的 Mac 上实测：装环境约 1 分钟（另加下载约 100MB 的渲染用浏览器，看网速），出这条示例片约 3 分钟。
+最后一条命令拿仓库自带的剧本直接配音、渲染、打包，不调用任何模型，示例目录会先拷一份到 `episodes/demo-costco-hundred-dollars-run/` 再做，仓库自带的文件不动，成片在 `dist/demo-costco-hundred-dollars-run/`。在一台 Apple 芯片的 Mac 上实测：装环境约 1 分钟（另加下载约 100MB 的渲染用浏览器，看网速），出这条示例片约 3 分钟。
 
 仓库带三条示例，语言、素材、底座各不一样，都是同一条命令，换个目录名：
 
@@ -102,7 +102,8 @@ cd millen-vfreel
 | 手动一步步来 | `./vf new <集名> --title "标题"` → 填 `script.json`（含顶层 `base` 和每句 `visual`）→ `./vf validate <集名>` → `./vf scriptlint <集名>` → `./vf facts <集名>` → `./vf tts <集名>` → `./vf visuals <集名>` → `./vf mux <集名>` → `./vf qa <集名>` → `./vf publish <集名>` | 想逐步检查、自己排镜头 |
 
 - `选题.json` 可以自己写，也可以让 Claude 写，格式见 [docs/zh/选题格式.md](docs/zh/选题格式.md)，底稿见 [docs/选题示例.json](docs/选题示例.json)。
-- 全自动命令重跑同一道题是**断点续跑**，做完的步骤不重做。改了稿子、素材或声音想重做，加 `--from 剧本`（或 `配音`、`画面`、`出片`、`自审`、`打包`）。卡住时终端会说卡在哪一步、为什么，命令返回非 0。
+- 全自动命令重跑同一道题是**断点续跑**，做完的步骤不重做。改了稿子、素材或声音想重做，加 `--from 剧本`（或 `配音`、`画面`、`出片`、`自审`、`打包`；英文名 `script`、`voice`、`shots`、`render`、`review`、`pack` 也认）。卡住时终端会说卡在哪一步、为什么，命令返回非 0。
+- 技能不用另装：它就在克隆目录的 `.claude/skills/millen-vfreel/` 里，在克隆目录里打开 Claude Code 就能用。在别处装成插件（比如从 [millen-reels](https://github.com/millennialdreamer/millen-reels) 装）只会让智能体叫你回到克隆目录，因为程序在这里。
 - 想自己写每集的 React 场景而不用现成镜头：`./vf tts` 之后跑 `./vf scaffold <集名>`，填好生成的组件再渲。
 
 <p align="center"><img src="docs/media/demo-auto.gif" alt="全自动出的一条片的开头" width="220"><br><sub>全自动真跑出的一条中文片的开头：模型写稿、排画面、看片返工（图片来源：NASA）</sub></p>

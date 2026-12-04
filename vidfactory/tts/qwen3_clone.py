@@ -16,6 +16,7 @@ import wave
 from pathlib import Path
 from ..util import log, run, need, StageError
 from . import breeze, qwen3
+from .. import ui
 
 MODEL_DIR = qwen3.HOME / "models" / "Qwen3-TTS-12Hz-1.7B-Base-8bit"
 VOICES = qwen3.HOME / "voices"
@@ -27,20 +28,23 @@ def voice_dir(name: str) -> Path:
     d = VOICES / str(name)
     if not name or not (d / "ref.wav").exists() or not (d / "ref.txt").exists():
         have = sorted(p.name for p in VOICES.iterdir() if (p / "ref.wav").exists()) if VOICES.exists() else []
-        raise StageError(f"没有叫「{name}」的声音（{VOICES}）。现有：{'、'.join(have) or '还没有'}；怎么放自己的声音见 .claude/skills/millen-vfreel/voice/your-own-voice.md")
+        raise StageError(ui.t(f"没有叫「{name}」的声音（{VOICES}）。现有：{'、'.join(have) or '还没有'}；怎么放自己的声音见 .claude/skills/millen-vfreel/voice/your-own-voice.md",
+                              f"No voice named \"{name}\" in {VOICES}. Available: {', '.join(have) or 'none yet'}. "
+                              "To add your own voice see .claude/skills/millen-vfreel/voice/your-own-voice.md"))
     return d
 
 
 def check() -> None:
     if not qwen3.HOME.exists():
-        raise StageError(f"找不到 {qwen3.HOME}（没装本机配音模型，或者外置盘没插？目录用 VF_QWEN3_HOME 指定）")
+        raise StageError(ui.t(f"找不到 {qwen3.HOME}（没装本机配音模型，或者外置盘没插？目录用 VF_QWEN3_HOME 指定）",
+                              f"Cannot find {qwen3.HOME}. The local voice model is not installed, or the external drive is not plugged in. Set the folder with VF_QWEN3_HOME"))
     if not (MODEL_DIR / "config.json").exists():
-        raise StageError(f"缺少复刻版模型 {MODEL_DIR}")
+        raise StageError(ui.t(f"缺少复刻版模型 {MODEL_DIR}", f"Missing the voice-clone model {MODEL_DIR}. Run setup-voice.sh to download it"))
     need("ffmpeg")
 
 
 def _env() -> dict:
-    return {**os.environ, "HF_HOME": str(breeze.HOME / "hf_home"), "HF_HUB_OFFLINE": "1"}
+    return {**os.environ, "HF_HOME": str(breeze.HOME / "hf_home"), "HF_HUB_OFFLINE": "1", "VF_UI_LANG": ui.lang()}
 
 
 def _wav_ok(path: Path) -> bool:
@@ -63,7 +67,7 @@ def synthesize_batch(items: list[tuple[str, Path]], name: str = "", seed: int = 
     for t, o in items:                                       # 上回崩掉留下的半成品：声音和字都没变才接着用，变了就扔
         if raw(o).exists() and (not mark(o).exists() or mark(o).read_text("utf-8") != sig[str(raw(o))]):
             raw(o).unlink()
-    log(f"千问复刻版（{name}）合成 {len(items)} 句")
+    log(ui.t(f"千问复刻版（{name}）合成 {len(items)} 句", f"Qwen3 clone voice ({name}): synthesizing {len(items)} lines"))
     err = ""
     for attempt in range(4):
         # 外置盘偶尔掉一下线，进程会直接崩（退出码 138）。读完的句子留着，只接着读没读完的，最多接三回。
@@ -71,7 +75,8 @@ def synthesize_batch(items: list[tuple[str, Path]], name: str = "", seed: int = 
         if not todo:
             break
         if attempt:
-            log(f"  配音进程断了，接着读剩下的 {len(todo)} 句（第 {attempt} 回）")
+            log(ui.t(f"  配音进程断了，接着读剩下的 {len(todo)} 句（第 {attempt} 回）",
+                     f"  The voice process stopped. Continuing with the remaining {len(todo)} lines (retry {attempt})"))
             time.sleep(8)
         job = {"model": str(MODEL_DIR), "ref_audio": str(d / "ref.wav"), "ref_text": ref_text, "seed": seed,
                "items": [{"text": t, "out": str(raw(o))} for t, o in todo],
@@ -88,8 +93,10 @@ def synthesize_batch(items: list[tuple[str, Path]], name: str = "", seed: int = 
             except json.JSONDecodeError:
                 continue
             if ev.get("event") == "line":
-                flag = "✓" if ev.get("ok", True) else "⚠ 听写不符"
-                log(f"  {flag} {Path(ev['out']).name.split('.')[0]}: {ev['audio_sec']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard', '')}」")
+                flag = "✓" if ev.get("ok", True) else ui.t("⚠ 听写不符", "⚠ transcript mismatch")
+                stem = Path(ev['out']).name.split('.')[0]
+                log(ui.t(f"  {flag} {stem}: {ev['audio_sec']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard', '')}」",
+                         f"  {flag} {stem}: {ev['audio_sec']}s / transcript match {ev.get('score')}  \"{ev.get('heard', '')}\""))
                 Path(ev["out"]).with_suffix(".asr.json").write_text(json.dumps(ev, ensure_ascii=False), encoding="utf-8")
                 Path(ev["out"]).with_suffix(".txt").write_text(sig.get(ev["out"], ""), encoding="utf-8")
         err = proc.stderr.read() if proc.stderr else ""
@@ -97,7 +104,9 @@ def synthesize_batch(items: list[tuple[str, Path]], name: str = "", seed: int = 
         os.unlink(job_path)
     left = [Path(o).name for _, o in items if not _wav_ok(raw(o))]
     if left:
-        raise StageError(f"千问复刻版失败，接了三回还有 {len(left)} 句没读出来（{'、'.join(left[:4])}）:\n{err[-1500:]}")
+        raise StageError(ui.t(f"千问复刻版失败，接了三回还有 {len(left)} 句没读出来（{'、'.join(left[:4])}）:\n{err[-1500:]}",
+                              f"Qwen3 clone voice failed: after three retries {len(left)} lines are still missing ({', '.join(left[:4])}). "
+                              f"Check the external drive and run again:\n{err[-1500:]}"))
     for _, out in items:
         src = Path(out).with_suffix(".24k.wav")
         af = ("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
@@ -124,7 +133,8 @@ def speak(items: list[tuple[str, Path]], ref_audio: Path, ref_text: str, seed: i
     p = subprocess.run([str(breeze.PY), str(WORKER), job_path], capture_output=True, text=True, env=_env())
     os.unlink(job_path)
     if p.returncode != 0 or not all(Path(o).exists() for _, o in items):
-        raise StageError(f"千问复刻版失败（退出码 {p.returncode}，138 多半是外置盘掉线）:\n{p.stderr[-800:]}")
+        raise StageError(ui.t(f"千问复刻版失败（退出码 {p.returncode}，138 多半是外置盘掉线）:\n{p.stderr[-800:]}",
+                              f"Qwen3 clone voice failed (exit code {p.returncode}; 138 usually means the external drive dropped):\n{p.stderr[-800:]}"))
 
 
 def synthesize(text: str, out_wav: Path, **opts) -> Path:

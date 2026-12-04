@@ -16,6 +16,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from vidfactory.ui import t  # noqa: E402
+
 DOCS = {
     "old": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=97465",
     "new": "https://www.volcengine.com/api/doc/getDocDetail?LibraryID=6561&DocumentID=1257544",
@@ -37,9 +40,9 @@ def fetch_doc(url: str, opener: Callable = urllib.request.urlopen) -> str:
     try:
         content = payload["Result"]["MDContent"]
     except (KeyError, TypeError) as exc:
-        raise ValueError("响应里没有 Result.MDContent") from exc
+        raise ValueError(t("响应里没有 Result.MDContent", "The response has no Result.MDContent")) from exc
     if not isinstance(content, str) or not content.strip():
-        raise ValueError("Result.MDContent 是空的")
+        raise ValueError(t("Result.MDContent 是空的", "Result.MDContent is empty"))
     return content
 
 
@@ -85,7 +88,7 @@ def check_catalog(catalog: dict, old_doc: DocResult, new_doc: DocResult) -> tupl
     problems = 0
     rows = catalog.get("音色")
     if not isinstance(rows, list):
-        return ["错误：清单缺少「音色」数组"], 1
+        return [t("错误：清单缺少「音色」数组", "Error: the catalog has no \"音色\" (voices) array")], 1
     for row in rows:
         if not isinstance(row, dict) or row.get("提供方") != "volc":
             continue
@@ -93,34 +96,39 @@ def check_catalog(catalog: dict, old_doc: DocResult, new_doc: DocResult) -> tupl
         voice_id = str(row.get("编号", ""))
         official_name = str(row.get("官方名", ""))
         doc = old_doc if voice_id.upper().startswith("BV") else new_doc
-        doc_label = "老版" if doc is old_doc else "新版"
+        doc_label = t("老版" if doc is old_doc else "新版", "classic" if doc is old_doc else "current")
         if doc.error:
-            messages.append(f"没核实：{name}（{voice_id}），{doc_label}文档读取失败：{doc.error}")
+            messages.append(t(f"没核实：{name}（{voice_id}），{doc_label}文档读取失败：{doc.error}",
+                              f"Not verified: {name} ({voice_id}). Could not read the {doc_label} voice list: {doc.error}"))
             problems += 1
         elif voice_id not in doc.voices:
-            messages.append(f"编号不在文档：{name}（{voice_id}）；请人工确认是否下线或官方文档格式已变")
+            messages.append(t(f"编号不在文档：{name}（{voice_id}）；请人工确认是否下线或官方文档格式已变",
+                              f"Id not in the docs: {name} ({voice_id}). Check by hand whether the voice was retired or the docs changed format"))
             problems += 1
         else:
             current = doc.voices[voice_id]
             if current and official_name and current != official_name:
-                messages.append(f"官方名有变化：{name}（{voice_id}），清单写「{official_name}」，文档写「{current}」")
+                messages.append(t(f"官方名有变化：{name}（{voice_id}），清单写「{official_name}」，文档写「{current}」",
+                                  f"Official name changed: {name} ({voice_id}). Catalog says \"{official_name}\", docs say \"{current}\""))
                 problems += 1
             elif not current:
-                messages.append(f"编号还在：{name}（{voice_id}）；官方名没核实（文档表格没解析出名称）")
+                messages.append(t(f"编号还在：{name}（{voice_id}）；官方名没核实（文档表格没解析出名称）",
+                                  f"Id still listed: {name} ({voice_id}). Official name not verified (no name found in the docs table)"))
                 problems += 1
             else:
-                messages.append(f"正常：{name}（{voice_id}），官方名「{current}」")
+                messages.append(t(f"正常：{name}（{voice_id}），官方名「{current}」", f"OK: {name} ({voice_id}), official name \"{current}\""))
     return messages, problems
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="免钥匙检查火山引擎音色清单编号和官方名")
-    parser.add_argument("catalog", type=Path, help="声音/清单.json 的路径")
+    parser = argparse.ArgumentParser(description=t("免钥匙检查火山引擎音色清单编号和官方名",
+                                                   "Check Volcengine voice ids and official names in the catalog (no key needed)"))
+    parser.add_argument("catalog", type=Path, help=t("声音/清单.json 的路径", "Path to 声音/清单.json"))
     args = parser.parse_args(argv)
     try:
         catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"清单读取失败：{exc}", file=sys.stderr)
+        print(t(f"清单读取失败：{exc}", f"Could not read the catalog: {exc}"), file=sys.stderr)
         return 2
 
     old_doc = read_doc(DOCS["old"])
@@ -129,9 +137,11 @@ def main(argv: list[str] | None = None) -> int:
     for message in messages:
         print(message)
     if old_doc.error or new_doc.error:
-        print("巡检未完成：文档读取失败的音色不能据此判定为下线。")
+        print(t("巡检未完成：文档读取失败的音色不能据此判定为下线。",
+                "Check not finished: voices whose docs could not be read are not counted as retired. Run again later."))
         return 2
-    print(f"巡检结束：火山引擎音色 {len(messages)} 项，需复核 {problems} 项。")
+    print(t(f"巡检结束：火山引擎音色 {len(messages)} 项，需复核 {problems} 项。",
+            f"Check done: {len(messages)} Volcengine voices, {problems} need a review."))
     return 1 if problems else 0
 
 

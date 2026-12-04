@@ -7,6 +7,7 @@ from typing import Any
 
 from .paths import DIST, Episode
 from .schema import Script, load_script
+from . import ui
 
 
 _NUMBER = re.compile(r"\d")
@@ -29,7 +30,7 @@ def check(script: Script) -> dict[str, Any]:
     if script.mechanisms and (mech_root / "mechanisms").is_dir():   # 引用的机制编号必须在机制库里
         from .mech import load_mechs
         known = {m["id"] for m in load_mechs(mech_root)}
-        errors += [f"机制 {mid} 不在机制库里" for mid in script.mechanisms if mid not in known]
+        errors += [ui.t(f"机制 {mid} 不在机制库里", f"Mechanism {mid} is not in the mechanism library (see ./vf mech list)") for mid in script.mechanisms if mid not in known]
     claim_rows: list[dict[str, Any]] = []
     for claim in script.claims:
         claim_id = claim["id"]
@@ -38,34 +39,34 @@ def check(script: Script) -> dict[str, Any]:
         used_by = uses.get(claim_id, [])
         claim_rows.append({"id": claim_id, "status": status, "used_by": used_by})
         if claim["kind"] == "fact" and status != "verified":
-            errors.append(f"{claim_id}: kind=fact 但 status={status}，必须是 verified")
+            errors.append(ui.t(f"{claim_id}: kind=fact 但 status={status}，必须是 verified", f"{claim_id}: kind=fact but status={status}. It must be verified."))
         if claim["kind"] == "fact" and not source_ids:
-            errors.append(f"{claim_id}: kind=fact 但没有 sources")
+            errors.append(ui.t(f"{claim_id}: kind=fact 但没有 sources", f"{claim_id}: kind=fact but it has no sources. Add at least one source id."))
 
     for line in script.lines:
         if _NUMBER.search(line.text) and not line.claims:
-            warnings.append(f"{line.id}: 旁白含阿拉伯数字或年份，但没有挂 claims")
+            warnings.append(ui.t(f"{line.id}: 旁白含阿拉伯数字或年份，但没有挂 claims", f"{line.id}: the narration has a number or year but no claims attached."))
 
     for asset in script.assets:
         asset_id = asset["id"]
         if not isinstance(asset.get("license"), str) or not asset["license"].strip():
-            errors.append(f"{asset_id}: 资产没有 license")
+            errors.append(ui.t(f"{asset_id}: 资产没有 license", f"{asset_id}: the asset has no license."))
         if asset.get("usage") == "新闻引用":
             # 要求首帧用新闻原图：按新闻报道引用处理，必须写来源页和署名；不是授权素材，只给提醒
             if not asset.get("origin") or not asset.get("credit"):
-                errors.append(f"{asset_id}: 新闻引用图必须写 origin（来源页）和 credit（署名）")
+                errors.append(ui.t(f"{asset_id}: 新闻引用图必须写 origin（来源页）和 credit（署名）", f"{asset_id}: a news image must have origin (source page) and credit (byline)."))
             else:
-                warnings.append(f"{asset_id}: 新闻引用图（{asset['credit']}），未取得商用授权，发布前自己判断")
+                warnings.append(ui.t(f"{asset_id}: 新闻引用图（{asset['credit']}），未取得商用授权，发布前自己判断", f"{asset_id}: news image ({asset['credit']}) with no commercial license. Decide yourself before publishing."))
         elif asset.get("commercial") is not True:
-            errors.append(f"{asset_id}: commercial 必须为 true")
+            errors.append(ui.t(f"{asset_id}: commercial 必须为 true", f"{asset_id}: commercial must be true."))
     return {"claims": claim_rows, "errors": errors, "warnings": warnings}
 
 
 def sources_markdown(script: Script) -> str:
     """生成发布包可直接引用的简洁来源页，保留定位与检索日期。"""
-    rows = ["# 来源", ""]
+    rows = [ui.t("# 来源", "# Sources"), ""]
     if not script.sources:
-        rows.append("本集未登记外部来源。")
+        rows.append(ui.t("本集未登记外部来源。", "No outside sources listed for this episode."))
     for source in script.sources:
         title = source.get("title") or source["id"]
         meta = " · ".join(str(source[key]).strip() for key in ("org", "published", "retrieved", "locator", "license")

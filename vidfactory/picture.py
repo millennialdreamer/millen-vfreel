@@ -6,6 +6,7 @@ import json
 import re
 
 from .paths import asset_file
+from . import ui
 from pathlib import Path
 
 BED_KINDS = ("people", "grid", "bars", "none")
@@ -282,5 +283,7 @@ def photo_notes(lines: list[dict], assets: Path) -> list[str]:
             continue
         seen.add(name)
         if texty(f):
-            out.append(f"{name}：程序量出来带大字，没拿去铺底" + ("；它是首帧新闻图，会和首帧大字打架，换一张干净的" if names and name == names[0] and _is_opener(first) else ""))
+            out.append(ui.t(f"{name}：程序量出来带大字，没拿去铺底", f"{name}: the program found big text in it, so it was not used as a background")
+                       + (ui.t("；它是首帧新闻图，会和首帧大字打架，换一张干净的", ". It is the first-frame news image and will clash with the first-frame text; use a clean one")
+                          if names and name == names[0] and _is_opener(first) else ""))
     return out

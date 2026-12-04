@@ -54,10 +54,14 @@ class Pack:
     spell_how: str = ""            # 改写成什么
     free_listen_below: float = 0.0 # 不带提示再听一遍，相似度低于它的句列进「读音待听」；0 = 不做（带提示听写的语言才需要）
     notes: tuple = field(default=())   # 拿不准的地方，交片说明和技能页照抄
+    # ---- 英文界面给人看的说法（vidfactory/ui.py 是英文时，剧本检查的提示用这几格） ----
+    name_en: str = ""              # 语言的英文名
+    unit_en: str = "characters"    # 长度单位的英文说法
+    spell_how_en: str = ""         # spell_how 的英文说法
 
 
 _ZH = Pack(
-    code="zh", name="中文", qwen="chinese", speaker="", instruct="",
+    code="zh", name="中文", name_en="Chinese", qwen="chinese", speaker="", instruct="",
     say=("Tingting", "cmn", 240), onepass=True, pause_extra=0.0,
     asr="zh", asr_hint="以下是普通话的句子。", asr_prompt_line=False,
     unit="字", len_factor=1.0, min_cps=3.0,
@@ -83,7 +87,7 @@ _ZH = Pack(
 )
 
 _EN = Pack(
-    code="en", name="英文", qwen="english", speaker="ryan",
+    code="en", name="英文", name_en="English", qwen="english", speaker="ryan",
     instruct="Speak like a news commentator on a short video: brisk, energetic, clear, with natural rises and falls.",
     say=("Samantha", "en-us", 190), onepass=False, pause_extra=0.1,
     asr="en", asr_hint="", asr_prompt_line=False,
@@ -110,7 +114,7 @@ _EN = Pack(
 )
 
 _JA = Pack(
-    code="ja", name="日文", qwen="japanese", speaker="ono_anna",
+    code="ja", name="日文", name_en="Japanese", qwen="japanese", speaker="ono_anna",
     instruct="ニュース解説の動画のように、テンポよく、はっきりと、抑揚をつけて自然に話す。",
     say=("Kyoko", "ja", 210), onepass=False, pause_extra=0.1,
     asr="ja", asr_hint="", asr_prompt_line=True,
@@ -133,6 +137,7 @@ _JA = Pack(
     fonts=("Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP"),
     spell_out=r"[A-Za-zＡ-Ｚａ-ｚ]{2,}",   # 实测：「JAXA」被读成「ジャックさん」
     spell_how="片假名（JAXA → ジャクサ，NASA → ナサ）",
+    spell_how_en="katakana (JAXA → ジャクサ, NASA → ナサ)",
     free_listen_below=0.87,        # 起步值：两条全自动日文片，读错的句（JAXA、献立、減る）0.81–0.86；读对的句因汉字和假名写法不同也会低到 0.85，宁可多听几句。没有读音转换工具，只能这样粗比
     notes=("听写时把原句当提示，汉字读错（音读、训读）听不出来；拿不准读法的词在 tts_text 里写成假名。",
            "Linux、Windows 要自己装 Noto Sans CJK JP，没装会落到中文字形。"),

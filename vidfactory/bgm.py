@@ -13,6 +13,7 @@ import numpy as np
 from scipy import signal
 
 from .util import log, write_json
+from . import ui
 
 
 # 和弦进行：i - VI - III - VII（相对根音的半音数，每个和弦 3 个音）
@@ -334,9 +335,9 @@ def render_bgm(duration_sec: float, out_wav: Path | str, bpm: float = 100.0,
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="程序合成电子氛围 BGM")
-    parser.add_argument("duration", type=float, help="时长（秒）")
-    parser.add_argument("out_wav", help="输出 wav 路径")
+    parser = argparse.ArgumentParser(description=ui.t("程序合成电子氛围 BGM", "Synthesize an ambient electronic background track"))
+    parser.add_argument("duration", type=float, help=ui.t("时长（秒）", "Length in seconds"))
+    parser.add_argument("out_wav", help=ui.t("输出 wav 路径", "Output wav path"))
     parser.add_argument("--bpm", type=float, default=100.0)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--root-hz", type=float, default=146.83)

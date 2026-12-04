@@ -13,6 +13,7 @@ import numpy as np
 from scipy import signal
 
 from .util import log
+from . import ui
 
 
 # 事件名 -> 默认峰值增益（dBFS）
@@ -246,7 +247,7 @@ def render_event(name: str, sr: int = 48000, seed: int = 0,
                  **params) -> np.ndarray:
     """合成单个事件，返回 (n, 2) float32，峰值归一到事件默认 dB。"""
     if name not in EVENTS:
-        raise ValueError(f"未知事件 {name!r}，可选：{', '.join(EVENTS)}")
+        raise ValueError(ui.t(f"未知事件 {name!r}，可选：{', '.join(EVENTS)}", f"Unknown sound event {name!r}. Choose one of: {', '.join(EVENTS)}"))
 
     gain_db = float(params.pop("gain_db", EVENTS[name]))
     if name == "hush":
@@ -274,7 +275,7 @@ def render_event(name: str, sr: int = 48000, seed: int = 0,
     elif name == "shimmer":
         x = _shimmer(sr, rng)
     else:  # pragma: no cover - 上面的分支已覆盖 EVENTS
-        raise ValueError(f"未实现的事件 {name!r}")
+        raise ValueError(ui.t(f"未实现的事件 {name!r}", f"Sound event not implemented: {name!r}"))
 
     return _norm_peak(x, gain_db)
 
@@ -341,15 +342,15 @@ def render_track(events: list[dict], duration_sec: float, out_wav,
         buf = ceiling * np.tanh(buf / ceiling)
 
     out_path = _write_wav(out_wav, buf, sr)
-    log(f"音效轨 {duration_sec:.2f}s / {len(events)} 个事件 -> {out_path}")
+    log(ui.t(f"音效轨 {duration_sec:.2f}s / {len(events)} 个事件 -> {out_path}", f"Sound effects track {duration_sec:.2f}s / {len(events)} events -> {out_path}"))
     return out_path
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="事件音效合成")
+    parser = argparse.ArgumentParser(description=ui.t("事件音效合成", "Synthesize sound effect events"))
     sub = parser.add_subparsers(dest="cmd", required=True)
-    demo = sub.add_parser("demo", help="每隔 1.2 秒依次播放全部事件")
-    demo.add_argument("out_wav", help="输出 wav 路径")
+    demo = sub.add_parser("demo", help=ui.t("每隔 1.2 秒依次播放全部事件", "Play every event in turn, one every 1.2 seconds"))
+    demo.add_argument("out_wav", help=ui.t("输出 wav 路径", "Output wav path"))
     demo.add_argument("--sr", type=int, default=48000)
     demo.add_argument("--seed", type=int, default=0)
     args = parser.parse_args(argv)

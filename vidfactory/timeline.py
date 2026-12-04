@@ -5,11 +5,12 @@ from . import picture
 from .paths import Episode
 from .schema import Script
 from .util import read_json, write_json, StageError
+from . import ui
 
 
 def build_props(ep: Episode, script: Script) -> dict:
     if not ep.segments.exists():
-        raise StageError("还没有 audio/segments.json，先跑 ./vf tts <slug>")
+        raise StageError(ui.t("还没有 audio/segments.json，先跑 ./vf tts <slug>", "audio/segments.json does not exist yet. Run ./vf tts <slug> first."))
     seg = read_json(ep.segments)
     by_id = {s["id"]: s for s in seg["segments"]}
     fps = script.format["fps"]
@@ -20,7 +21,7 @@ def build_props(ep: Episode, script: Script) -> dict:
     for ln in script.lines:
         s = by_id.get(ln.id)
         if not s:
-            raise StageError(f"segments.json 里没有 {ln.id}，剧本改过了？重跑 ./vf tts {ep.slug} --force")
+            raise StageError(ui.t(f"segments.json 里没有 {ln.id}，剧本改过了？重跑 ./vf tts {ep.slug} --force", f"{ln.id} is not in segments.json. Did the script change? Run ./vf tts {ep.slug} --force"))
         start_f = int(round(s["start"] * fps))
         end_f = int(round(s["end"] * fps))
         lines.append({

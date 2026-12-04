@@ -14,6 +14,7 @@ from .schema import Script
 from . import tts
 from . import lang as _lang
 from .util import log, write_json, StageError, run
+from . import ui
 
 LEAD_IN = 0.30     # 片头静音
 TAIL = 0.80        # 片尾静音（最后一句的 pause_after 之外再加）
@@ -46,7 +47,7 @@ def _natural_tempo(script: Script) -> float:
     """One setting for the whole narration; old episode voice.tempo values are bounded."""
     value = float(script.voice.get("tempo", 1.0))
     if not math.isfinite(value):
-        raise StageError("voice.tempo 必须是有限数字")
+        raise StageError(ui.t("voice.tempo 必须是有限数字", "voice.tempo must be a finite number."))
     return min(1.15, max(0.95, value))
 
 
@@ -54,7 +55,7 @@ def _natural_pause(text: str, override: float | None = None) -> float:
     if override is not None:
         value = float(override)
         if not math.isfinite(value):
-            raise StageError("pause_after 必须是有限数字")
+            raise StageError(ui.t("pause_after 必须是有限数字", "pause_after must be a finite number."))
         return min(0.6, max(0.0, value))
     ending = text.rstrip().rstrip('"”\'’）)]')
     return 0.15 if ending.endswith(("，", ",", "、", "；", ";", "：", ":")) else 0.30
@@ -80,11 +81,11 @@ def _normalize_natural(raw: Path, out: Path, target_db: float = -18.0) -> None:
         return
     pcm, rate, channels, width = _read_pcm(raw)
     if width != 2:
-        raise StageError(f"{raw} 必须是 16-bit PCM WAV")
+        raise StageError(ui.t(f"{raw} 必须是 16-bit PCM WAV", f"{raw} must be a 16-bit PCM WAV."))
     samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32).reshape(-1, channels) / 32768.0
     rms = _active_rms(samples, rate)
     if rms <= 1e-5:
-        raise StageError(f"{raw} 没有可用人声，无法归一")
+        raise StageError(ui.t(f"{raw} 没有可用人声，无法归一", f"{raw} has no usable speech, so it cannot be normalized."))
     gain = (10 ** (target_db / 20)) / rms
     samples *= gain
     # A stray transient must not hold the entire sentence below target.
@@ -131,14 +132,14 @@ def _build_natural_timeline(ep: Episode, script: Script, tempo: float) -> dict:
         if rate is None:
             rate, channels, width = r, c, w
         elif (r, c, w) != (rate, channels, width):
-            raise StageError(f"{wav} 采样格式与其它句子不一致")
+            raise StageError(ui.t(f"{wav} 采样格式与其它句子不一致", f"{wav} has a different sample format from the other lines. Re-run ./vf tts <slug> --force."))
         pcms[ln.id] = pcm
     if rate is None:
-        raise StageError("全是 silent 句，没有配音")
+        raise StageError(ui.t("全是 silent 句，没有配音", "Every line is silent, so there is no voiceover."))
     lead = float(script.music.get("lead_in", LEAD_IN))
     tail = float(script.music.get("tail", 0.30))
     if lead < 0 or tail < 0:
-        raise StageError("lead_in/tail 不能小于零")
+        raise StageError(ui.t("lead_in/tail 不能小于零", "lead_in/tail cannot be negative."))
     parts = [b"\x00" * round(lead * rate) * channels * width]
     cursor = len(parts[0]) // (channels * width)
     segments = []
@@ -169,7 +170,7 @@ def _build_natural_timeline(ep: Episode, script: Script, tempo: float) -> dict:
             "lead_in": lead, "tail": tail, "beat_sec": round(60 / float(script.music.get("bpm", 100)), 6),
             "bpm": script.music.get("bpm", 100), "segments": segments}
     write_json(ep.segments, meta)
-    log(f"自然旁白 master.wav 共 {cursor / rate:.2f} 秒，{len(segments)} 句")
+    log(ui.t(f"自然旁白 master.wav 共 {cursor / rate:.2f} 秒，{len(segments)} 句", f"Natural narration master.wav: {cursor / rate:.2f} s, {len(segments)} lines"))
     return meta
 
 
@@ -290,10 +291,10 @@ def build_master(ep: Episode, script: Script, force: bool = False) -> dict:
         if rate is None:
             rate, channels, width = r, c, w
         elif (r, c, w) != (rate, channels, width):
-            raise StageError(f"{wav} 采样格式与其它句子不一致")
+            raise StageError(ui.t(f"{wav} 采样格式与其它句子不一致", f"{wav} has a different sample format from the other lines. Re-run ./vf tts <slug> --force."))
         pcms[ln.id] = pcm
     if rate is None:
-        raise StageError("全是 silent 句，没有配音")
+        raise StageError(ui.t("全是 silent 句，没有配音", "Every line is silent, so there is no voiceover."))
     pcm_parts.append(silence(lead_in)); cursor = lead_in
     sil_cfg = {**SILENCE, **(script.music.get("silence") or {})}
     # 先按时间先后挑哪些句子前面留静默（drop/payoff，间隔 ≥ min_gap，按句序近似：用句长累计估时间）
@@ -342,7 +343,7 @@ def build_master(ep: Episode, script: Script, force: bool = False) -> dict:
         })
         prev_sil = round(sil_next, 3)
         if speech > 5.0:
-            log(f"⚠ {ln.id} 读了 {speech:.1f} 秒，超过 5 秒，建议拆句")
+            log(ui.t(f"⚠ {ln.id} 读了 {speech:.1f} 秒，超过 5 秒，建议拆句", f"⚠ {ln.id} takes {speech:.1f} s, over 5 s. Consider splitting it."))
 
     with wave.open(str(ep.master_wav), "wb") as out:
         out.setnchannels(channels); out.setsampwidth(width); out.setframerate(rate)
@@ -352,5 +353,5 @@ def build_master(ep: Episode, script: Script, force: bool = False) -> dict:
             "lead_in": lead_in, "tail": TAIL, "beat_sec": round(beat, 6), "bpm": script.music.get("bpm", 100),
             "segments": segments}
     write_json(ep.segments, meta)
-    log(f"master.wav 共 {cursor:.2f} 秒，{len(segments)} 句")
+    log(ui.t(f"master.wav 共 {cursor:.2f} 秒，{len(segments)} 句", f"master.wav: {cursor:.2f} s, {len(segments)} lines"))
     return meta

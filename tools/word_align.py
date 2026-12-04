@@ -13,6 +13,7 @@ import cn2an, mlx_whisper
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from vidfactory import local   # 只用标准库
+from vidfactory import ui      # 只用标准库
 ASR = str(local.whisper_model())
 
 def num2cn(x: str) -> str:
@@ -90,7 +91,7 @@ def main(ep_dir: str) -> None:
             dur = w.getnframes() / w.getframerate()
         rec = {"heard": heard, "char_at": char_times(ln["text"], chars, dur)}
         if not ln.get("emph"):
-            out[ln["id"]] = rec; print(ln["id"], "(字级)", heard); continue
+            out[ln["id"]] = rec; print(ln["id"], ui.t("(字级)", "(per character)"), heard); continue
         if k >= 0 and chars:
             sm = difflib.SequenceMatcher(None, line, heard, autojunk=False)
             for a, b, n in sm.get_matching_blocks():

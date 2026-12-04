@@ -8,9 +8,10 @@ from pathlib import Path
 VF = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(VF))
 from vidfactory import local   # 只用标准库，ACE-Step 的环境里也能导入
+from vidfactory.ui import t    # 同上，只用标准库
 ACE = local.ace_home()
 if not ACE.exists():
-    sys.exit(f"找不到 ACE-Step 的安装目录 {ACE}（用 VF_ACE_HOME 指定）")
+    sys.exit(t(f"找不到 ACE-Step 的安装目录 {ACE}（用 VF_ACE_HOME 指定）", f"Cannot find the ACE-Step install folder {ACE}. Set it with VF_ACE_HOME"))
 sys.path.insert(0, str(ACE))
 os.chdir(ACE)
 
@@ -37,7 +38,7 @@ if use_lm:
     try:
         llm.initialize(checkpoint_dir=str(ACE / "checkpoints"), lm_model_path="acestep-5Hz-lm-1.7B", backend="mlx", device="mps")
     except Exception as e:
-        print("LM 初始化失败，改纯 DiT：", e); use_lm = False
+        print(t("LM 初始化失败，改纯 DiT：", "LM failed to start, using DiT only:"), e); use_lm = False
 
 params = GenerationParams(
     caption=g.get("caption", "catchy mandopop instrumental, punchy drums, piano and synth hook, emotional build and big chorus drop"),
@@ -48,6 +49,6 @@ params = GenerationParams(
 cfg = GenerationConfig(batch_size=a.n, audio_format="wav", use_random_seed=False, seeds=[a.seed + i for i in range(a.n)])
 r = generate_music(dit, llm if use_lm else None, params, cfg, save_dir=str(out))
 if not r.success:
-    print("生成失败：", r.error); sys.exit(1)
+    print(t("生成失败：", "Generation failed:"), r.error); sys.exit(1)
 for x in r.audios:
     print("GEN", x["path"], x["params"].get("seed"))

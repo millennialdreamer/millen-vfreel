@@ -37,7 +37,7 @@ cd millen-vfreel
 ./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent
 ```
 
-The last command takes a script that ships with the repo and runs voice-over, rendering and packaging without calling any model. The result lands in `dist/demo-costco-hundred-dollars/`. Measured on an Apple-silicon Mac: setup takes about a minute, plus a one-time download of the ~100 MB headless browser used for rendering; the example itself takes about three minutes.
+The last command takes a script that ships with the repo and runs voice-over, rendering and packaging without calling any model. The example folder is copied to `episodes/demo-costco-hundred-dollars-run/` first, so the shipped files stay untouched, and the result lands in `dist/demo-costco-hundred-dollars-run/`. Measured on an Apple-silicon Mac: setup takes about a minute, plus a one-time download of the ~100 MB headless browser used for rendering; the example itself takes about three minutes.
 
 `选题.json` means "topic.json". It is a real filename, so copy it exactly as shown.
 
@@ -112,7 +112,8 @@ So: **it does not promise a polished video in one go. Watch and listen to the re
 | Step by step | `./vf new <episode> --title "…"` → fill in `script.json` (including the top-level `base` and each line's `visual`) → `./vf validate <episode>` → `./vf scriptlint <episode>` → `./vf facts <episode>` → `./vf tts <episode>` → `./vf visuals <episode>` → `./vf mux <episode>` → `./vf qa <episode>` → `./vf publish <episode>` | You want to inspect every stage |
 
 - The topic file can be written by hand or by Claude. Format: [docs/topic-format.md](docs/topic-format.md); a starting point: [docs/选题示例.json](docs/选题示例.json).
-- Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from 剧本` (script), `配音` (voice), `画面` (shots), `出片` (mix), `自审` (review) or `打包` (package) to redo from that step. When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
+- Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from script`, `voice`, `shots`, `render`, `review` or `pack` to redo from that step (the Chinese names `剧本`, `配音`, `画面`, `出片`, `自审`, `打包` work too). When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
+- The skill needs no separate install: it ships in the clone at `.claude/skills/millen-vfreel/`, and Claude Code picks it up when you open the clone folder. Installing it as a plugin elsewhere (for example from [millen-reels](https://github.com/millennialdreamer/millen-reels)) only makes the agent tell you to come back to the clone, because the pipeline lives here.
 - To write your own React scenes instead of using the built-in shots, run `./vf scaffold <episode>` after `./vf tts` and fill in the generated components before rendering.
 
 <p align="center"><img src="docs/media/demo-auto.gif" alt="Opening of a fully automatic run" width="220"><br><sub>The opening of a fully automatic run, in Chinese: a model wrote the script, laid out the shots and reviewed the result (images: NASA)</sub></p>
@@ -187,7 +188,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 **How long does a fully automatic run take, and what does it cost?** One measured run: about an hour for a 42-second video, most of it model review and rework. The cost is usage on your own Claude account; it was not measured separately.
 
-**I changed the script but got the old video back.** Running the same topic again resumes. Add `--from 剧本` (or the step your change affects).
+**I changed the script but got the old video back.** Running the same topic again resumes. Add `--from script` (or the step your change affects).
 
 **A page will not open, needs a login, or shows a CAPTCHA.** Skip that source. No logins, no bypassing. If no publicly accessible source can be found, drop the claim or leave it for a human.
 

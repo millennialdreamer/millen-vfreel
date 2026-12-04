@@ -42,7 +42,7 @@ TRIES = 2
 
 def say(msg: str) -> None:
     """进度和结果说给终端听（走 stderr，不混进命令的正式输出）。原来整条流水线一个字不吐，卡住了也只回一个词。"""
-    print("[成片] " + msg, file=sys.stderr, flush=True)
+    print(ui.t("[成片] ", "[vfreel] ") + msg, file=sys.stderr, flush=True)
 
 
 ID_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")   # 题目编号会拼进目录名和锁文件名：只收这些字符
@@ -162,7 +162,7 @@ def hot_voice_report(pick: str = "", lang: str = "zh") -> tuple[dict, dict]:
     from ..tts import catalog
     voice, report = catalog.auto_voice(pick, HOT_SPEED, preset=OLD_FAST_VOICE, local_voice=FAST_VOICE, lang=lang)
     if report["退回原因"]:
-        print(f"这条片的声音退到「{report['实际']}」：{report['退回原因']}", flush=True)
+        print(ui.t(f"这条片的声音退到「{report['实际']}」：{report['退回原因']}", f"This video falls back to the voice \"{report['实际']}\": {report['退回原因']}"), flush=True)
     return voice, report
 
 
@@ -634,7 +634,8 @@ class Job:
                 from . import shots as shots_mod
                 shots_mod.for_episode(ep)
             except ImportError:
-                print("[成片] 没装 playwright，不截出处网页（不影响出片；要截就 pip install -r requirements-optional.txt）", file=sys.stderr)
+                print(ui.t("[成片] 没装 playwright，不截出处网页（不影响出片；要截就 pip install -r requirements-optional.txt）",
+                           "[vfreel] playwright is not installed, so source pages are not screenshotted (the video is still made; to get them: pip install -r requirements-optional.txt)"), file=sys.stderr)
             except Exception as exc:
                 print(f"[成片] 原文截图失败（不影响出片，模板会少用截图）：{exc}", file=sys.stderr)
         errors = ""
@@ -1002,7 +1003,7 @@ def _try_lock(path: Path):
         return None
 
 
-def load_local(path: Path) -> dict:
+def load_local(path: Path, copy: bool = True) -> dict:
     """读一份本地的 选题.json（格式见 docs/topic-format.md）。不连任何云端。"""
     from ..util import StageError
     path = Path(path)
@@ -1019,9 +1020,9 @@ def load_local(path: Path) -> dict:
         topic.setdefault("slug", inside.name)
         if topic.get("demo") and not inside.name.endswith("-run"):   # 仓库自带的示例：拷一份到 episodes/<名字>-run/ 再做，自带的文件一个字不动（12-04）
             run = inside.parent / f"{inside.name}-run"
-            if not run.exists():
+            if copy and not run.exists():                             # 只是 --dry-run 看一眼：不拷
                 shutil.copytree(inside, run, ignore=shutil.ignore_patterns("audio", "visuals", "qa", "final.mp4", "captions.srt"))
-                print(f"示例拷到 episodes/{run.name}/ 再做，仓库自带的示例文件不改", flush=True)
+                print(ui.t(f"示例拷到 episodes/{run.name}/ 再做，仓库自带的示例文件不改", f"The example is copied to episodes/{run.name}/ and made there; the bundled example files stay unchanged"), flush=True)
             topic["slug"] = run.name
     slug = str(topic.get("slug") or "")
     if slug and not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,60}", slug):
@@ -1052,7 +1053,7 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
     WORK.mkdir(parents=True, exist_ok=True)
     if local_file:
         try:
-            topic = load_local(Path(local_file))
+            topic = load_local(Path(local_file), copy=not dry_run)
         except StageError as exc:
             return str(exc)
         if dry_run:

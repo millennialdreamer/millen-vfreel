@@ -20,7 +20,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
-from . import local
+from . import local, ui
 from .paths import ROOT
 
 SKILLS = {   # 简称 → (技能名, 认它的标志文件, 指路的设置名)
@@ -38,9 +38,13 @@ OFF = ("0", "off", "no", "false", "不用")
 def _candidates(name: str) -> list[Path]:
     skill = SKILLS[name][0]
     home = Path.home()
-    out = [ROOT / ".claude" / "skills" / skill, home / ".claude" / "skills" / skill, home / ".agents" / "skills" / skill]
-    # 当插件装的：~/.claude/plugins/cache/<市场>/<插件>/<版本>/
-    out += [Path(p) for p in sorted(glob.glob(str(home / ".claude" / "plugins" / "cache" / "*" / skill / "*")), reverse=True)]
+    # Claude Code 的配置目录：设了 CLAUDE_CONFIG_DIR 就先看它，再看默认的 ~/.claude（12-04 验收：只看 ~/.claude 时自定义目录里装的插件找不到）
+    custom = [Path(os.environ["CLAUDE_CONFIG_DIR"]).expanduser()] if os.environ.get("CLAUDE_CONFIG_DIR") else []
+    configs = list(dict.fromkeys(custom + [home / ".claude"]))
+    out = [ROOT / ".claude" / "skills" / skill] + [c / "skills" / skill for c in configs] + [home / ".agents" / "skills" / skill]
+    # 当插件装的：<配置目录>/plugins/cache/<市场>/<插件>/<版本>/
+    for c in configs:
+        out += [Path(p) for p in sorted(glob.glob(str(c / "plugins" / "cache" / "*" / skill / "*")), reverse=True)]
     return out
 
 
@@ -93,9 +97,11 @@ def _safe(args: list[str]) -> str:
     """参数有问题就返回原因，没问题返回空字符串。"""
     for a in args:
         if ".." in Path(a).parts or a.startswith("~"):
-            return f"参数「{a}」指到了本集目录外面：只用本集 plot/ 或 music/ 里的文件"
+            return ui.t(f"参数「{a}」指到了本集目录外面：只用本集 plot/ 或 music/ 里的文件",
+                        f"Argument \"{a}\" points outside this episode. Only use files in this episode's plot/ or music/ folder.")
         if a.split("=")[0] in BLOCKED_ARGS:
-            return "「有权使用这首歌」只能由人自己在 tunereel 的设置里打开（allow_download），这里不能替人声明"
+            return ui.t("「有权使用这首歌」只能由人自己在 tunereel 的设置里打开（allow_download），这里不能替人声明",
+                        "\"I have the rights to this song\" can only be turned on by a person in tunereel's settings (allow_download). It cannot be declared from here.")
     return ""
 
 
@@ -116,10 +122,11 @@ def run_plot(ep: Path, tool: str, args: list[str], lang: str = "zh") -> int:
     """在本集 plot/ 目录里跑 plotreel 的一个脚本，输出原样打出来，返回它的退出码（0 过、1 没过、2 等回答）。"""
     root = find("plotreel")
     if root is None:
-        print("没装 millen-plotreel：写稿照 1-script.md 自己挑结构")
+        print(ui.t("没装 millen-plotreel：写稿照 1-script.md 自己挑结构",
+                   "millen-plotreel is not installed. Pick a structure yourself as 1-script.md describes."))
         return 1
     if tool not in PLOT_TOOLS:
-        print(f"plot 只能跑 {' / '.join(PLOT_TOOLS)}")
+        print(ui.t(f"plot 只能跑 {' / '.join(PLOT_TOOLS)}", f"plot can only run: {' / '.join(PLOT_TOOLS)}"))
         return 1
     why = _safe(args)
     if why:
@@ -138,10 +145,10 @@ def run_music(ep: Path, tool: str, args: list[str]) -> int:
     """在本集 music/ 目录里跑 tunereel 的一个子命令。"""
     root = find("tunereel")
     if root is None:
-        print("没装 millen-tunereel")
+        print(ui.t("没装 millen-tunereel", "millen-tunereel is not installed."))
         return 1
     if tool not in MUSIC_TOOLS:
-        print(f"music 只能跑 {' / '.join(MUSIC_TOOLS)}")
+        print(ui.t(f"music 只能跑 {' / '.join(MUSIC_TOOLS)}", f"music can only run: {' / '.join(MUSIC_TOOLS)}"))
         return 1
     why = _safe(args)
     if why:
@@ -149,7 +156,8 @@ def run_music(ep: Path, tool: str, args: list[str]) -> int:
         return 1
     py = tune_python(root)
     if not py:
-        print("找不到装着 numpy、scipy、librosa、soundfile 的 Python：照 tunereel 的 README 装好，或用 VF_TUNEREEL_PY 指到它")
+        print(ui.t("找不到装着 numpy、scipy、librosa、soundfile 的 Python：照 tunereel 的 README 装好，或用 VF_TUNEREEL_PY 指到它",
+                   "No Python with numpy, scipy, librosa and soundfile found. Install them as tunereel's README says, or point VF_TUNEREEL_PY to that Python."))
         return 1
     work = ep / "music"
     work.mkdir(parents=True, exist_ok=True)
@@ -189,7 +197,8 @@ def lay(ep: Path, log=print) -> tuple[bool, str]:
         return False, ""
     py = tune_python(root)
     if not py:
-        return False, "找不到能跑 tunereel 的 Python，这次成片没有音乐"
+        return False, ui.t("找不到能跑 tunereel 的 Python，这次成片没有音乐",
+                           "No Python that can run tunereel was found, so this video has no music. Set VF_TUNEREEL_PY.")
     prepare_music(ep)
     cue = json.loads(cue_path.read_text("utf-8"))
     cue["film"] = str(work / "voice.mp4")
@@ -208,18 +217,19 @@ def lay(ep: Path, log=print) -> tuple[bool, str]:
     p = subprocess.run([py, str(root / "tools" / "bgm.py"), "preview", str(cue_path)], cwd=work, capture_output=True, text=True)
     scored = work / "scored.mp4"
     if not scored.exists():
-        return False, "tunereel 没铺成：" + (p.stdout + p.stderr)[-600:]
+        return False, ui.t("tunereel 没铺成：", "tunereel could not lay the music: ") + (p.stdout + p.stderr)[-600:]
     # tunereel 出的 mp4 没把索引挪到文件头：重新封装一遍（不重新编码），网上能边下边播，出片检查也认
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(scored), "-c", "copy", "-movflags", "+faststart",
                         str(ep / "final.mp4")], capture_output=True, text=True)
     if r.returncode != 0:
-        return False, "铺好的片子重新封装失败：" + r.stderr[-300:]
+        return False, ui.t("铺好的片子重新封装失败：", "Re-muxing the scored video failed: ") + r.stderr[-300:]
     faults, unmeasured = self_check_faults(work / "scored.mp4.self_check.json")
     song = Path(str(cue.get("song") or "")).parent.name or Path(str(cue.get("song") or "")).name
-    said = "自查有硬伤：" + "；".join(faults) if faults else "自查没报硬伤"
+    sep = ui.t("；", "; ")
+    said = ui.t("自查有硬伤：", "self-check found hard faults: ") + sep.join(faults) if faults else ui.t("自查没报硬伤", "self-check found no hard faults")
     if unmeasured:
-        said += "；没量出来的硬伤项：" + "；".join(unmeasured)
-    log(f"配乐：millen-tunereel 铺了 {song}（{said}）")
+        said += ui.t("；没量出来的硬伤项：", "; hard-fault items not measured: ") + sep.join(unmeasured)
+    log(ui.t(f"配乐：millen-tunereel 铺了 {song}（{said}）", f"Music: millen-tunereel laid {song} ({said})"))
     return True, "；".join(faults)
 
 
@@ -251,6 +261,21 @@ def platform_song(ep: Path) -> str:
         return ""
     if not isinstance(d, dict) or not d.get("song"):
         return ""
+    if ui.lang() == "en":
+        where = {"douyin": "Douyin", "tiktok": "TikTok", "youtube": "YouTube", "bilibili": "Bilibili", "xiaohongshu": "Xiaohongshu"}.get(str(d.get("platform", "")).lower(), str(d.get("platform") or "the platform"))
+        out = f"When uploading, add \"{d['song']}\"" + (f" ({d['artist']})" if d.get("artist") else "") + f" inside {where}"
+        if d.get("song_start") not in (None, ""):
+            out += f", starting at {d['song_start']} s into the song"
+        if d.get("volume"):
+            out += f", volume: {d['volume']}"
+        if d.get("film_start") not in (None, "") and d.get("film_end") not in (None, ""):
+            out += f", under the video from {d['film_start']} to {d['film_end']} s"
+        out += "."
+        if d.get("why"):
+            out += f" Why this song: {d['why']}."
+        if d.get("fallback"):
+            out += f" If the platform does not have it, use: {d['fallback']}."
+        return out + " Listen to it yourself after adding it (the self-check cannot measure songs added on the platform)."
     where = {"douyin": "抖音", "tiktok": "TikTok", "youtube": "YouTube", "bilibili": "B站", "xiaohongshu": "小红书"}.get(str(d.get("platform", "")).lower(), str(d.get("platform") or "平台"))
     out = f"上传时在{where}站内加《{d['song']}》" + (f"（{d['artist']}）" if d.get("artist") else "")
     if d.get("song_start") not in (None, ""):

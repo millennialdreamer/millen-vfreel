@@ -14,7 +14,7 @@ import numpy as np
 from mlx_audio.tts.utils import load_model
 
 sys.path.insert(0, str(Path(__file__).parent))
-from breeze_worker import _similarity, transcribe, save_wav, emit  # noqa: E402
+from breeze_worker import _similarity, transcribe, save_wav, emit, _t  # noqa: E402
 
 
 def synth(model, text: str, ref_audio: str, ref_text: str, seed: int) -> tuple[np.ndarray, int]:
@@ -24,7 +24,7 @@ def synth(model, text: str, ref_audio: str, ref_text: str, seed: int) -> tuple[n
         chunks.append(np.array(r.audio, dtype=np.float32).reshape(-1))
         sr = r.sample_rate
     if not chunks:
-        raise RuntimeError("千问复刻版没有返回音频")
+        raise RuntimeError(_t("千问复刻版没有返回音频", "The Qwen3 clone voice returned no audio"))
     return np.concatenate(chunks), sr
 
 

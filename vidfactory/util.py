@@ -6,6 +6,8 @@ import sys
 import time
 from pathlib import Path
 
+from . import ui
+
 
 class StageError(RuntimeError):
     pass
@@ -18,7 +20,7 @@ def log(msg: str) -> None:
 def need(binary: str) -> str:
     p = shutil.which(binary)
     if not p:
-        raise StageError(f"缺少可执行文件 {binary}，请先安装")
+        raise StageError(ui.t(f"缺少可执行文件 {binary}，请先安装", f"{binary} is not installed. Install it first (./vf doctor shows what is missing)."))
     return p
 
 
@@ -29,7 +31,8 @@ def run(cmd: list[str], cwd: Path | None = None, capture: bool = False, env: dic
                        capture_output=capture, text=True, env=env)
     if r.returncode != 0:
         tail = (r.stderr or r.stdout or "")[-2000:] if capture else ""
-        raise StageError(f"命令失败 (exit {r.returncode}, {time.time()-t0:.1f}s): {' '.join(cmd[:3])} …\n{tail}")
+        raise StageError(ui.t(f"命令失败 (exit {r.returncode}, {time.time()-t0:.1f}s): {' '.join(cmd[:3])} …\n{tail}",
+                                f"Command failed (exit {r.returncode}, {time.time()-t0:.1f}s): {' '.join(cmd[:3])} …\n{tail}"))
     return r
 
 

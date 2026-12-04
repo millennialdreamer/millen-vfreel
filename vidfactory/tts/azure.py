@@ -18,6 +18,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 from ..util import log, run, need, StageError
 from . import refusal
+from .. import ui
 
 SAMPLE_RATE = 48000
 KEY_FILE = Path(os.environ.get("VF_AZURE_ENV") or Path.home() / ".config/vidfactory/azure_tts.env")
@@ -38,8 +39,11 @@ def keys() -> tuple[str, str]:
     k = _read_keys()
     if k.get("AZURE_TTS_KEY") and k.get("AZURE_TTS_REGION"):
         return k["AZURE_TTS_KEY"], k["AZURE_TTS_REGION"]
-    raise StageError("微软配音还没有钥匙：在 Azure 门户建一个「语音服务」资源，把密钥和区域写进 "
-                     f"{KEY_FILE}（两行：AZURE_TTS_KEY=…… 和 AZURE_TTS_REGION=……）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-sound.md")
+    raise StageError(ui.t("微软配音还没有钥匙：在 Azure 门户建一个「语音服务」资源，把密钥和区域写进 "
+                          f"{KEY_FILE}（两行：AZURE_TTS_KEY=…… 和 AZURE_TTS_REGION=……）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-sound.md",
+                          "No Azure Speech key yet. Create a Speech resource in the Azure portal, then put its key and region in "
+                          f"{KEY_FILE} (two lines: AZURE_TTS_KEY=... and AZURE_TTS_REGION=...) or set environment variables with those names. "
+                          "Steps: .claude/skills/millen-vfreel/5-sound.md"))
 
 
 def ready(speaker: str = DEFAULT_SPEAKER) -> str:
@@ -75,14 +79,16 @@ def _fetch(body: str, timeout: float = 60.0) -> bytes:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = resp.read()
             if not data:
-                raise StageError("微软配音没有返回音频")
+                raise StageError(ui.t("微软配音没有返回音频", "Azure Speech returned no audio. Try again"))
             return data
         except urllib.error.HTTPError as e:      # 钥匙不对、区域不对、音色名写错：重试没用
-            raise StageError(f"微软配音被拒（HTTP {e.code}）：{e.read().decode('utf-8', 'replace').replace(key, '***')[:300]}{refusal.hint(e.code)}") from None
+            body = e.read().decode('utf-8', 'replace').replace(key, '***')[:300]
+            raise StageError(ui.t(f"微软配音被拒（HTTP {e.code}）：{body}{refusal.hint(e.code)}",
+                                  f"Azure Speech refused the request (HTTP {e.code}): {body}{refusal.hint(e.code)}")) from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
             time.sleep(1.5 * (k + 1))
-    raise StageError(f"微软配音连不上：{last}")
+    raise StageError(ui.t(f"微软配音连不上：{last}", f"Cannot reach Azure Speech: {last}. Check the network and the region, then retry"))
 
 
 def synthesize(text: str, out_wav: Path, speaker: str = DEFAULT_SPEAKER, speed: float = 1.0, natural: bool = False, **_) -> Path:
@@ -103,6 +109,7 @@ def synthesize(text: str, out_wav: Path, speaker: str = DEFAULT_SPEAKER, speed: 
 
 def synthesize_batch(items: list[tuple[str, Path]], **opts) -> None:
     check()
-    log(f"微软配音（{opts.get('speaker') or DEFAULT_SPEAKER}）合成 {len(items)} 句")
+    who = opts.get('speaker') or DEFAULT_SPEAKER
+    log(ui.t(f"微软配音（{who}）合成 {len(items)} 句", f"Azure Speech ({who}): synthesizing {len(items)} lines"))
     for text, out in items:
         synthesize(text, Path(out), **opts)

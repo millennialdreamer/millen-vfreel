@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import picture
+from . import picture, ui
 from .paths import asset_file
 
 KINDS = ("face", "versus", "number", "post", "word")
@@ -74,43 +74,43 @@ def check(script: dict, assets: Path) -> list[str]:
     c = plan(script, assets)
     title = str(script.get("title") or "")
     if not raw:
-        out.append("剧本没写 cover，程序按开场那句凑了一张：照 4b-cover.md 写一份")
+        out.append(ui.t("剧本没写 cover，程序按开场那句凑了一张：照 4b-cover.md 写一份", "The script has no cover, so the program made one from the opening line. Write a cover block (see 4b-cover.md)."))
     for k in ("img", "img2", "shot"):
         if raw.get(k) and k not in c:
-            out.append(f"cover.{k} 写的图 {raw[k]} 不在 assets/ 里")
+            out.append(ui.t(f"cover.{k} 写的图 {raw[k]} 不在 assets/ 里", f"The image in cover.{k} ({raw[k]}) is not in assets/."))
     if len([t for t in (raw.get("lines") or []) if str(t).strip()]) > 2:
-        out.append("封面大字超过两行：只留两行，其余的话交给标题")
+        out.append(ui.t("封面大字超过两行：只留两行，其余的话交给标题", "The cover text is longer than two lines. Keep two lines and move the rest to the title."))
     for i, t in enumerate(c["lines"], 1):
         if units(t) > LINE_MAX:
-            out.append(f"封面第 {i} 行「{t}」有 {units(t):.0f} 个字宽，超过 {LINE_MAX}：压短，不要缩字号硬塞")
+            out.append(ui.t(f"封面第 {i} 行「{t}」有 {units(t):.0f} 个字宽，超过 {LINE_MAX}：压短，不要缩字号硬塞", f"Cover line {i} \"{t}\" is {units(t):.0f} characters wide, over {LINE_MAX}. Shorten it; do not shrink the font to fit."))
     if not c["lines"]:
-        out.append("封面没有大字")
+        out.append(ui.t("封面没有大字", "The cover has no big text."))
     if c.get("kicker") and units(str(c["kicker"])) > KICKER_MAX:
-        out.append(f"主体名小标「{c['kicker']}」太长（最多 {KICKER_MAX} 个字宽）")
+        out.append(ui.t(f"主体名小标「{c['kicker']}」太长（最多 {KICKER_MAX} 个字宽）", f"The kicker \"{c['kicker']}\" is too long ({KICKER_MAX} characters wide at most)."))
     words = "".join(c["lines"]) + str(c.get("kicker") or "")
     m = HYPE.search(words) or HYPE.search(title)
     if m:
-        out.append(f"「{m.group(0)}」是夸张词：平台按标题党限流，评论区也会拆穿；换成有出处的数或事实")
+        out.append(ui.t(f"「{m.group(0)}」是夸张词：平台按标题党限流，评论区也会拆穿；换成有出处的数或事实", f"\"{m.group(0)}\" is hype. Platforms throttle clickbait and comments will call it out. Use a sourced number or fact instead."))
     body = re.sub(r"[,，\s]", "", " ".join(str(ln.get("text") or "") + str(ln.get("tts_text") or "") for ln in script.get("lines") or [])
                   + " ".join(str(x.get("text") or x.get("claim") or "") for x in script.get("claims") or [] if isinstance(x, dict)))
-    for where, text in (("封面", " ".join([str(c.get("big") or ""), *c["lines"]])), ("标题", title)):
+    for where, text in ((ui.t("封面", "cover"), " ".join([str(c.get("big") or ""), *c["lines"]])), (ui.t("标题", "title"), title)):
         for num in dict.fromkeys(re.findall(r"\d[\d.,]*\d|\d", text.replace(",", ""))):
             if len(num.replace(".", "")) >= 2 and num not in body:
-                out.append(f"{where}上的数「{num}」在剧本的句子和 claims 里找不到：{where}的数必须是片里有出处的那个数")
+                out.append(ui.t(f"{where}上的数「{num}」在剧本的句子和 claims 里找不到：{where}的数必须是片里有出处的那个数", f"The number \"{num}\" on the {where} is not in the script lines or claims. Use a number the video sources."))
     if c.get("img") and picture.texty(assets / str(c["img"]).removeprefix("assets/")):
-        out.append(f"封面图 {c['img']} 自己带大字，会和封面大字打架：换一张干净的人物或现场照，或者改成 number / post")
+        out.append(ui.t(f"封面图 {c['img']} 自己带大字，会和封面大字打架：换一张干净的人物或现场照，或者改成 number / post", f"Cover image {c['img']} has big text of its own and will clash with the cover text. Use a clean photo of the person or place, or switch to number / post."))
     cov = _core("".join(c["lines"]))
     if cov and title:
         bi = _bigrams("".join(c["lines"]))
         same = len(bi & _bigrams(title)) / len(bi) if bi else 0.0
         if cov in _core(title) or same >= 0.6:
-            out.append(f"封面大字和标题在说同一句话（重了 {round(same * 100)}%）：封面只给结果、数字或判断，标题说清是谁、什么事、留一个问题")
+            out.append(ui.t(f"封面大字和标题在说同一句话（重了 {round(same * 100)}%）：封面只给结果、数字或判断，标题说清是谁、什么事、留一个问题", f"The cover text and the title say the same thing ({round(same * 100)}% overlap). Put the result, number or verdict on the cover; the title says who, what, and leaves a question."))
     if title:
         if units(title) > 30:
-            out.append(f"标题 {units(title):.0f} 个字宽，太长：30 以内，主体名放前面")
+            out.append(ui.t(f"标题 {units(title):.0f} 个字宽，太长：30 以内，主体名放前面", f"The title is {units(title):.0f} characters wide, too long. Keep it within 30 and put the subject first."))
         parts = [p for p in re.split(r"[\s·・/|、]+|vs|VS", re.sub(r"[\d.·:：月日-]+", " ", str(c.get("kicker") or ""))) if len(_core(p)) >= 2]
         if parts and not any(_core(p) in _core(title) for p in parts):
-            out.append(f"标题里没有主体名「{'、'.join(parts)}」：标题是给搜索和不认识这件事的人看的，要写出是谁")
+            out.append(ui.t(f"标题里没有主体名「{'、'.join(parts)}」：标题是给搜索和不认识这件事的人看的，要写出是谁", f"The title does not name the subject \"{', '.join(parts)}\". The title is for search and for people new to the story, so say who it is."))
     return out
 
 
@@ -135,6 +135,19 @@ def render(assets: Path, cover: dict, dst: Path) -> None:
         Path(tf.name).unlink(missing_ok=True)
 
 
+THUMB_NAMES = ("cover_thumb.jpg", "cover_主页小图.jpg")   # 主页小图的文件名：英文界面用前一个，中文界面用后一个；读的时候两个都认
+
+
+def thumb_name() -> str:
+    """发布包里主页小图叫什么：跟界面语言走。"""
+    return THUMB_NAMES[0] if ui.lang() == "en" else THUMB_NAMES[1]
+
+
+def find_thumb(folder: Path) -> Path | None:
+    """找一个目录里已有的主页小图（两种名字都认，英文名优先）；没有就 None。"""
+    return next((folder / n for n in THUMB_NAMES if (folder / n).is_file()), None)
+
+
 def thumb(cover_jpg: Path, dst: Path) -> None:
     """主页格子里的样子：居中裁成 3:4，缩到 270×360。自审就看这张小图上字和主体还认不认得出。"""
     from .util import run
@@ -150,7 +163,8 @@ if __name__ == "__main__":   # python3 -m vidfactory.cover <slug>：单看封面
     out.mkdir(parents=True, exist_ok=True)
     p = plan(script, ep.dir / "assets")
     render(ep.dir / "assets", p, out / "cover.jpg")
-    thumb(out / "cover.jpg", out / "cover_主页小图.jpg")
-    print(f"封面：{out / 'cover.jpg'}（主体 {p['kind']}，大字 {p['lines']}）\n标题：{script.get('title')}")
+    thumb(out / "cover.jpg", out / thumb_name())
+    print(ui.t(f"封面：{out / 'cover.jpg'}（主体 {p['kind']}，大字 {p['lines']}）\n标题：{script.get('title')}",
+               f"Cover: {out / 'cover.jpg'} (subject {p['kind']}, text {p['lines']})\nTitle: {script.get('title')}"))
     for line in check(script, ep.dir / "assets"):
         print("·", line)

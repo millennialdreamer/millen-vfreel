@@ -10,7 +10,7 @@ from .util import StageError, log, need, write_json, read_json
 from . import scriptlint
 from . import assets as asset_mod
 from . import audio, timeline, mux as mux_mod, qa as qa_mod, publish as publish_mod, visual, firstframe, facts
-from .ui import t
+from .ui import t, lang as ui_lang
 try:
     from . import craft, learn      # 讲解片的打磨流程和发布后学习账本（可选；没有这两个模块时对应的命令不出现）
 except ImportError:
@@ -22,12 +22,46 @@ def cmd_new(a):
     if ep.script.exists() and not a.force:
         raise StageError(t(f"{ep.script} 已存在", f"{ep.script} already exists (add --force to overwrite)"))
     ep.dir.mkdir(parents=True, exist_ok=True)
-    write_json(ep.script, skeleton(a.slug, a.title or a.slug))
+    write_json(ep.script, new_skeleton(a.slug, a.title or a.slug))
     log(t(f"已建 {ep.script}，去填 lines", f"Created {ep.script}. Fill in its lines next."))
+
+
+# 英文界面新建的剧本：占位话换成英文，片子语言也默认英文（中文上限 40 字，英文占位句按中文数会超）。
+# 只换给人填的占位话；column、format、music 这些程序读的值照旧。scriptlint.PLACEHOLDERS 认这几句的开头。
+SKELETON_EN = {
+    "lang": "en",
+    "stop_reason": "Why would a viewer stop scrolling? (one sentence; fill this in before writing lines)",
+    "structure": "Pick a structure name from docs/structures.md",
+    "hero": "Hero of the picture: one concrete object or character",
+    "main_claim": "The main claim in one sentence",
+    "takeaway": "The judgment tool the viewer takes away",
+}
+SKELETON_EN_LINE = {
+    "text": "First narration line, short.", "on_screen": "Big screen text",
+    "visual_prompt": "Describe the picture: which component, which number to stress, what motion",
+    "broll_keywords": ["keyword"],
+}
+
+
+def new_skeleton(slug: str, title: str) -> dict:
+    """./vf new 写的骨架：占位话跟界面语言走。"""
+    sk = skeleton(slug, title)
+    if ui_lang() == "en":
+        sk.update(SKELETON_EN)
+        sk["sources"][0].update({"title": "Source title", "org": "Organization"})
+        sk["claims"][0]["text"] = "One checkable claim"
+        sk["lines"][0].update(SKELETON_EN_LINE)
+    return sk
+
+
+def _need_script(ep: Episode) -> None:
+    if not ep.script.exists():
+        raise StageError(t(f"找不到剧本: {ep.script}", f"No script at {ep.script}. Create it first: ./vf new {ep.slug} --title \"...\""))
 
 
 def cmd_validate(a):
     ep = Episode(a.slug)
+    _need_script(ep)
     s = load_script(ep.script)
     for w in warnings_for(s):
         log("⚠ " + w)
@@ -76,7 +110,7 @@ def pick_voice(ep: Episode, s) -> None:
 
 
 def cmd_tts(a):
-    ep = Episode(a.slug); s = load_script(ep.script)
+    ep = Episode(a.slug); _need_script(ep); s = load_script(ep.script)
     pick_voice(ep, s)
     audio.build_master(ep, s, force=a.force)
     props = timeline.build_props(ep, s)
@@ -86,6 +120,7 @@ def cmd_tts(a):
 
 def _props(ep: Episode):
     """每次都从 script.json + segments.json 重建，避免改了剧本描述却用旧 props。"""
+    _need_script(ep)
     s = load_script(ep.script)
     timeline.build_props(ep, s)
     return s, read_json(ep.props)
@@ -298,7 +333,7 @@ def main(argv=None):
         out.mkdir(parents=True, exist_ok=True)
         plan = cover_mod.plan(script, ep.dir / "assets")
         cover_mod.render(ep.dir / "assets", plan, out / "cover.jpg")
-        cover_mod.thumb(out / "cover.jpg", out / "cover_主页小图.jpg")
+        cover_mod.thumb(out / "cover.jpg", out / cover_mod.thumb_name())
         print(t(f"封面：{out / 'cover.jpg'}（主体 {plan['kind']}，大字 {plan['lines']}）\n标题：{script.get('title')}",
                 f"Cover: {out / 'cover.jpg'} (subject {plan['kind']}, big text {plan['lines']})\nTitle: {script.get('title')}"))
         for line in cover_mod.check(script, ep.dir / "assets"):

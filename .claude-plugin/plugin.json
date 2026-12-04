@@ -1,7 +1,7 @@
 {
   "name": "millen-vfreel",
   "description": "Turn a news topic into a 30-90 second vertical explainer video: every line of narration has a source, every frame is drawn by code (Remotion), and the video is packed for a person to upload.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": {
     "name": "millennialdreamer",
     "url": "https://github.com/millennialdreamer"

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.3
+
+- The step-by-step commands speak English too: `./vf new`, `validate`, `scriptlint`, `facts`, `tts`, `visuals`, `mux`, `qa`, `publish`, the voice providers and the tools print English when `VF_UI_LANG=en` (or the system language is not Chinese). `./vf new` writes English placeholder lines and `"lang": "en"`, and the small cover image is `cover_thumb.jpg`. Structure names, depth names and file names stay as they are, because they are data.
+- `./vf hot produce` prints its last line (done, stuck, would make) in English, and `--dry-run` no longer copies a bundled example.
+- millen-plotreel and millen-tunereel installed under a custom `CLAUDE_CONFIG_DIR` are found.
+- README: the bundled example lands in `dist/demo-costco-hundred-dollars-run/` (it was given without `-run`); `--from` is shown with the English step names; it says that the skill ships in the clone and needs no separate install.
+
 ## v0.1.2
 
 - Python 3.11 works again: one f-string in `vidfactory/assets.py` used syntax that only Python 3.12 accepts, so every command failed on 3.11 although the README says 3.11 or newer. CI now also runs the tests on Python 3.11.

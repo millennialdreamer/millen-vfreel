@@ -4,6 +4,7 @@ import shutil
 from pathlib import Path
 from .paths import Episode
 from .util import ffprobe_json, run, need, write_json, read_json, log, StageError
+from . import ui
 
 DURATION_TOLERANCE = 0.25
 
@@ -17,7 +18,7 @@ def _moov_before_mdat(path: Path) -> bool:
 def check(ep: Episode, extract_frames: bool = True) -> dict:
     need("ffmpeg")
     if not ep.final.exists():
-        raise StageError("没有 final.mp4，先跑 ./vf mux <slug>")
+        raise StageError(ui.t("没有 final.mp4，先跑 ./vf mux <slug>", "final.mp4 does not exist. Run ./vf mux <slug> first."))
     props = read_json(ep.props)
     info = ffprobe_json(ep.final)
     v = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
@@ -60,8 +61,8 @@ def check(ep: Episode, extract_frames: bool = True) -> dict:
               "render": read_json(ep.render_log) if ep.render_log.exists() else None}
     write_json(ep.qa_report, report)
     for k, c in checks.items():
-        log(f"{'✓' if c['ok'] else '✗'} {k}: {c['got']}" + (f" (要 {c['want']})" if not c["ok"] and "want" in c else ""))
-    log("QA " + ("通过" if passed else "未通过") + f" → {ep.qa_report}")
+        log(f"{'✓' if c['ok'] else '✗'} {k}: {c['got']}" + (ui.t(f" (要 {c['want']})", f" (want {c['want']})") if not c["ok"] and "want" in c else ""))
+    log("QA " + (ui.t("通过", "passed") if passed else ui.t("未通过", "failed")) + f" → {ep.qa_report}")
     return report
 
 

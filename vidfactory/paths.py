@@ -1,6 +1,8 @@
 from __future__ import annotations
 from pathlib import Path
 
+from . import ui
+
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
 DIST = ROOT / "dist"
@@ -25,7 +27,7 @@ class Episode:
 
     def __init__(self, slug: str):
         if not slug or "/" in slug or slug.startswith("."):
-            raise ValueError(f"非法 slug: {slug!r}")
+            raise ValueError(ui.t(f"非法 slug: {slug!r}", f"Invalid slug: {slug!r}. Use a plain folder name with no / and no leading dot."))
         self.slug = slug
         self.dir = EPISODES / slug
 

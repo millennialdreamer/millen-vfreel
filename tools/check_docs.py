@@ -12,6 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import doc_pages as D  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from vidfactory.ui import t  # noqa: E402
+
+SHAPE_EN = {"标题": "headings", "表格行": "table rows", "代码块": "code blocks"}   # shape() 的键给英文界面看的名字
 
 
 def shape(text: str) -> dict[str, int]:
@@ -39,14 +43,15 @@ def check(root: Path, main: bool = False) -> list[str]:
         for lang in D.LANGS:
             p = root / where(lang, en, zh, kind)
             if not p.exists():
-                bad.append(f"缺 {p.relative_to(root)}")
+                bad.append(t(f"缺 {p.relative_to(root)}", f"Missing {p.relative_to(root)}"))
                 continue
             shapes[lang] = shape(p.read_text("utf-8"))
         if "en" in shapes:
             for lang, s in shapes.items():
                 if s != shapes["en"]:
-                    diff = "、".join(f"{k} 英文 {shapes['en'][k]} / {lang} {v}" for k, v in s.items() if v != shapes["en"][k])
-                    bad.append(f"{where(lang, en, zh, kind)}：{diff}")
+                    diff = t("、", ", ").join(t(f"{k} 英文 {shapes['en'][k]} / {lang} {v}", f"{SHAPE_EN.get(k, k)}: en {shapes['en'][k]} / {lang} {v}")
+                                              for k, v in s.items() if v != shapes["en"][k])
+                    bad.append(t(f"{where(lang, en, zh, kind)}：{diff}", f"{where(lang, en, zh, kind)}: {diff}"))
     return bad
 
 
@@ -58,7 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     bad = check(a.root, a.main)
     for b in bad:
         print(b)
-    print("三种语言对得上" if not bad else f"{len(bad)} 处对不上")
+    print(t("三种语言对得上" if not bad else f"{len(bad)} 处对不上",
+            "All three languages line up" if not bad else f"{len(bad)} mismatch(es). Make the pages match the English page"))
     return 1 if bad else 0
 
 

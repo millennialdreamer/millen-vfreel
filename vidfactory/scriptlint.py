@@ -1,6 +1,6 @@
 """剧本层 lint：只读 script.json，不碰音频和画面。
 
-lint_script(ep_dir) -> {"errs": [...], "warns": [...]}，每条中文、带句子 id。
+lint_script(ep_dir) -> {"errs": [...], "warns": [...]}，每条按界面语言（vidfactory/ui.py）写、带句子 id。
 规则：
   钩子：第一句旁白不是问题 / 反常识 / 悬念 → 警告
   结尾：最后一句旁白是说教句式 → 错误；没回扣钩子/片名/主角 → 警告
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STRUCTURES_MD = ROOT / "docs" / "structures.md"
 
 from . import lang as _lang
+from . import ui
 
 # 中文词表的旧名字（都在语言包里，这里只是指过去）
 _ZH = _lang.PACKS["zh"]
@@ -32,8 +33,11 @@ BIG_KEYS = ("big", "stamp", "headline", "word", "punch", "on_screen", "onScreen"
 
 # 深度档的时长（秒），和 1-script.md「口吻和长度」、6-review.md 第 8 条同一组数（tests/test_lang.py 核对）
 DEPTH_SECS = {"快讯": (30, 45), "分析": (45, 75), "深挖": (60, 90)}
+DEPTH_EN = {"快讯": " (brief)", "分析": " (analysis)", "深挖": " (deep dive)"}   # 选题.json 的「深度」值照旧是中文，英文界面提示里带上意思
 
-PLACEHOLDERS = ("观众凭什么停下来（", "从 docs/structures.md", "画面主角：一个具体物件")
+PLACEHOLDERS = ("观众凭什么停下来（", "从 docs/structures.md", "画面主角：一个具体物件",
+                # 英文界面 ./vf new 写的占位（vidfactory/cli.py 的 SKELETON_EN）
+                "Why would a viewer stop scrolling?", "Pick a structure name from docs/structures.md", "Hero of the picture: one concrete object")
 
 TEMPLATE_MAX_CHARS = 18
 TEMPLATE_LINES = (12, 14)
@@ -112,25 +116,30 @@ def lint_script(ep_dir: Path) -> dict:
     warns: list[str] = []
     raw = _load(ep_dir / "script.json")
     if raw is None:
-        return {"errs": [f"{ep_dir.name}: 读不到 script.json 或不是合法 JSON"], "warns": []}
+        return {"errs": [ui.t(f"{ep_dir.name}: 读不到 script.json 或不是合法 JSON",
+                              f"{ep_dir.name}: cannot read script.json, or it is not valid JSON. Create it with ./vf new {ep_dir.name}, or fix the JSON.")], "warns": []}
     lines = [l for l in raw.get("lines") or [] if isinstance(l, dict)]
     spoken = [l for l in lines if not l.get("silent") and str(l.get("text", "")).strip()]
     if not spoken:
-        return {"errs": [f"{ep_dir.name}: 没有旁白句"], "warns": []}
+        return {"errs": [ui.t(f"{ep_dir.name}: 没有旁白句", f"{ep_dir.name}: no narration lines. Add lines with text to script.json.")], "warns": []}
 
     # ---- 选题三件套 ----
     sr = str(raw.get("stop_reason") or "").strip()
     st = str(raw.get("structure") or "").strip()
     hero = str(raw.get("hero") or "").strip()
     if not sr or any(sr.startswith(p) for p in PLACEHOLDERS):
-        warns.append("stop_reason 缺失：先写一句「观众凭什么停下来」（反常识结论 / 与观众有关的情绪 / 一个想知道答案的问题）")
+        warns.append(ui.t("stop_reason 缺失：先写一句「观众凭什么停下来」（反常识结论 / 与观众有关的情绪 / 一个想知道答案的问题）",
+                          "stop_reason is missing: write one sentence on why a viewer would stop (a surprising conclusion, a feeling that concerns them, or a question they want answered)."))
     names = structure_names()
     if not st or any(p in st for p in PLACEHOLDERS):
-        warns.append(f"structure 缺失：从 docs/structures.md 选一个（{' / '.join(names)}）")
+        warns.append(ui.t(f"structure 缺失：从 docs/structures.md 选一个（{' / '.join(names)}）",
+                          f"structure is missing: pick one from docs/structures.md ({' / '.join(names)})."))
     elif names and st not in names and not st.startswith("plotreel:"):   # 用 millen-plotreel 挑的骨架写成 plotreel:<编号> <名字>
-        warns.append(f"structure「{st}」不在结构库里：用 docs/structures.md 的原名，或先在那页加一节")
+        warns.append(ui.t(f"structure「{st}」不在结构库里：用 docs/structures.md 的原名，或先在那页加一节",
+                          f"structure \"{st}\" is not in the structure library. Use a name exactly as written in docs/structures.md, or add a section there first."))
     if not hero or any(hero.startswith(p) for p in PLACEHOLDERS):
-        warns.append("hero 缺失：写一个画面主角（具体物件或角色，开头出现、中途变形、结尾回来）")
+        warns.append(ui.t("hero 缺失：写一个画面主角（具体物件或角色，开头出现、中途变形、结尾回来）",
+                          "hero is missing: name one hero for the picture (a concrete object or character that appears at the start, changes midway and returns at the end)."))
 
     # ---- 钩子 ----
     pack = _lang.pack(raw)
@@ -138,24 +147,30 @@ def lint_script(ep_dir: Path) -> dict:
     htxt = str(h["text"])
     hooks = pack.hook_question + pack.hook_counter + pack.hook_suspense
     if not hooks:
-        warns.append(f"钩子这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：第一句是不是问题/反常识/悬念，自己对着 1-script.md 看")
+        warns.append(ui.t(f"钩子这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：第一句是不是问题/反常识/悬念，自己对着 1-script.md 看",
+                          f"Hook not checked (no {pack.name_en} word list, see vidfactory/lang.py). Check yourself against 1-script.md that the first line is a question, a surprise or suspense."))
     elif not _hit(hooks, htxt):
-        warns.append(f"{h.get('id', '?')}: 钩子「{htxt}」是平铺陈述，不是问题/反常识/悬念；"
-                     f"把后面的反转或问题提到第一句（见 docs/structures.md 钩子正反例）")
+        warns.append(ui.t(f"{h.get('id', '?')}: 钩子「{htxt}」是平铺陈述，不是问题/反常识/悬念；"
+                          f"把后面的反转或问题提到第一句（见 docs/structures.md 钩子正反例）",
+                          f"{h.get('id', '?')}: the hook \"{htxt}\" is a flat statement, not a question, surprise or suspense. "
+                          f"Move a later twist or question into the first line (see the hook examples in docs/structures.md)."))
 
     # ---- 结尾 ----
     e = spoken[-1]
     etxt = str(e["text"])
     if not pack.preachy:
-        warns.append(f"结尾说教这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：最后一句有没有替观众下结论，自己看")
+        warns.append(ui.t(f"结尾说教这项没查（没有{pack.name}词表，见 vidfactory/lang.py）：最后一句有没有替观众下结论，自己看",
+                          f"Preachy ending not checked (no {pack.name_en} word list, see vidfactory/lang.py). Check yourself that the last line does not draw the conclusion for the viewer."))
     for pat, label in pack.preachy:
         if re.search(pat, etxt, re.I):
-            errs.append(f"{e.get('id', '?')}: 结尾「{etxt}」是说教句式（{label}）；改成翻转/回扣/留问，不替观众下结论")
+            errs.append(ui.t(f"{e.get('id', '?')}: 结尾「{etxt}」是说教句式（{label}）；改成翻转/回扣/留问，不替观众下结论",
+                             f"{e.get('id', '?')}: the ending \"{etxt}\" preaches ({label}). End on a twist, a callback or an open question; let the viewer conclude."))
             break
     keys = lambda t: _echo_keys(t, pack.echo)      # noqa: E731
     echo = keys(etxt) & (keys(htxt) | keys(str(raw.get("title", ""))) | keys(hero))
     if not echo:
-        warns.append(f"{e.get('id', '?')}: 结尾没回扣钩子、片名或主角（没有共同的词）；结尾回到开头的物件/句式，只改一处")
+        warns.append(ui.t(f"{e.get('id', '?')}: 结尾没回扣钩子、片名或主角（没有共同的词）；结尾回到开头的物件/句式，只改一处",
+                          f"{e.get('id', '?')}: the ending does not call back to the hook, title or hero (no shared words). Bring back the opening object or phrase, changing one thing."))
 
     # ---- 顶部大字与字幕重复 ----
     dup = []
@@ -177,25 +192,30 @@ def lint_script(ep_dir: Path) -> dict:
                 dup.append(f"{l.get('id', '?')}「{b}」")
                 break
     if dup:
-        warns.append(f"顶部大字=字幕=配音三重重复 {len(dup)}/{len(spoken)} 句：{'、'.join(dup)}；"
-                     f"大字只放字幕里没有的那层意思（换算/后果/对比），或给这句设 cap: \"quiet\"")
+        warns.append(ui.t(f"顶部大字=字幕=配音三重重复 {len(dup)}/{len(spoken)} 句：{'、'.join(dup)}；"
+                          f"大字只放字幕里没有的那层意思（换算/后果/对比），或给这句设 cap: \"quiet\"",
+                          f"Big text = caption = voice, said three times in {len(dup)}/{len(spoken)} lines: {', '.join(dup)}. "
+                          f"Put only what the caption does not say in the big text (a conversion, consequence or contrast), or set cap: \"quiet\" on the line."))
 
     # ---- 跨集重复 ----
     recent = _recent_others(ep_dir, 2)
-    for key, label in (("structure", "结构"), ("hero", "画面主角"), ("theme", "风格 theme")):
+    for key, label in (("structure", ui.t("结构", "structure")), ("hero", ui.t("画面主角", "hero")), ("theme", ui.t("风格 theme", "theme"))):
         mine = str(raw.get(key) or "").strip()
         if not mine:
             continue
         same = [name for name, o in recent if str(o.get(key) or "").strip() == mine]
         if same:
-            warns.append(f"{label}「{mine}」和最近的 {'、'.join(same)} 相同：每集换{label}，连用写明理由")
+            warns.append(ui.t(f"{label}「{mine}」和最近的 {'、'.join(same)} 相同：每集换{label}，连用写明理由",
+                              f"{label} \"{mine}\" is the same as in recent {', '.join(same)}. Change the {label} each episode, or write down why you reuse it."))
 
     # ---- 同模板 ----
     lens = [len(_norm(str(l["text"]))) for l in spoken]
     cap = _lang.max_chars(TEMPLATE_MAX_CHARS, pack.code)
     if max(lens) <= cap and TEMPLATE_LINES[0] <= len(lines) <= TEMPLATE_LINES[1]:
-        warns.append(f"同模板：{len(lines)} 句、每句都 ≤{cap} {pack.unit}（最长 {max(lens)}），和前几集一个形状；"
-                     f"按所选结构安排长短句和真静默，别每句一样长")
+        warns.append(ui.t(f"同模板：{len(lines)} 句、每句都 ≤{cap} {pack.unit}（最长 {max(lens)}），和前几集一个形状；"
+                          f"按所选结构安排长短句和真静默，别每句一样长",
+                          f"Same template: {len(lines)} lines, each ≤{cap} {pack.unit_en} (longest {max(lens)}), the same shape as earlier episodes. "
+                          f"Mix long and short lines and real silences as the structure asks; do not make every line the same length."))
 
     # ---- 配音会读错的字（语言包定；屏幕上照旧，tts_text 里改写） ----
     if pack.spell_out:
@@ -206,7 +226,8 @@ def lint_script(ep_dir: Path) -> dict:
             if m:
                 bad.append(f"{l.get('id', '?')}「{m.group(0)}」")
         if bad:
-            warns.append(f"{pack.name}配音会读错这些字：{'、'.join(bad)}；在这句的 tts_text 里写成{pack.spell_how}，屏幕上照旧")
+            warns.append(ui.t(f"{pack.name}配音会读错这些字：{'、'.join(bad)}；在这句的 tts_text 里写成{pack.spell_how}，屏幕上照旧",
+                              f"{pack.name_en} voiceover will misread: {', '.join(bad)}. Write them as {pack.spell_how_en or pack.spell_how} in that line's tts_text; the screen stays as is."))
 
     # ---- 时长（写稿时就估，别等配完音才发现超了） ----
     topic = _load(ep_dir / "选题.json") or {}
@@ -215,8 +236,10 @@ def lint_script(ep_dir: Path) -> dict:
     n = sum(sum(1 for c in str(l["text"]) if "\u4e00" <= c <= "\u9fff" or c.isalnum()) for l in spoken)
     est = n / pack.est_cps + 0.3 * len(spoken)          # 句间停顿按每句 0.3 秒算
     if est > hi * 1.1 or est < lo * 0.9:
-        warns.append(f"时长：{len(spoken)} 句共 {n} {pack.unit}，按{pack.name}每秒约 {pack.est_cps:g} {pack.unit}估，全片约 {est:.0f} 秒；"
-                     f"深度「{depth}」要 {lo}–{hi} 秒，{'删句或合句' if est > hi else '补一步分析'}（估算是起步值，见 vidfactory/lang.py）")
+        warns.append(ui.t(f"时长：{len(spoken)} 句共 {n} {pack.unit}，按{pack.name}每秒约 {pack.est_cps:g} {pack.unit}估，全片约 {est:.0f} 秒；"
+                          f"深度「{depth}」要 {lo}–{hi} 秒，{'删句或合句' if est > hi else '补一步分析'}（估算是起步值，见 vidfactory/lang.py）",
+                          f"Length: {len(spoken)} lines, {n} {pack.unit_en}; at about {pack.est_cps:g} {pack.unit_en}/s in {pack.name_en} the video runs about {est:.0f} s. "
+                          f"Depth \"{depth}\"{DEPTH_EN.get(depth, '')} needs {lo}–{hi} s: {'cut or merge lines' if est > hi else 'add one more step of analysis'} (a rough estimate, see vidfactory/lang.py)."))
 
     return {"errs": errs, "warns": warns}
 
@@ -227,7 +250,8 @@ if __name__ == "__main__":
     for arg in sys.argv[1:]:
         r = lint_script(Path(arg))
         failed = failed or bool(r["errs"])
-        print(f"== {Path(arg).name}: {len(r['errs'])} 错误 / {len(r['warns'])} 警告")
+        print(ui.t(f"== {Path(arg).name}: {len(r['errs'])} 错误 / {len(r['warns'])} 警告",
+                   f"== {Path(arg).name}: {len(r['errs'])} error(s) / {len(r['warns'])} warning(s)"))
         for x in r["errs"]:
             print("  ✗ " + x)
         for x in r["warns"]:

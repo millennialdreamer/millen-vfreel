@@ -9,6 +9,7 @@ import zlib
 from pathlib import Path
 from .paths import Episode
 from .util import read_json, log, StageError
+from . import ui
 
 MIN_INK = 0.002          # 主视觉区里"有内容"的像素至少占 0.2%
 LUMA_DELTA = 40          # 比该帧主视觉区中位亮度亮 40 以上算内容
@@ -24,7 +25,7 @@ def _png_gray(path: Path) -> tuple[int, int, list[list[int]]]:
         if typ == b"IHDR":
             w, h, depth, ctype = struct.unpack(">IIBB", body[:10])
             if depth != 8 or ctype not in (2, 6):
-                raise ValueError(f"不支持的 PNG 格式 depth={depth} type={ctype}")
+                raise ValueError(ui.t(f"不支持的 PNG 格式 depth={depth} type={ctype}", f"Unsupported PNG format depth={depth} type={ctype}"))
             bpp = 3 if ctype == 2 else 4
         elif typ == b"IDAT":
             idat += body
@@ -68,9 +69,10 @@ def check(ep: Episode) -> list[dict]:
             cand = sorted(out.glob("element-*.png"))
             f = next((c for c in cand if int(c.stem.split("-")[-1]) == l["_ck"]), None)
         if f is None:
-            raise StageError(f"没找到 {l['id']} 第 0 帧（帧 {l['from']}）")
+            raise StageError(ui.t(f"没找到 {l['id']} 第 0 帧（帧 {l['from']}）", f"Frame 0 of {l['id']} not found (frame {l['from']})"))
         r = ink_ratio(f)
         ok = r >= MIN_INK
         res.append({"id": l["id"], "frame": l["from"], "ink": round(r, 4), "ok": ok})
-        log(f"{'✓' if ok else '✗ 空画面'} {l['id']} 第 0 帧（帧 {l['from']}）主视觉区内容占比 {r:.2%}")
+        log(ui.t(f"{'✓' if ok else '✗ 空画面'} {l['id']} 第 0 帧（帧 {l['from']}）主视觉区内容占比 {r:.2%}",
+                 f"{'✓' if ok else '✗ empty frame'} {l['id']} frame 0 (frame {l['from']}): {r:.2%} of the main area has content"))
     return res

@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from ...paths import Episode, REMOTION_DIR
 from ...util import log, run, need, write_json, StageError
+from ... import ui
 
 COMPOSITION_ID = "Episode"
 SRC = REMOTION_DIR / "src"
@@ -19,7 +20,7 @@ PUBLIC_EPISODE = REMOTION_DIR / "public" / "episode"
 def ensure_node_modules() -> None:
     need("npx")
     if not (REMOTION_DIR / "node_modules" / "remotion").exists():
-        log("首次使用：npm install（约 1–3 分钟）")
+        log(ui.t("首次使用：npm install（约 1–3 分钟）", "First run: npm install (about 1–3 minutes)"))
         run(["npm", "install", "--no-fund", "--no-audit"], cwd=REMOTION_DIR)
 
 
@@ -35,8 +36,9 @@ def write_registry() -> list[str]:
     imports = [f'import {{ scenes as {_slug_ident(s)} }} from "./{s}";' for s in slugs]
     entries = [f'  "{s}": {_slug_ident(s)},' for s in slugs]
     body = (
-        "// 自动生成，勿手改：由 vidfactory/visual/remotion/provider.py 扫描 src/episodes/*/index.tsx 得到\n"
-        'import type { SceneRegistry } from "../types";\n'
+        ui.t("// 自动生成，勿手改：由 vidfactory/visual/remotion/provider.py 扫描 src/episodes/*/index.tsx 得到\n",
+             "// Generated, do not edit: vidfactory/visual/remotion/provider.py builds it from src/episodes/*/index.tsx\n")
+        + 'import type { SceneRegistry } from "../types";\n'
         + "\n".join(imports) + ("\n" if imports else "")
         + "\nexport const registry: Record<string, SceneRegistry> = {\n" + "\n".join(entries) + "\n};\n"
     )
@@ -56,7 +58,7 @@ def sync(ep: Episode, props: dict) -> None:
     write_json(SRC / "current-props.json", props)
     slugs = write_registry()
     if ep.slug not in slugs:
-        log(f"提示：src/episodes/{ep.slug}/index.tsx 不存在，所有句子走 AutoScene 默认画面")
+        log(ui.t(f"提示：src/episodes/{ep.slug}/index.tsx 不存在，所有句子走 AutoScene 默认画面", f"Note: src/episodes/{ep.slug}/index.tsx does not exist, so every line uses the default AutoScene picture"))
 
 
 def _segments(props: dict) -> list[tuple[str, int, int]]:
@@ -171,7 +173,7 @@ def render_segmented(ep: Episode, props: dict, concurrency: int | None = None, j
             try:
                 run(cmd, cwd=REMOTION_DIR, env={**os.environ, "CI": "1"}, capture=True)
             except StageError:   # 偶发失败（2026-11-07 实测一次）重试一次；分段渲染是确定的，重试不改变结果
-                log(f"段 {name} 渲染失败，重试一次")
+                log(ui.t(f"段 {name} 渲染失败，重试一次", f"Segment {name} failed to render. Retrying once."))
                 run(cmd, cwd=REMOTION_DIR, env={**os.environ, "CI": "1"}, capture=True)
             return out
 
@@ -188,7 +190,8 @@ def render_segmented(ep: Episode, props: dict, concurrency: int | None = None, j
         "realtime_ratio": round(elapsed / (props["durationInFrames"] / props["fps"]), 2), "machine": os.uname().machine,
         "rerendered": [n for n, _, _ in todo], "reused": len(segs) - len(todo),
     })
-    log(f"分段渲染 {len(segs)} 段（重渲 {len(todo)} 段，沿用 {len(segs) - len(todo)} 段）、{props['durationInFrames']/props['fps']:.1f}s 视频用了 {elapsed:.1f}s")
+    log(ui.t(f"分段渲染 {len(segs)} 段（重渲 {len(todo)} 段，沿用 {len(segs) - len(todo)} 段）、{props['durationInFrames']/props['fps']:.1f}s 视频用了 {elapsed:.1f}s",
+             f"Rendered {len(segs)} segments ({len(todo)} re-rendered, {len(segs) - len(todo)} reused): {props['durationInFrames']/props['fps']:.1f}s of video took {elapsed:.1f}s"))
     return ep.video
 
 
@@ -223,14 +226,14 @@ def render(ep: Episode, props: dict, concurrency: int | None = None, frames: str
             "realtime_ratio": round(elapsed / (props["durationInFrames"] / props["fps"]), 2),
             "concurrency": concurrency or "default", "machine": os.uname().machine,
         })
-        log(f"渲染 {props['durationInFrames']/props['fps']:.1f}s 视频用了 {elapsed:.1f}s")
+        log(ui.t(f"渲染 {props['durationInFrames']/props['fps']:.1f}s 视频用了 {elapsed:.1f}s", f"Rendering {props['durationInFrames']/props['fps']:.1f}s of video took {elapsed:.1f}s"))
     return out
 
 
 def studio(ep: Episode, props: dict) -> None:
     ensure_node_modules()
     sync(ep, props)
-    log("Studio 只打印地址，不会自动开浏览器")
+    log(ui.t("Studio 只打印地址，不会自动开浏览器", "Studio only prints its address; it does not open a browser"))
     run(["npx", "remotion", "studio", "src/index.ts", "--no-open"], cwd=REMOTION_DIR)
 
 
@@ -238,12 +241,12 @@ def scaffold_scenes(ep: Episode, props: dict, force: bool = False) -> Path:
     """给一集生成 scenes 骨架：每句一个 TODO 组件，Claude 在此基础上写画面。"""
     target = ep.scenes_dir / "index.tsx"
     if target.exists() and not force:
-        raise StageError(f"{target} 已存在，加 --force 覆盖")
+        raise StageError(ui.t(f"{target} 已存在，加 --force 覆盖", f"{target} already exists. Add --force to overwrite it."))
     ep.scenes_dir.mkdir(parents=True, exist_ok=True)
     one = lambda t: " ".join(str(t).split())           # 写进注释的字一律压成一行：稿子里带换行的话，后半截会被当成代码
     parts = [
         f"// {one(props['slug'])} — {one(props['title'])}",
-        "// 每个 line id 对应一个 Scene 组件；没写的 id 自动走 AutoScene。",
+        ui.t("// 每个 line id 对应一个 Scene 组件；没写的 id 自动走 AutoScene。", "// One Scene component per line id; ids without one use AutoScene."),
         'import React from "react";',
         'import type { SceneRegistry, SceneProps } from "../../types";',
         'import { KineticText } from "../../components";',
@@ -254,8 +257,8 @@ def scaffold_scenes(ep: Episode, props: dict, force: bool = False) -> Path:
         name = "Scene_" + re.sub(r"[^A-Za-z0-9_]", "_", ln["id"])
         names.append((ln["id"], name))
         parts += [
-            f"// {one(ln['id'])} 旁白：{one(ln['text'])}",
-            f"// 画面要求：{one(ln['visualPrompt'] or '（未填 visual_prompt）')}",
+            ui.t(f"// {one(ln['id'])} 旁白：{one(ln['text'])}", f"// {one(ln['id'])} narration: {one(ln['text'])}"),
+            ui.t(f"// 画面要求：{one(ln['visualPrompt'] or '（未填 visual_prompt）')}", f"// Picture: {one(ln['visualPrompt'] or '(no visual_prompt yet)')}"),
             f"const {name}: React.FC<SceneProps> = ({{ line, theme }}) => (",
             f"  <KineticText text={{line.onScreen}} theme={{theme}} />",
             ");", "",

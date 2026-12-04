@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from . import lang as _lang
+from . import ui
 
 DEFAULT_FORMAT = {"width": 1080, "height": 1920, "fps": 30}
 DEFAULT_VOICE = {"provider": "qwen3", "speaker": "ryan"}   # 剧本没写 voice 时读进来的占位；真配音前 cli.pick_voice 会按这台机器的情况换掉。Qwen3-TTS（Apache-2.0）；备选 {"provider": "say", "voice": "Tingting"}
@@ -73,34 +74,34 @@ def load_script(path: Path) -> Script:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ScriptError(f"找不到剧本: {path}")
+        raise ScriptError(ui.t(f"找不到剧本: {path}", f"No script at {path}. Create it first with ./vf new <slug>."))
     except json.JSONDecodeError as e:
-        raise ScriptError(f"剧本不是合法 JSON: {path}: {e}")
+        raise ScriptError(ui.t(f"剧本不是合法 JSON: {path}: {e}", f"The script is not valid JSON: {path}: {e}"))
     return parse_script(raw)
 
 
 def parse_script(raw: dict) -> Script:
     for key in ("slug", "title", "lines"):
         if key not in raw:
-            raise ScriptError(f"剧本缺少字段 {key!r}")
+            raise ScriptError(ui.t(f"剧本缺少字段 {key!r}", f"The script is missing the field {key!r}."))
     if not isinstance(raw["lines"], list) or not raw["lines"]:
-        raise ScriptError("lines 必须是非空数组")
+        raise ScriptError(ui.t("lines 必须是非空数组", "lines must be a non-empty array."))
     column = raw.get("column", "")
     if column is None:
         column = ""
     if not isinstance(column, str) or column not in COLUMNS:
-        raise ScriptError("column 只能是 假如你是X/为什么会这样/同题比赛/空字符串")
+        raise ScriptError(ui.t("column 只能是 假如你是X/为什么会这样/同题比赛/空字符串", "column must be one of 假如你是X / 为什么会这样 / 同题比赛, or an empty string."))
 
     def ids(value: Any, name: str, pattern: str | None = None) -> list[str]:
         if value is None:
             return []
         if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
-            raise ScriptError(f"{name} 必须是非空字符串数组")
+            raise ScriptError(ui.t(f"{name} 必须是非空字符串数组", f"{name} must be an array of non-empty strings."))
         result = [x.strip() for x in value]
         if len(set(result)) != len(result):
-            raise ScriptError(f"{name} 不能有重复项")
+            raise ScriptError(ui.t(f"{name} 不能有重复项", f"{name} has duplicate items."))
         if pattern and any(not re.fullmatch(pattern, x) for x in result):
-            raise ScriptError(f"{name} 的编号格式不合法")
+            raise ScriptError(ui.t(f"{name} 的编号格式不合法", f"{name} has an id in the wrong format."))
         return result
 
     mechanisms = ids(raw.get("mechanisms"), "mechanisms", r"M\d{3}")
@@ -108,19 +109,19 @@ def parse_script(raw: dict) -> Script:
         if value is None:
             return []
         if not isinstance(value, list):
-            raise ScriptError(f"{name} 必须是对象数组")
+            raise ScriptError(ui.t(f"{name} 必须是对象数组", f"{name} must be an array of objects."))
         result = []
         seen_ids: set[str] = set()
         for i, row in enumerate(value):
             if not isinstance(row, dict):
-                raise ScriptError(f"{name}[{i}] 不是对象")
+                raise ScriptError(ui.t(f"{name}[{i}] 不是对象", f"{name}[{i}] is not an object."))
             item = dict(row)
             for key in required:
                 if not isinstance(item.get(key), str) or not item[key].strip():
-                    raise ScriptError(f"{name}[{i}].{key} 必须是非空字符串")
+                    raise ScriptError(ui.t(f"{name}[{i}].{key} 必须是非空字符串", f"{name}[{i}].{key} must be a non-empty string."))
                 item[key] = item[key].strip()
             if item["id"] in seen_ids:
-                raise ScriptError(f"{name} 有重复 id: {item['id']}")
+                raise ScriptError(ui.t(f"{name} 有重复 id: {item['id']}", f"{name} has a duplicate id: {item['id']}"))
             seen_ids.add(item["id"])
             result.append(item)
         return result
@@ -130,32 +131,32 @@ def parse_script(raw: dict) -> Script:
     assets = records(raw.get("assets"), "assets", ("id", "path"))
     for claim in claims:
         if claim["kind"] not in CLAIM_KINDS:
-            raise ScriptError(f"claim {claim['id']}: kind 不合法")
+            raise ScriptError(ui.t(f"claim {claim['id']}: kind 不合法", f"claim {claim['id']}: kind is not valid."))
         if claim["status"] not in CLAIM_STATUSES:
-            raise ScriptError(f"claim {claim['id']}: status 不合法")
+            raise ScriptError(ui.t(f"claim {claim['id']}: status 不合法", f"claim {claim['id']}: status is not valid."))
         claim["sources"] = ids(claim.get("sources"), f"claim {claim['id']}.sources")
     for asset in assets:
         commercial = asset.get("commercial")
         if commercial is not None and not isinstance(commercial, bool):
-            raise ScriptError(f"asset {asset['id']}: commercial 必须是布尔值")
+            raise ScriptError(ui.t(f"asset {asset['id']}: commercial 必须是布尔值", f"asset {asset['id']}: commercial must be true or false."))
 
     lines: list[Line] = []
     seen: set[str] = set()
     for i, item in enumerate(raw["lines"]):
         if not isinstance(item, dict):
-            raise ScriptError(f"lines[{i}] 不是对象")
+            raise ScriptError(ui.t(f"lines[{i}] 不是对象", f"lines[{i}] is not an object."))
         lid = str(item.get("id") or f"L{i+1:02d}")
         if not re.fullmatch(r"[A-Za-z0-9_-]+", lid):
-            raise ScriptError(f"lines[{i}].id 只能用字母数字下划线: {lid!r}")
+            raise ScriptError(ui.t(f"lines[{i}].id 只能用字母数字下划线: {lid!r}", f"lines[{i}].id may only use letters, digits, - and _: {lid!r}"))
         if lid in seen:
-            raise ScriptError(f"重复的 line id: {lid}")
+            raise ScriptError(ui.t(f"重复的 line id: {lid}", f"Duplicate line id: {lid}"))
         seen.add(lid)
         text = str(item.get("text", "")).strip()
         if not text:
-            raise ScriptError(f"{lid}: text 为空")
+            raise ScriptError(ui.t(f"{lid}: text 为空", f"{lid}: text is empty."))
         cap = _lang.max_chars(MAX_LINE_CHARS, raw.get("lang"))     # 英文、日文一个字符比一个汉字短，上限按语言放宽
         if len(text) > cap:
-            raise ScriptError(f"{lid}: 旁白 {len(text)} 字，超过 {cap} 字上限，请拆句")
+            raise ScriptError(ui.t(f"{lid}: 旁白 {len(text)} 字，超过 {cap} 字上限，请拆句", f"{lid}: the narration is {len(text)} characters, over the limit of {cap}. Split the line."))
         kw = item.get("broll_keywords") or []
         if isinstance(kw, str):
             kw = [k.strip() for k in re.split(r"[,，;；/]", kw) if k.strip()]
@@ -163,9 +164,9 @@ def parse_script(raw: dict) -> Script:
         line_assets = ids(item.get("assets"), f"{lid}.assets")
         visual = item.get("visual") or {}
         if not isinstance(visual, dict):
-            raise ScriptError(f"{lid}: visual 必须是对象")
+            raise ScriptError(ui.t(f"{lid}: visual 必须是对象", f"{lid}: visual must be an object."))
         if visual and (not isinstance(visual.get("type"), str) or not visual["type"].strip()):
-            raise ScriptError(f"{lid}: visual.type 必须是组件名")
+            raise ScriptError(ui.t(f"{lid}: visual.type 必须是组件名", f"{lid}: visual.type must be a component name."))
         lines.append(Line(
             id=lid,
             text=text,
@@ -184,26 +185,26 @@ def parse_script(raw: dict) -> Script:
             claims=line_claims, assets=line_assets, visual=dict(visual),
         ))
         if lines[-1].cap not in CAP_MODES:
-            raise ScriptError(f"{lid}: cap 只能是 full/quiet/hidden/pop/plain，现在是 {lines[-1].cap!r}")
+            raise ScriptError(ui.t(f"{lid}: cap 只能是 full/quiet/hidden/pop/plain，现在是 {lines[-1].cap!r}", f"{lid}: cap must be full/quiet/hidden/pop/plain, not {lines[-1].cap!r}."))
         if lines[-1].beat and lines[-1].beat not in ("hook", "build", "drop", "breath", "payoff"):
-            raise ScriptError(f"{lid}: beat 只能是 hook/build/drop/breath/payoff")
+            raise ScriptError(ui.t(f"{lid}: beat 只能是 hook/build/drop/breath/payoff", f"{lid}: beat must be hook/build/drop/breath/payoff."))
         if lines[-1].emph and lines[-1].emph not in text:
-            raise ScriptError(f"{lid}: emph「{lines[-1].emph}」不在 text 里")
+            raise ScriptError(ui.t(f"{lid}: emph「{lines[-1].emph}」不在 text 里", f"{lid}: emph \"{lines[-1].emph}\" is not in text."))
         for e in lines[-1].sfx:
             if "at" not in e or "name" not in e:
-                raise ScriptError(f"{lid}: sfx 每项要有 at 和 name")
+                raise ScriptError(ui.t(f"{lid}: sfx 每项要有 at 和 name", f"{lid}: every sfx item needs at and name."))
     fmt = dict(DEFAULT_FORMAT); fmt.update(raw.get("format") or {})
     voice = dict(DEFAULT_VOICE); voice.update(raw.get("voice") or {})
     music = dict(DEFAULT_MUSIC); music.update(raw.get("music") or {})
     for k in ("width", "height", "fps"):
         if not isinstance(fmt[k], int) or fmt[k] <= 0:
-            raise ScriptError(f"format.{k} 必须是正整数")
+            raise ScriptError(ui.t(f"format.{k} 必须是正整数", f"format.{k} must be a positive integer."))
     extra = {}
     for k in ("stop_reason", "structure", "hero", "main_claim", "takeaway"):
         v = raw.get(k, "")
         if v is None: v = ""
         if not isinstance(v, str):
-            raise ScriptError(f"{k} 必须是一句字符串（现在是 {type(v).__name__}）")
+            raise ScriptError(ui.t(f"{k} 必须是一句字符串（现在是 {type(v).__name__}）", f"{k} must be a single string (it is a {type(v).__name__})."))
         extra[k] = v.strip()
     source_ids = {row["id"] for row in sources}
     claim_ids = {row["id"] for row in claims}
@@ -211,14 +212,14 @@ def parse_script(raw: dict) -> Script:
     for claim in claims:
         unknown = set(claim["sources"]) - source_ids
         if unknown:
-            raise ScriptError(f"claim {claim['id']}: 引用了不存在的 source: {', '.join(sorted(unknown))}")
+            raise ScriptError(ui.t(f"claim {claim['id']}: 引用了不存在的 source: {', '.join(sorted(unknown))}", f"claim {claim['id']}: refers to sources that do not exist: {', '.join(sorted(unknown))}"))
     for line in lines:
         unknown_claims = set(line.claims) - claim_ids
         unknown_assets = set(line.assets) - asset_ids
         if unknown_claims:
-            raise ScriptError(f"{line.id}: 引用了不存在的 claim: {', '.join(sorted(unknown_claims))}")
+            raise ScriptError(ui.t(f"{line.id}: 引用了不存在的 claim: {', '.join(sorted(unknown_claims))}", f"{line.id}: refers to claims that do not exist: {', '.join(sorted(unknown_claims))}"))
         if unknown_assets:
-            raise ScriptError(f"{line.id}: 引用了不存在的 asset: {', '.join(sorted(unknown_assets))}")
+            raise ScriptError(ui.t(f"{line.id}: 引用了不存在的 asset: {', '.join(sorted(unknown_assets))}", f"{line.id}: refers to assets that do not exist: {', '.join(sorted(unknown_assets))}"))
     return Script(
         slug=str(raw["slug"]), title=str(raw["title"]), lines=lines,
         lang=str(raw.get("lang", "zh-CN")), theme=str(raw.get("theme", "ink")),
@@ -237,22 +238,25 @@ def warnings_for(script: Script) -> list[str]:
     out = []
     for ln in script.lines:
         if len(ln.text) > _lang.max_chars(WARN_LINE_CHARS, getattr(script, "lang", "")):
-            out.append(f"{ln.id}: {len(ln.text)} 字，可能超过 5 秒，建议拆句")
+            out.append(ui.t(f"{ln.id}: {len(ln.text)} 字，可能超过 5 秒，建议拆句", f"{ln.id}: {len(ln.text)} characters, probably over 5 seconds. Consider splitting it."))
         v = ln.visual if isinstance(ln.visual, dict) else {}
         if not ln.visual_prompt and not v:
-            out.append(f"{ln.id}: 没写 visual_prompt，画面只能用默认大字")
+            out.append(ui.t(f"{ln.id}: 没写 visual_prompt，画面只能用默认大字", f"{ln.id}: no visual_prompt, so the picture falls back to plain big text."))
         tpl, typ = v.get("tpl"), v.get("type")
         # 镜头名写错不会报错，渲染时悄悄退成纯文字——所以这里提醒出来
         if isinstance(tpl, str) and tpl and tpl not in SHOT_NAMES:
-            out.append(f"{ln.id}: visual.tpl「{tpl}」不是已有的镜头名，会被画成纯文字（镜头名见 docs/script-schema.md）")
+            out.append(ui.t(f"{ln.id}: visual.tpl「{tpl}」不是已有的镜头名，会被画成纯文字（镜头名见 docs/script-schema.md）", f"{ln.id}: visual.tpl \"{tpl}\" is not a known shot name and will render as plain text (shot names are in docs/script-schema.md)."))
         elif isinstance(tpl, str) and tpl and typ and typ != tpl:
-            out.append(f"{ln.id}: visual.type「{typ}」和 tpl「{tpl}」不一样，画面按 tpl 画")
+            out.append(ui.t(f"{ln.id}: visual.type「{typ}」和 tpl「{tpl}」不一样，画面按 tpl 画", f"{ln.id}: visual.type \"{typ}\" differs from tpl \"{tpl}\"; the picture follows tpl."))
         if typ == "NewsPhoto" and v.get("component") != "newsphoto.NewsPhoto" and tpl != "Opener":
-            out.append(f"{ln.id}: 新闻照片开场要写 \"component\": \"newsphoto.NewsPhoto\"（不写 tpl），否则照片出不来")
+            out.append(ui.t(f"{ln.id}: 新闻照片开场要写 \"component\": \"newsphoto.NewsPhoto\"（不写 tpl），否则照片出不来", f"{ln.id}: a news-photo opener needs \"component\": \"newsphoto.NewsPhoto\" (and no tpl), or the photo will not show."))
     rare = _rare_chars(script) if _lang.pack(script).rare_chars else []     # 英文不用汉字；日文片的字走系统自带的日文字体
     if rare:
-        out.append(f"这几个字不在随带的宋体里（只带了最常用的 6763 个汉字）：{'、'.join(rare)}。用宋体的底座上它们会换成系统字体，字形会和旁边的不一样；"
-                   "能换常用字就换，不能换就照 vidfactory/visual/remotion/public/fonts/README.md 重新裁一份字体")
+        out.append(ui.t(f"这几个字不在随带的宋体里（只带了最常用的 6763 个汉字）：{'、'.join(rare)}。用宋体的底座上它们会换成系统字体，字形会和旁边的不一样；"
+                        "能换常用字就换，不能换就照 vidfactory/visual/remotion/public/fonts/README.md 重新裁一份字体",
+                        f"These characters are not in the bundled serif font (only the 6763 most common Chinese characters): {', '.join(rare)}. "
+                        "On serif bases they fall back to a system font and look different from their neighbours. "
+                        "Use a common character instead, or re-subset the font as vidfactory/visual/remotion/public/fonts/README.md explains."))
     return out
 
 

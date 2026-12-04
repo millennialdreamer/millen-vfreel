@@ -1,6 +1,7 @@
 """配音 provider 注册表。每个 provider 提供 synthesize(text, out_wav, **opts)；可选 synthesize_batch(items, **opts) 一次合成多句。"""
 from __future__ import annotations
 from . import macos_say, breeze, qwen3, qwen3_clone, volc, azure
+from ..ui import t
 
 PROVIDERS = {
     "say": macos_say,      # 零依赖，开发占位
@@ -16,4 +17,5 @@ def get(name: str):
     try:
         return PROVIDERS[name]
     except KeyError:
-        raise ValueError(f"未知 TTS provider {name!r}，可选: {', '.join(PROVIDERS)}")
+        raise ValueError(t(f"未知 TTS provider {name!r}，可选: {', '.join(PROVIDERS)}",
+                           f"Unknown TTS provider {name!r}. Use one of: {', '.join(PROVIDERS)}"))

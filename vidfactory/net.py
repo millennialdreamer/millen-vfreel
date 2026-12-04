@@ -11,6 +11,8 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from . import ui
+
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 
 
@@ -29,21 +31,21 @@ def check_public(url: str) -> str:
     """能取就原样返回，不能取抛 NetError（带一句人话原因）。"""
     p = urlsplit(str(url or ""))
     if p.scheme not in ("http", "https") or not p.hostname:
-        raise NetError(f"只取 http/https 的网址：{str(url)[:80]}")
+        raise NetError(ui.t(f"只取 http/https 的网址：{str(url)[:80]}", f"Only http/https addresses can be fetched: {str(url)[:80]}"))
     if p.username or p.password:
-        raise NetError("网址里带账号密码，不取")
+        raise NetError(ui.t("网址里带账号密码，不取", "Not fetched: the address contains a user name or password."))
     try:
         port = p.port
     except ValueError:
-        raise NetError("网址的端口不对，不取")
+        raise NetError(ui.t("网址的端口不对，不取", "Not fetched: the port in the address is not valid."))
     if port not in (None, 80, 443):
-        raise NetError(f"只取标准端口（80/443），这个是 {port}")
+        raise NetError(ui.t(f"只取标准端口（80/443），这个是 {port}", f"Only the standard ports (80/443) are fetched. This one is {port}."))
     try:
         infos = socket.getaddrinfo(p.hostname, port or (443 if p.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
     except OSError:
-        raise NetError(f"解析不了主机名 {p.hostname}")
+        raise NetError(ui.t(f"解析不了主机名 {p.hostname}", f"Cannot resolve the host name {p.hostname}"))
     if not infos or not all(_public(i[4][0]) for i in infos):
-        raise NetError(f"{p.hostname} 指向本机或内网，不取")
+        raise NetError(ui.t(f"{p.hostname} 指向本机或内网，不取", f"Not fetched: {p.hostname} points to this machine or a private network."))
     return url
 
 
@@ -65,7 +67,7 @@ def get(url: str, limit: int, accept: str = "*/*", timeout: int = 20) -> tuple[b
     except NetError:
         raise
     except (URLError, OSError, ValueError) as exc:
-        raise NetError(f"没取到（{type(exc).__name__}：{str(exc)[:120]}）")
+        raise NetError(ui.t(f"没取到（{type(exc).__name__}：{str(exc)[:120]}）", f"Fetch failed ({type(exc).__name__}: {str(exc)[:120]})"))
     if len(body) > limit:
-        raise NetError(f"超过 {limit / 1e6:.0f} MB，不取")
+        raise NetError(ui.t(f"超过 {limit / 1e6:.0f} MB，不取", f"Not fetched: larger than {limit / 1e6:.0f} MB."))
     return body, ctype, final

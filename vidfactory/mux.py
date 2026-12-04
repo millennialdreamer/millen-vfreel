@@ -17,6 +17,7 @@ from .paths import Episode
 from .schema import Script
 from .util import run, need, StageError, log, read_json
 from . import bgm as bgm_mod, sfx as sfx_mod, score as score_mod, genbed
+from . import ui
 
 SR = 48000
 
@@ -147,7 +148,7 @@ def _loudnorm(wav: Path, target: float = -14.0, tp: float = -1.0, headroom: floa
         gain += target - m["I"]
         if m["TP"] > tpw:
             ceil -= m["TP"] - tpw + 0.1
-    log(f"响度 {m0['I']:.1f} → {m['I']:.1f} LUFS，wav 真峰 {m['TP']:.1f} dBTP，LRA {m0['LRA']:.1f} → {m['LRA']:.1f} LU")
+    log(ui.t(f"响度 {m0['I']:.1f} → {m['I']:.1f} LUFS，wav 真峰 {m['TP']:.1f} dBTP，LRA {m0['LRA']:.1f} → {m['LRA']:.1f} LU", f"Loudness {m0['I']:.1f} → {m['I']:.1f} LUFS, wav true peak {m['TP']:.1f} dBTP, LRA {m0['LRA']:.1f} → {m['LRA']:.1f} LU"))
 
 
 def build_mix(ep: Episode, script: Script) -> Path:
@@ -170,7 +171,7 @@ def build_mix(ep: Episode, script: Script) -> Path:
             last = ln.beat or last
             secs.append({"start": float(s["start"]), "beat": last})
         score_mod.render_score(secs, duration, ep.bgm_wav, bpm=float(music.get("bpm", 113)), seed=int(music.get("seed", 3)))
-        log("配乐：按情绪曲线编曲 " + " → ".join(f"{x['beat']}@{x['start']:.1f}" for x in secs))
+        log(ui.t("配乐：按情绪曲线编曲 ", "Music: arranged along the mood curve ") + " → ".join(f"{x['beat']}@{x['start']:.1f}" for x in secs))
         bed = _read_wav(ep.bgm_wav)[:n]
     elif str(music.get("mode", "")) == "gen":
         secs, last = [], "hook"
@@ -188,27 +189,27 @@ def build_mix(ep: Episode, script: Script) -> Path:
         best = None
         for c in cands:
             b, info = genbed.place(_read_wav(c), SR, bpm, drop_t, duration)
-            log(f"  候选 {c.name}：副歌进场 {info['entry']:.2f}s，能量跳 {info['jump_db']:+.1f} dB，从原曲 {info['start']:.2f}s 起放")
+            log(ui.t(f"  候选 {c.name}：副歌进场 {info['entry']:.2f}s，能量跳 {info['jump_db']:+.1f} dB，从原曲 {info['start']:.2f}s 起放", f"  Candidate {c.name}: chorus enters at {info['entry']:.2f}s, energy jump {info['jump_db']:+.1f} dB, plays from {info['start']:.2f}s of the track"))
             if best is None or info["jump_db"] > best[1]["jump_db"]:
                 best = (b, info, c)
         if best is None:
-            raise SystemExit("music.mode=gen 但 audio/gen/ 里没有生成曲，先跑 tools/gen_music.py")
+            raise SystemExit(ui.t("music.mode=gen 但 audio/gen/ 里没有生成曲，先跑 tools/gen_music.py", "music.mode=gen but audio/gen/ has no generated track. Run tools/gen_music.py first."))
         bed = _natural_gen_bed(best[0], voice) if natural else genbed.automate(best[0], SR, secs, duration, voice=voice)
-        log(f"配乐：ACE-Step 生成曲 {best[2].name}，副歌对到第一个爆点 {drop_t:.2f}s")
+        log(ui.t(f"配乐：ACE-Step 生成曲 {best[2].name}，副歌对到第一个爆点 {drop_t:.2f}s", f"Music: ACE-Step track {best[2].name}, chorus aligned to the first drop at {drop_t:.2f}s"))
     elif platform:
         # 抖音曲库的歌只授权在站内用、不能下载混进成片：成片只留旁白 + 音效，发布时在抖音里「选择音乐」加上
         if music.get("mode") == "pick":
-            log("配乐交给 millen-tunereel：这一步只混旁白和音效，出完再铺它挑的现成音乐")
+            log(ui.t("配乐交给 millen-tunereel：这一步只混旁白和音效，出完再铺它挑的现成音乐", "Music is left to millen-tunereel: this step mixes only voice and sound effects; the chosen track is laid afterwards."))
         else:
-            log("BGM 走平台曲库：成片不混配乐，发布时在抖音里添加（见 episodes/<slug>/发布配乐.md）")
+            log(ui.t("BGM 走平台曲库：成片不混配乐，发布时在抖音里添加（见 episodes/<slug>/发布配乐.md）", "BGM comes from the platform library: no music in the video; add it when posting (see episodes/<slug>/发布配乐.md)."))
         bed = np.zeros((n, 2), dtype=np.float32)
     elif human_bgm:
-        log(f"BGM 用人工提供的 {human_bgm.name}（循环裁到 {duration:.1f}s）")
+        log(ui.t(f"BGM 用人工提供的 {human_bgm.name}（循环裁到 {duration:.1f}s）", f"BGM: using the supplied {human_bgm.name} (looped and trimmed to {duration:.1f}s)"))
         b = _read_wav(human_bgm)
         reps = int(np.ceil(n / max(1, len(b))))
         bed = np.tile(b, (reps, 1))[:n]
     else:
-        log(f"BGM 程序合成 {duration:.1f}s @ {music.get('bpm', 100)} BPM（seed {music.get('seed', 0)}）")
+        log(ui.t(f"BGM 程序合成 {duration:.1f}s @ {music.get('bpm', 100)} BPM（seed {music.get('seed', 0)}）", f"BGM: synthesized {duration:.1f}s @ {music.get('bpm', 100)} BPM (seed {music.get('seed', 0)})"))
         bgm_mod.render_bgm(duration, ep.bgm_wav, bpm=float(music.get("bpm", 100)), seed=int(music.get("seed", 0)), sr=SR)
         bed = _read_wav(ep.bgm_wav)[:n]
     bed = np.pad(bed, ((0, n - len(bed)), (0, 0)))
@@ -232,7 +233,7 @@ def build_mix(ep: Episode, script: Script) -> Path:
         sfx_mod.render_track(events, duration, ep.sfx_wav, sr=SR, seed=int(music.get("seed", 0)))
         fx = _read_wav(ep.sfx_wav)[:n]
         fx = np.pad(fx, ((0, n - len(fx)), (0, 0))) * gate[:, None]   # 真静默段音效也停（混响尾巴一起掐掉）
-        log(f"音效 {len(events)} 个事件")
+        log(ui.t(f"音效 {len(events)} 个事件", f"Sound effects: {len(events)} events"))
     else:
         fx = np.zeros_like(voice)
 
@@ -242,17 +243,17 @@ def build_mix(ep: Episode, script: Script) -> Path:
         mix = np.tanh(mix / peak * 1.2) * _db(-1.0) / np.tanh(1.2)
     _write_wav(ep.mix_wav, mix)
     _loudnorm(ep.mix_wav, float(music.get("lufs", -14)), float(music.get("true_peak", -1.0)))
-    bgm_desc = "不混配乐（交给 millen-tunereel 铺）" if music.get("mode") == "pick" else "不混配乐（发布时在抖音加）" if platform else "ACE-Step 生成曲" if music.get("mode") == "gen" else f"BGM({music.get('bed_db', -16)} dB, 说话时 {music.get('duck_db', -10)} dB)"
-    log(f"mix.wav：旁白 + {bgm_desc} + 音效，峰值 {20*np.log10(float(np.max(np.abs(mix)))+1e-9):.1f} dBFS")
+    bgm_desc = ui.t("不混配乐（交给 millen-tunereel 铺）", "no music (millen-tunereel lays it)") if music.get("mode") == "pick" else ui.t("不混配乐（发布时在抖音加）", "no music (added on the platform when posting)") if platform else ui.t("ACE-Step 生成曲", "ACE-Step track") if music.get("mode") == "gen" else ui.t(f"BGM({music.get('bed_db', -16)} dB, 说话时 {music.get('duck_db', -10)} dB)", f"BGM({music.get('bed_db', -16)} dB, {music.get('duck_db', -10)} dB under speech)")
+    log(ui.t(f"mix.wav：旁白 + {bgm_desc} + 音效，峰值 {20*np.log10(float(np.max(np.abs(mix)))+1e-9):.1f} dBFS", f"mix.wav: voice + {bgm_desc} + sound effects, peak {20*np.log10(float(np.max(np.abs(mix)))+1e-9):.1f} dBFS"))
     return ep.mix_wav
 
 
 def mux(ep: Episode, script: Script | None = None) -> None:
     need("ffmpeg")
     if not ep.video.exists():
-        raise StageError("没有 visuals/video.mp4，先跑 ./vf visuals <slug>")
+        raise StageError(ui.t("没有 visuals/video.mp4，先跑 ./vf visuals <slug>", "No visuals/video.mp4. Run ./vf visuals <slug> first."))
     if not ep.master_wav.exists():
-        raise StageError("没有 audio/master.wav，先跑 ./vf tts <slug>")
+        raise StageError(ui.t("没有 audio/master.wav，先跑 ./vf tts <slug>", "No audio/master.wav. Run ./vf tts <slug> first."))
     if script is None:
         from .schema import load_script
         script = load_script(ep.script)
@@ -264,13 +265,13 @@ def mux(ep: Episode, script: Script | None = None) -> None:
              "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
              "-movflags", "+faststart", str(ep.final)], capture=True)
         m = _measure(ep.final)
-        log(f"成片：{m['I']:.1f} LUFS，真峰 {m['TP']:.1f} dBTP，LRA {m['LRA']:.1f} LU")
+        log(ui.t(f"成片：{m['I']:.1f} LUFS，真峰 {m['TP']:.1f} dBTP，LRA {m['LRA']:.1f} LU", f"Final video: {m['I']:.1f} LUFS, true peak {m['TP']:.1f} dBTP, LRA {m['LRA']:.1f} LU"))
         if m["TP"] <= tp or k == 2:
             break
         headroom += m["TP"] - tp + 0.2
         _loudnorm(audio, target, tp, headroom)
     if m["TP"] > tp:
-        log(f"⚠ 成片真峰 {m['TP']:.1f} dBTP 仍高于 {tp}")
+        log(ui.t(f"⚠ 成片真峰 {m['TP']:.1f} dBTP 仍高于 {tp}", f"⚠ Final true peak {m['TP']:.1f} dBTP is still above {tp}"))
     if music.get("mode") == "pick":   # 已经有点歌单（第一次配过、或返工重出）：按同一份点歌单把歌重铺上
         from . import siblings
         siblings.lay(ep.dir, log=log)

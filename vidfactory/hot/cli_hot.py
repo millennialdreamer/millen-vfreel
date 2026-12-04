@@ -5,6 +5,7 @@ import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
+from .. import ui
 from ..ui import t
 
 try:
@@ -142,10 +143,27 @@ def _auto(args):
         raise SystemExit(1)
 
 
+def _shown(out: str) -> str:
+    """produce 返回的是中文状态词（脚本和定时任务按它判断）；界面是英文时，打给人看的那一行换成英文。"""
+    if ui.lang() == "zh":
+        return out
+    if out == "待你看":
+        return "Done. The publish pack is in dist/; watch it, then upload it by hand."
+    if out == "卡住":
+        return "Stuck. The reason is printed above; fix it and run the same command again (finished steps are not redone)."
+    if out.startswith("会做："):
+        return "Would make: " + out[3:].replace("（角度", " (angle ").replace("），slug ", "), slug ").replace("：", ": ")
+    for zh, en in (("没有待做的题", "No topic is waiting."), ("已有 ", "The maximum number of videos is already being made; skipped this time."),
+                   ("这道题已经有别的进程", "Another process is already making this topic; skipped this time.")):
+        if out.startswith(zh):
+            return en
+    return out
+
+
 def _produce(args):
     from . import produce
     out = produce.produce(topic_id=args.topic, url=args.url, dry_run=args.dry_run, local_file=args.local, agent=not args.no_agent, restart=args.restart)
-    print(out)
+    print(_shown(out))
     # 做成了、只是预览、或者这次没活可干：算正常结束；卡住、读不了选题、没有声音：返回 1，脚本和定时任务才看得出来
     if not (out == "待你看" or out.startswith(("会做：", "没有待做的题", "已有 ", "这道题已经有别的进程"))):
         raise SystemExit(1)

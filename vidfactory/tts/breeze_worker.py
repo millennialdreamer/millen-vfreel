@@ -14,10 +14,17 @@ job.json = {
 """
 from __future__ import annotations
 import json
+import os
 import sys
 import time
 import wave
 from pathlib import Path
+
+
+def _t(zh: str, en: str) -> str:
+    """界面语言：这里在外置盘的 Python 里跑，读不到 vidfactory.ui；父进程把 VF_UI_LANG 传下来，没传就看系统语言。"""
+    v = os.environ.get("VF_UI_LANG") or next((os.environ[k] for k in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(k)), "")
+    return zh if v.strip().lower().startswith("zh") else en
 
 import numpy as np
 from mlx_audio.tts import load
@@ -96,7 +103,7 @@ def synth(model, **kw) -> tuple[np.ndarray, int]:
         chunks.append(np.array(r.audio, dtype=np.float32).reshape(-1))
         sr = r.sample_rate
     if not chunks:
-        raise RuntimeError("Breeze 没有返回音频")
+        raise RuntimeError(_t("Breeze 没有返回音频", "Breeze returned no audio"))
     return np.concatenate(chunks), sr
 
 

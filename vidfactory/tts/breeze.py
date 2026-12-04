@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 from ..util import log, run, need, StageError
-from .. import local
+from .. import local, ui
 
 HOME = local.breeze_home()
 PY = HOME / ".venv" / "bin" / "python"
@@ -31,11 +31,12 @@ def _model_dir(variant: str) -> Path:
 
 def check(variant: str = "8bit") -> None:
     if not HOME.exists():
-        raise StageError(f"找不到 {HOME}（没装，或者外置盘没插？目录用 VF_BREEZE_HOME 指定）")
+        raise StageError(ui.t(f"找不到 {HOME}（没装，或者外置盘没插？目录用 VF_BREEZE_HOME 指定）",
+                              f"Cannot find {HOME}. Breeze TTS is not installed, or the external drive is not plugged in. Set the folder with VF_BREEZE_HOME"))
     if not PY.exists():
-        raise StageError(f"缺少配音用的 Python 环境 {PY}")
+        raise StageError(ui.t(f"缺少配音用的 Python 环境 {PY}", f"Missing the voice Python environment {PY}. Install Breeze TTS first"))
     if not (_model_dir(variant) / "config.json").exists():
-        raise StageError(f"缺少模型 {_model_dir(variant)}")
+        raise StageError(ui.t(f"缺少模型 {_model_dir(variant)}", f"Missing model {_model_dir(variant)}. Download it into that folder first"))
 
 
 def anchor_path(instruct: str, variant: str, seed: int) -> Path:
@@ -62,9 +63,10 @@ def synthesize_batch(items: list[tuple[str, Path]], instruct: str = DEFAULT_INST
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(job, f, ensure_ascii=False)
         job_path = f.name
-    log(f"Breeze TTS 2（{variant}）合成 {len(items)} 句，锚点 {anc_wav.name}")
+    log(ui.t(f"Breeze TTS 2（{variant}）合成 {len(items)} 句，锚点 {anc_wav.name}",
+             f"Breeze TTS 2 ({variant}): synthesizing {len(items)} lines, anchor {anc_wav.name}"))
     proc = subprocess.Popen([str(PY), str(WORKER), job_path], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            env={**os.environ, "HF_HOME": str(HOME / "hf_home"), "HF_HUB_OFFLINE": "1"})
+                            env={**os.environ, "HF_HOME": str(HOME / "hf_home"), "HF_HUB_OFFLINE": "1", "VF_UI_LANG": ui.lang()})
     assert proc.stdout
     for line in proc.stdout:
         try:
@@ -73,17 +75,19 @@ def synthesize_batch(items: list[tuple[str, Path]], instruct: str = DEFAULT_INST
             continue
         if ev.get("event") == "line":
             name = Path(ev['out']).name.split('.')[0]
-            flag = "✓" if ev.get("ok", True) else "⚠ 听写不符"
-            log(f"  {flag} {name}: {ev['audio_sec']}s 音频 / 用时 {ev['seconds']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard','')}」")
+            flag = "✓" if ev.get("ok", True) else ui.t("⚠ 听写不符", "⚠ transcript mismatch")
+            log(ui.t(f"  {flag} {name}: {ev['audio_sec']}s 音频 / 用时 {ev['seconds']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard','')}」",
+                     f"  {flag} {name}: {ev['audio_sec']}s audio / took {ev['seconds']}s / transcript match {ev.get('score')}  \"{ev.get('heard','')}\""))
             Path(ev["out"]).with_suffix(".asr.json").write_text(json.dumps(ev, ensure_ascii=False), encoding="utf-8")
         elif ev.get("event") == "try":
             if ev["score"] < min_score:
-                log(f"    第 {ev['k']+1} 次 {ev['score']}：「{ev['heard']}」→ 换种子重来")
+                log(ui.t(f"    第 {ev['k']+1} 次 {ev['score']}：「{ev['heard']}」→ 换种子重来",
+                         f"    try {ev['k']+1} scored {ev['score']}: \"{ev['heard']}\" -> retrying with a new seed"))
         else:
             log(f"  {ev}")
     err = proc.stderr.read() if proc.stderr else ""
     if proc.wait() != 0:
-        raise StageError(f"Breeze worker 失败:\n{err[-2000:]}")
+        raise StageError(ui.t(f"Breeze worker 失败:\n{err[-2000:]}", f"Breeze worker failed:\n{err[-2000:]}"))
     os.unlink(job_path)
     for _, out in items:
         src = Path(out).with_suffix(".24k.wav")

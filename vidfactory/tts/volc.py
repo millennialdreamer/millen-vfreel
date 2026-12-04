@@ -31,6 +31,7 @@ import uuid
 from pathlib import Path
 from ..util import log, run, need, StageError
 from . import refusal
+from .. import ui
 
 URL = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
 URL_V1 = "https://openspeech.bytedance.com/api/v1/tts"     # 老版（BV 开头）音色的接口
@@ -72,7 +73,8 @@ def voice_type(speaker: str) -> str:
         return VOICES[name]
     if "_" in name:
         return name
-    raise StageError(f"火山引擎配音没有「{speaker}」这个音色名，可选：{'、'.join(VOICES)}；或直接写官方 voice_type")
+    raise StageError(ui.t(f"火山引擎配音没有「{speaker}」这个音色名，可选：{'、'.join(VOICES)}；或直接写官方 voice_type",
+                          f"Volcengine TTS has no voice named \"{speaker}\". Use one of: {', '.join(VOICES)}; or write the official voice_type"))
 
 
 def is_classic(vt: str) -> bool:
@@ -109,8 +111,11 @@ def auth_headers() -> dict[str, str]:
         return {"X-Api-Key": keys["VOLC_TTS_API_KEY"]}
     if keys.get("VOLC_TTS_APP_ID") and keys.get("VOLC_TTS_ACCESS_KEY"):
         return {"X-Api-App-Id": keys["VOLC_TTS_APP_ID"], "X-Api-Access-Key": keys["VOLC_TTS_ACCESS_KEY"]}
-    raise StageError("火山引擎配音还没有钥匙：在火山引擎控制台开通「豆包语音」拿到 API Key，"
-                     f"写进 {KEY_FILE}（一行 VOLC_TTS_API_KEY=你的值）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-sound.md")
+    raise StageError(ui.t("火山引擎配音还没有钥匙：在火山引擎控制台开通「豆包语音」拿到 API Key，"
+                          f"写进 {KEY_FILE}（一行 VOLC_TTS_API_KEY=你的值）或设成同名环境变量。做法见 .claude/skills/millen-vfreel/5-sound.md",
+                          "No Volcengine TTS key yet. Enable Doubao Speech in the Volcengine console to get an API key, then put it in "
+                          f"{KEY_FILE} (one line: VOLC_TTS_API_KEY=your-key) or set an environment variable with that name. "
+                          "Steps: .claude/skills/millen-vfreel/5-sound.md"))
 
 
 def classic_keys() -> tuple[str, str, str]:
@@ -118,8 +123,11 @@ def classic_keys() -> tuple[str, str, str]:
     keys = _read_keys()
     if keys.get("VOLC_TTS_APP_ID") and keys.get("VOLC_TTS_ACCESS_KEY"):
         return keys["VOLC_TTS_APP_ID"], keys["VOLC_TTS_ACCESS_KEY"], keys.get("VOLC_TTS_CLUSTER") or "volcano_tts"
-    raise StageError("这个音色是火山引擎的老版音色（编号以 BV 开头），要两个值才能调：在火山引擎控制台「豆包语音」拿到 APP ID 和 Access Token，"
-                     f"写进 {KEY_FILE}（两行：VOLC_TTS_APP_ID=…… 和 VOLC_TTS_ACCESS_KEY=……），并在控制台给这个音色下单。做法见 .claude/skills/millen-vfreel/5-sound.md")
+    raise StageError(ui.t("这个音色是火山引擎的老版音色（编号以 BV 开头），要两个值才能调：在火山引擎控制台「豆包语音」拿到 APP ID 和 Access Token，"
+                          f"写进 {KEY_FILE}（两行：VOLC_TTS_APP_ID=…… 和 VOLC_TTS_ACCESS_KEY=……），并在控制台给这个音色下单。做法见 .claude/skills/millen-vfreel/5-sound.md",
+                          "This is a classic Volcengine voice (id starts with BV) and needs two values. Get the APP ID and Access Token "
+                          f"from Doubao Speech in the Volcengine console, put them in {KEY_FILE} (two lines: VOLC_TTS_APP_ID=... and "
+                          "VOLC_TTS_ACCESS_KEY=...), and purchase this voice in the console. Steps: .claude/skills/millen-vfreel/5-sound.md"))
 
 
 def ready(speaker: str = DEFAULT_SPEAKER) -> str:
@@ -140,7 +148,8 @@ def request_body_v1(text: str, vt: str, appid: str, cluster: str, speed: float =
                     emotion: str | None = None) -> dict:
     """老接口的请求（docs/6561/79823）。speed / loudness 直接是倍数：语速 [0.2, 3]，音量 [0.1, 3]。采样率最高 24000。"""
     if len(text.encode("utf-8")) > V1_MAX_BYTES:
-        raise StageError(f"这句太长（{len(text)} 字），老版音色一次最多约 340 个汉字，拆成两句")
+        raise StageError(ui.t(f"这句太长（{len(text)} 字），老版音色一次最多约 340 个汉字，拆成两句",
+                              f"This line is too long ({len(text)} characters). Classic voices take at most 1024 bytes at a time. Split it into two lines"))
     clamp = lambda x, lo, hi: round(max(lo, min(hi, float(x))), 2)
     audio: dict = {"voice_type": vt, "encoding": "mp3", "rate": 24000, "speed_ratio": clamp(speed, 0.2, 3), "volume_ratio": clamp(loudness, 0.1, 3),
                    "pitch_ratio": 1.0}
@@ -155,13 +164,15 @@ def parse_v1(raw: bytes | str) -> bytes:
     try:
         row = json.loads(raw)
     except json.JSONDecodeError:
-        raise StageError(scrub(f"火山引擎配音（老接口）回的不是 JSON：{str(raw)[:200]}")) from None
+        raise StageError(scrub(ui.t(f"火山引擎配音（老接口）回的不是 JSON：{str(raw)[:200]}",
+                                    f"Volcengine TTS (classic API) did not return JSON: {str(raw)[:200]}"))) from None
     if row.get("code") != V1_OK:
         msg = str(row.get("message") or "")
-        hint = "（这个音色还没在控制台下单）" if "access denied" in msg else ""
-        raise StageError(f"火山引擎配音（老接口）报错 {row.get('code')}：{scrub(msg)[:300]}{hint}")
+        hint = ui.t("（这个音色还没在控制台下单）", " (this voice is not purchased in the console yet)") if "access denied" in msg else ""
+        raise StageError(ui.t(f"火山引擎配音（老接口）报错 {row.get('code')}：{scrub(msg)[:300]}{hint}",
+                              f"Volcengine TTS (classic API) error {row.get('code')}: {scrub(msg)[:300]}{hint}"))
     if not row.get("data"):
-        raise StageError("火山引擎配音（老接口）没有返回音频")
+        raise StageError(ui.t("火山引擎配音（老接口）没有返回音频", "Volcengine TTS (classic API) returned no audio. Try again"))
     return base64.b64decode(row["data"])
 
 
@@ -184,7 +195,7 @@ def _fetch_v1(text: str, vt: str, speed: float, loudness: float, emotion: str | 
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
             time.sleep(1.5 * (k + 1))
-    raise StageError(f"火山引擎配音连不上：{last}")
+    raise StageError(ui.t(f"火山引擎配音连不上：{last}", f"Cannot reach Volcengine TTS: {last}. Check the network and retry"))
 
 
 def request_body(text: str, vt: str, speed: float = 1.0, loudness: float = 1.0, emotion: str | None = None,
@@ -219,14 +230,16 @@ def parse_stream(lines) -> bytes:
             continue
         code = row.get("code", 0)
         if code not in OK_CODES:
-            raise StageError(scrub(f"火山引擎配音报错 {code}：{str(row.get('message') or '')[:300]}"))
+            msg = str(row.get('message') or '')[:300]
+            raise StageError(scrub(ui.t(f"火山引擎配音报错 {code}：{msg}", f"Volcengine TTS error {code}: {msg}")))
         if row.get("data"):
             audio += base64.b64decode(row["data"])
         ended = ended or code == 20000000
     if not audio:
-        raise StageError("火山引擎配音没有返回音频")
+        raise StageError(ui.t("火山引擎配音没有返回音频", "Volcengine TTS returned no audio. Try again"))
     if not ended:          # 断线或服务端中途停了：只收到半句，不能当成读完了交给后面
-        raise StageError("火山引擎配音没收完（没等到结束标记 20000000），这句作废")
+        raise StageError(ui.t("火山引擎配音没收完（没等到结束标记 20000000），这句作废",
+                              "Volcengine TTS stopped early (no end marker 20000000). This line was dropped. Run again"))
     return bytes(audio)
 
 
@@ -240,11 +253,13 @@ def _fetch(body: dict, vt: str, timeout: float = 60.0) -> bytes:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return parse_stream(resp)
         except urllib.error.HTTPError as e:      # 钥匙不对、没开通、音色没权限：重试没用，把服务端原话交出去（里面没有钥匙）
-            raise StageError(f"火山引擎配音被拒（HTTP {e.code}）：{scrub(e.read().decode('utf-8', 'replace'))[:300]}{refusal.hint(e.code)}") from None
+            body = scrub(e.read().decode('utf-8', 'replace'))[:300]
+            raise StageError(ui.t(f"火山引擎配音被拒（HTTP {e.code}）：{body}{refusal.hint(e.code)}",
+                                  f"Volcengine TTS refused the request (HTTP {e.code}): {body}{refusal.hint(e.code)}")) from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             last = str(e)
             time.sleep(1.5 * (k + 1))
-    raise StageError(f"火山引擎配音连不上：{last}")
+    raise StageError(ui.t(f"火山引擎配音连不上：{last}", f"Cannot reach Volcengine TTS: {last}. Check the network and retry"))
 
 
 def synthesize(text: str, out_wav: Path, speaker: str = DEFAULT_SPEAKER, speed: float = 1.0, loudness: float = 1.0,
@@ -271,6 +286,7 @@ def synthesize(text: str, out_wav: Path, speaker: str = DEFAULT_SPEAKER, speed: 
 
 def synthesize_batch(items: list[tuple[str, Path]], **opts) -> None:
     check(opts.get("speaker") or DEFAULT_SPEAKER)
-    log(f"火山引擎配音（{opts.get('speaker') or DEFAULT_SPEAKER}）合成 {len(items)} 句")
+    who = opts.get('speaker') or DEFAULT_SPEAKER
+    log(ui.t(f"火山引擎配音（{who}）合成 {len(items)} 句", f"Volcengine TTS ({who}): synthesizing {len(items)} lines"))
     for text, out in items:
         synthesize(text, Path(out), **opts)
