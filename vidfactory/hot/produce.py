@@ -22,7 +22,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import notify
-from .. import cover as cover_mod, local, net, picture
+from .. import cover as cover_mod, local, net, picture, ui
 from .. import siblings     # 合集里的 millen-plotreel（故事骨架）、millen-tunereel（配乐）：装了就用上
 try:
     from . import sync          # 云端选题工作台（可选外挂）。没有这部分时只能用 --local 拿本地选题出片
@@ -34,6 +34,7 @@ TOKYO = ZoneInfo("Asia/Tokyo")   # 状态和 slug 里的日期统一按东京时
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "hot" / "成片"
 STEPS = ["剧本", "配音", "画面", "出片", "自审", "打包"]
+STEPS_EN = {"剧本": "script", "配音": "voice", "画面": "shots", "出片": "render", "自审": "review", "打包": "pack"}   # 界面是英文时给人看的步骤名（--from 两种都认，见 cli_hot.py）
 REVIEW_ROUNDS = 4   # 看片→挑毛病→改画面→重出，挑不出毛病才交
 CODEX_TIMEOUT = 2400
 TRIES = 2
@@ -137,10 +138,9 @@ def _codex(task_id: str, prompt: str, write: Path, **more) -> tuple[bool, str]:
 
 
 # 热点成片的口播：整体偏快、句间几乎不停、收尾不放慢，口吻是新闻评论（慢了像念稿）。
-# 没选音色时的默认声音是本机配音模型目录 voices/ 里叫「新闻播音腔」的那个（千问复刻版照参考音读，腔调和语速都跟参考音走，不事后拉快）。
+# 没选音色时先用这台机器在 local.env 里用 VF_LOCAL_VOICE 指定的本机声音（voices/ 下的文件夹名；千问复刻版照参考音读，腔调和语速都跟参考音走，不事后拉快）。
 # 选了清单里的音色（vidfactory/tts/catalog.py）且钥匙在，就用选的。整条顺序见 catalog.auto_voice。
-HOT_VOICE_NAME = "新闻播音腔"
-FAST_VOICE = {"provider": "qwen3_clone", "name": HOT_VOICE_NAME}
+FAST_VOICE = {"provider": "qwen3_clone"}      # 名字由 catalog.local_default() 填
 # 本机没有这个声音时退回本机预置音色 ryan（拉快 1.15 倍），片子照出，说明里会写一句
 OLD_FAST_VOICE = {"provider": "qwen3", "speaker": "ryan", "tempo": 1.15,
                   "instruct": "像新闻评论博主口播，语速快，一口气连着讲，句子之间不停顿，干脆有力，有情绪起伏。"}
@@ -527,16 +527,18 @@ class Job:
             done = [x for x in done if STEPS.index(x) < STEPS.index(restart)]
             self.save(完成=done)
         elif all(x in done for x in STEPS):
-            say(f"这道题上次已经做完，发布包在 dist/{self.slug}/。改过稿子或素材想重做：加 --from 剧本（或 {'、'.join(STEPS[1:])}），从那一步起重做。")
+            say(ui.t(f"这道题上次已经做完，发布包在 dist/{self.slug}/。改过稿子或素材想重做：加 --from 剧本（或 {'、'.join(STEPS[1:])}），从那一步起重做。",
+                     f"This topic is already done; the publish pack is in dist/{self.slug}/. To redo it after changing the script or material, add --from script (or {', '.join(STEPS_EN[s] for s in STEPS[1:])})."))
         for i, step in enumerate(STEPS, 1):
             if step in done:
                 continue
-            say(f"第 {i}/{len(STEPS)} 步 {step}…")
+            say(ui.t(f"第 {i}/{len(STEPS)} 步 {step}…", f"Step {i}/{len(STEPS)}: {STEPS_EN[step]}…"))
             self.report(step, "进行中")
             ok, why = getattr(self, "step_" + step)()
             if not ok:
                 self.report(step, "卡住", why)
-                say(f"卡在「{step}」：{why}\n修好后重跑同一条命令，会从这一步接着做（做完的不重做）。")
+                say(ui.t(f"卡在「{step}」：{why}\n修好后重跑同一条命令，会从这一步接着做（做完的不重做）。",
+                         f"Stuck at \"{STEPS_EN[step]}\": {why}\nFix it and run the same command again; it picks up from this step (finished steps are not redone)."))
                 return "卡住"
             done.append(step)
             self.save(完成=done)
@@ -549,7 +551,8 @@ class Job:
             tail += "；配乐：" + self.state["配乐说明"]
         note = f"发布包在 dist/{self.slug}/，看完满意再手动上传" + tail
         self.report("打包", "待你看", note)
-        say(note)
+        say(ui.t(note, f"The publish pack is in dist/{self.slug}/. Watch it, then upload it by hand." + (f" Self-review rounds: {rounds}." if rounds else "")
+                 + (" Left over: " + "; ".join(left) if left else "")))
         return "待你看"
 
     def step_剧本(self):
@@ -1014,6 +1017,12 @@ def load_local(path: Path) -> dict:
     inside = path.resolve().parent
     if inside.parent == (ROOT / "episodes").resolve():        # 放在 episodes/<slug>/选题.json：目录名就是 slug
         topic.setdefault("slug", inside.name)
+        if topic.get("demo") and not inside.name.endswith("-run"):   # 仓库自带的示例：拷一份到 episodes/<名字>-run/ 再做，自带的文件一个字不动（12-04）
+            run = inside.parent / f"{inside.name}-run"
+            if not run.exists():
+                shutil.copytree(inside, run, ignore=shutil.ignore_patterns("audio", "visuals", "qa", "final.mp4", "captions.srt"))
+                print(f"示例拷到 episodes/{run.name}/ 再做，仓库自带的示例文件不改", flush=True)
+            topic["slug"] = run.name
     slug = str(topic.get("slug") or "")
     if slug and not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,60}", slug):
         raise StageError(f"slug 只能用小写英文、数字和连字符：{slug!r}")

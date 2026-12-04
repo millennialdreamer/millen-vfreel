@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.1.1
 
+- The program speaks English: `./setup.sh`, `./setup-voice.sh`, `./vf doctor`, `--help`, progress lines and the common errors follow `VF_UI_LANG` (`zh` or `en`, in the environment or `~/.config/vidfactory/local.env`); when it is unset, Chinese is used only if the system language is Chinese. `./vf hot produce --from` also takes English step names.
+- The default local voice is no longer a name fixed in the code: set `VF_LOCAL_VOICE=<name>` in `~/.config/vidfactory/local.env`. When it is unset the step is skipped quietly.
+- Running a bundled example no longer changes files in the repo: `./vf hot produce` copies it to `episodes/<name>-run/` and works there.
+- `.gitignore` keeps `local.md` and `taste.md` (and their Chinese names) out of the repo in every language folder of the skill.
+- Installed as a Claude Code plugin, the skill sees that it is not inside a clone and tells the user to clone it, instead of running the setup in the plugin cache.
+- README: the language note says what is true now (English is authoritative; one fully automatic English video and one Japanese video were made), and English pages are no longer marked "(Chinese)".
 - The first frame says what the story is: the first line starts from the moment its second beat has landed (`picture.lead_in`, `visual.pre`), so frame 0 already shows the main figure and its caption; later beats still arrive. A full-screen news photo is unchanged.
 - The slam-word shot (`BigWord`) comes in three beats: the word, then the small line on the second beat, then an accent band sweeping under the word on the third, so a long line no longer sits still for seconds.
 - millen-plotreel runs in the episode's language even before the script exists (the topic's `lang`), and its narration check uses it too; an English video was checked with Chinese rules before.

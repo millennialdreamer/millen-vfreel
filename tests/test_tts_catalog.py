@@ -166,7 +166,7 @@ def test_manual_tts_also_honours_the_pick_and_never_swaps_silently(no_keys, monk
         cli.pick_voice(ep, s)
         return s.voice
     assert run({})["provider"] == "qwen3"                                    # 没选：不动
-    assert run({"voice_pick": "解说小帅", "voice_report": {"选的": "解说小帅", "实际": "新闻播音腔", "退回原因": "缺钥匙"}})["provider"] == "qwen3"   # 自动出片定过的不再卡
+    assert run({"voice_pick": "解说小帅", "voice_report": {"选的": "解说小帅", "实际": "my-voice", "退回原因": "缺钥匙"}})["provider"] == "qwen3"   # 自动出片定过的不再卡
     with pytest.raises(StageError, match="用不了"):                           # 点了名但没钥匙：停下说清楚，不换声音
         run({"voice_pick": "解说小帅"})
     monkeypatch.setenv("VOLC_TTS_APP_ID", "1"); monkeypatch.setenv("VOLC_TTS_ACCESS_KEY", "t")

@@ -1,7 +1,13 @@
 # 更新记录
 
-## 未发布
+## v0.1.1
 
+- 程序会说英文了：`./setup.sh`、`./setup-voice.sh`、`./vf doctor`、`--help`、进度和常见报错跟 `VF_UI_LANG` 走（`zh` 或 `en`，写在环境变量或 `~/.config/vidfactory/local.env`）；没写时，系统语言是中文才用中文。`./vf hot produce --from` 也认英文步骤名。
+- 本机默认声音不再把名字写死在代码里：在 `~/.config/vidfactory/local.env` 写 `VF_LOCAL_VOICE=<名字>`；没写就悄悄跳过这一步。
+- 跑仓库自带的示例不再改仓库里的文件：`./vf hot produce` 先拷一份到 `episodes/<名字>-run/` 再做。
+- `.gitignore` 在技能的每种语言目录里都挡住 `local.md`、`taste.md`（和中文名的两份）。
+- 当 Claude Code 插件装时，技能会发现自己不在克隆下来的仓库里，提醒用户去克隆，不在插件缓存里跑安装。
+- 说明书：语言那段照现在的情况写（英文为准；英文、日文全自动各做过一条），英文页不再错标「(Chinese)」。
 - 第一帧说清是哪件事：第一句从第二拍站稳的那一刻开演（`picture.lead_in`、`visual.pre`），第 0 帧就有主体和说明，后面的拍照样进来；满屏新闻原图不变。
 - 重音字镜头（`BigWord`）分三拍：先砸词，第二拍出小字，第三拍一条强调色从词底下扫过，长句子不再好几秒不动。
 - millen-plotreel 按这一集的语言跑，稿子还没写时读选题的 `lang`，口播检查也一样；以前英文片按中文的规矩查。

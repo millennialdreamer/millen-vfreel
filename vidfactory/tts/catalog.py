@@ -11,10 +11,13 @@
 什么都没选、或者选的用不了时，auto_voice() 按固定顺序往下找第一个能用的，并把原因记下来。
 """
 from __future__ import annotations
+import functools
+import importlib.util
 import json
 import os
 import shutil
 from pathlib import Path
+from .. import ui
 from ..util import StageError
 
 DIR = Path(__file__).resolve().parents[2] / ".claude/skills/millen-vfreel/声音"
@@ -37,7 +40,8 @@ def find(name: str) -> dict:
         for v in rows:
             if want and v[key] == want:
                 return v
-    raise StageError(f"清单里没有「{name}」这个音色。能选的：{'、'.join(v['名字'] for v in rows)}")
+    raise StageError(ui.t(f"清单里没有「{name}」这个音色。能选的：{'、'.join(v['名字'] for v in rows)}",
+                          f"No voice named \"{name}\" in the list. You can pick: {', '.join(v['名字'] for v in rows)}"))
 
 
 def voice(entry: dict, speed: float = 1.0) -> dict:
@@ -71,13 +75,58 @@ PRESETS = {
     "ono_anna": "女｜俏皮，日语母语（日文片没选音色时的默认）",
     "sohee": "女｜温暖，韩语母语",
 }
-INSTALL_LOCAL = "没装本机配音模型（Apple 芯片的 Mac 跑一条命令就装好：./setup-voice.sh）"
+PRESETS_EN = {          # 同上，给英文界面看
+    "ryan": "male | energetic, strong rhythm (the default when no voice is picked)",
+    "uncle_fu": "male | older, deep and mellow",
+    "aiden": "male | sunny, clear mid range",
+    "vivian": "female | young, bright, a little edgy",
+    "serena": "female | young, warm and soft",
+    "dylan": "male | young, Beijing accent",
+    "eric": "male | lively, Chengdu accent, slightly husky (reads Sichuanese; the transcript check often fails, so lines get re-read)",
+    "ono_anna": "female | playful, native Japanese (the default for Japanese videos)",
+    "sohee": "female | warm, native Korean",
+}
+LANG_EN = {"zh": "Chinese", "en": "English", "ja": "Japanese"}
+
+
+@functools.lru_cache(maxsize=1)
+def _doc_pages():
+    """tools/doc_pages.py：技能页三种语言在主仓库和公开版里各摆在哪。读不到返回 None。"""
+    f = Path(__file__).resolve().parents[2] / "tools" / "doc_pages.py"
+    try:
+        spec = importlib.util.spec_from_file_location("_vf_doc_pages", f)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except (OSError, AttributeError, ImportError):
+        return None
+
+
+def page(en: str) -> str:
+    """技能里一页的路径（相对仓库根），按界面语言挑那一份。en 是英文页名，如 voice/paid-voices.md。
+    主仓库（英文在 en/、中文在根上）和公开版（英文在根上、中文在 zh/）摆法不同，挑这台机器上真有的那份。"""
+    root = Path(__file__).resolve().parents[2]
+    dp = _doc_pages()
+    zh = dict(dp.SKILL_PAGES).get(en) if dp else None
+    if not zh:
+        return f".claude/skills/millen-vfreel/{en}"
+    want = ui.lang()
+    for lang in (want, "en" if want == "zh" else "zh"):
+        for rel in (dp.public(lang, en, zh, "skill"), dp.main_repo(lang, en, zh, "skill")):   # 先认公开版：主仓库里没有公开版的目录
+            if (root / rel).is_file():
+                return rel.as_posix()
+    return dp.public(want, en, zh, "skill").as_posix()
+
+
+def install_local() -> str:
+    return ui.t("没装本机配音模型（Apple 芯片的 Mac 跑一条命令就装好：./setup-voice.sh）",
+                "local voice model not installed (on an Apple silicon Mac, run ./setup-voice.sh)")
 
 
 def preset_ready() -> str:
     """本机预置音色现在能不能用：能用返回空字符串，不能用返回一句原因。"""
     from . import qwen3
-    return "" if not qwen3.ready() else INSTALL_LOCAL
+    return "" if not qwen3.ready() else install_local()
 
 
 def resolve(name: str, speed: float = 1.0) -> dict:
@@ -89,12 +138,12 @@ def resolve(name: str, speed: float = 1.0) -> dict:
     if name in PRESETS:
         why = preset_ready()
         if why:
-            raise StageError(f"选的预置音色「{name}」现在用不了：{why}")
+            raise StageError(ui.t(f"选的预置音色「{name}」现在用不了：{why}", f"The preset voice \"{name}\" cannot be used now: {why}"))
         return {"provider": "qwen3", "speaker": name}
     entry = find(name)
     why = ready(entry)
     if why:
-        raise StageError(f"选的音色「{entry['名字']}」现在用不了：{why}")
+        raise StageError(ui.t(f"选的音色「{entry['名字']}」现在用不了：{why}", f"The voice \"{entry['名字']}\" cannot be used now: {why}"))
     return voice(entry, speed)
 
 
@@ -122,15 +171,31 @@ def pick(name: str) -> dict | None:
     return entry
 
 
-LOCAL_DEFAULT = "新闻播音腔"          # 本机配音模型目录 voices/ 里有这个名字，就是没选音色时的默认声音
+def local_default() -> str:
+    """没选音色时先用的本机声音：这台机器在 local.env（或环境变量）里用 VF_LOCAL_VOICE 写的名字，
+    即本机配音模型目录 voices/ 下的文件夹名。没写就跳过这一步，不提示（12-04：别把一台机器的声音名写死在代码里）。"""
+    from .. import local
+    return local.get("VF_LOCAL_VOICE")
+
+
 PRESET = {"provider": "qwen3", "speaker": "ryan"}
 SAY = {"provider": "say", "voice": "Tingting", "rate": 240}   # 190 实测约 3.7 字/秒，像念稿；240 接近快口播
-NO_VOICE = """这台机器上没有能用的声音。三条路任选一条：
+
+
+def no_voice() -> str:
+    """一个能用的声音都没有时说的话。提到的技能页按界面语言、按这里的摆法（主仓库 / 公开版）挑真有的那份。"""
+    own, paid = page("voice/your-own-voice.md"), page("voice/paid-voices.md")
+    return ui.t(f"""这台机器上没有能用的声音。三条路任选一条：
   1. 免费的本机开源声音（推荐，Apple 芯片的 Mac）：在仓库根目录跑 ./setup-voice.sh，一条命令装好，约 4.5GB；
-     想用自己的声音，再看 .claude/skills/millen-vfreel/voice/your-own-voice.md；
-  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 .claude/skills/millen-vfreel/voice/paid-voices.md 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
+     想用自己的声音，再看 {own}；
+  2. 付费官方音色（一条片约一毛钱，任何系统都能用）：按 {paid} 开通，把钥匙放进 ~/.config/vidfactory/ 下的文件；
   3. 系统朗读（只够试跑）：macOS 自带 say；Linux 装 espeak-ng（Ubuntu：sudo apt install espeak-ng）。这台机器上两个都没找到。
-装好后跑 ./vf doctor 看「声音」那一块。"""
+装好后跑 ./vf doctor 看「声音」那一块。""", f"""No voice is available on this machine. Pick one of three ways:
+  1. Free local open-source voice (recommended, Apple silicon Mac): run ./setup-voice.sh in the repo root. One command, about 4.5 GB.
+     To use your own voice, then read {own}.
+  2. Paid official voices (about 0.1 yuan per video, any OS): follow {paid} and put the key in a file under ~/.config/vidfactory/.
+  3. System speech (good for a test run only): macOS has say built in; on Linux install espeak-ng (Ubuntu: sudo apt install espeak-ng). Neither was found here.
+Then run ./vf doctor and check the "Voice" section.""")
 
 
 def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, local_voice: dict | None = None,
@@ -145,37 +210,39 @@ def auto_voice(pick: str = "", speed: float = 1.0, preset: dict | None = None, l
         return foreign_voice(pick, _lang.code(lang), preset)
     name = str(pick or "").strip() or picked()
     why: list[str] = []
-    done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": "；".join(why)})
+    done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": ui.t("；", "; ").join(why)})
     if name and (qwen3_clone.VOICES / name / "ref.wav").exists():      # 点名要这台机器自己存的本机声音
         return done({"provider": "qwen3_clone", "name": name}, name)
     if name in PRESETS:                                                # 点名要本机开源模型自带的某个预置音色
         bad = preset_ready()
         if not bad:
-            return done({**(preset or PRESET), "speaker": name}, f"预置音色 {name}")
-        why.append(f"选的预置音色「{name}」现在用不了：{bad}")
+            return done({**(preset or PRESET), "speaker": name}, ui.t(f"预置音色 {name}", f"preset voice {name}"))
+        why.append(ui.t(f"选的预置音色「{name}」现在用不了：{bad}", f"the preset voice \"{name}\" cannot be used now: {bad}"))
     elif name:
         try:
             entry = find(name)
             bad = ready(entry)
             if not bad:
                 return done(voice(entry, speed), f"{entry['名字']}（{entry['编号']}）")
-            why.append(f"选的音色「{entry['名字']}」现在用不了：{bad}")
+            why.append(ui.t(f"选的音色「{entry['名字']}」现在用不了：{bad}", f"the voice \"{entry['名字']}\" cannot be used now: {bad}"))
         except StageError as e:
             why.append(str(e))
-    if (qwen3_clone.VOICES / LOCAL_DEFAULT / "ref.wav").exists():
-        return done(local_voice or {"provider": "qwen3_clone", "name": LOCAL_DEFAULT}, LOCAL_DEFAULT)
-    why.append(f"本机也没有「{LOCAL_DEFAULT}」这个声音")
+    default = local_default()
+    if default and (qwen3_clone.VOICES / default / "ref.wav").exists():
+        return done({**(local_voice or {"provider": "qwen3_clone"}), "name": default}, default)
+    if default:
+        why.append(ui.t(f"VF_LOCAL_VOICE 写的本机声音「{default}」不在 voices/ 里", f"the local voice \"{default}\" set in VF_LOCAL_VOICE is not in voices/"))
     if not qwen3.ready():
         p = preset or PRESET
-        return done(p, f"预置音色 {p.get('speaker', '')}".strip())
-    why.append(INSTALL_LOCAL)
+        return done(p, ui.t(f"预置音色 {p.get('speaker', '')}", f"preset voice {p.get('speaker', '')}").strip())
+    why.append(install_local())
     for entry in entries():                                            # 清单按把握从高到低排，取第一个钥匙在的
         if not ready(entry):
             return done(voice(entry, speed), f"{entry['名字']}（{entry['编号']}）")
-    why.append("没放任何一家官方音色的钥匙")
+    why.append(ui.t("没放任何一家官方音色的钥匙", "no key for any paid voice provider"))
     if shutil.which("say") or shutil.which("espeak-ng"):
-        return done(SAY, "系统自带朗读（只够试跑）")
-    raise StageError(NO_VOICE)
+        return done(SAY, ui.t("系统自带朗读（只够试跑）", "system speech (test runs only)"))
+    raise StageError(no_voice())
 
 
 def foreign_voice(pick: str, lang: str, preset: dict | None = None) -> tuple[dict, dict]:
@@ -185,18 +252,19 @@ def foreign_voice(pick: str, lang: str, preset: dict | None = None) -> tuple[dic
     from .. import lang as _lang
     name = str(pick or "").strip() or picked()
     why: list[str] = []
-    done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": "；".join(why)})
+    done = lambda v, shown: ({**v}, {"选的": name, "实际": shown, "退回原因": ui.t("；", "; ").join(why)})
     base = {k: v for k, v in (preset or PRESET).items() if k not in ("instruct", "tempo")}
     base = {**base, "provider": "qwen3", "instruct": _lang.INSTRUCT[lang], "lang": lang, "onepass": False}
     bad = preset_ready()
     if name and name not in PRESETS:
-        why.append(f"选的「{name}」是中文音色，这条片是{_lang.NAMES[lang]}，没用它")
+        why.append(ui.t(f"选的「{name}」是中文音色，这条片是{_lang.NAMES[lang]}，没用它",
+                        f"\"{name}\" is a Chinese voice and this video is in {LANG_EN[lang]}, so it was not used"))
     if not bad:
         speaker = name if name in PRESETS else _lang.SPEAKER[lang]
-        return done({**base, "speaker": speaker}, f"预置音色 {speaker}（{_lang.NAMES[lang]}）")
-    why.append(INSTALL_LOCAL)
+        return done({**base, "speaker": speaker}, ui.t(f"预置音色 {speaker}（{_lang.NAMES[lang]}）", f"preset voice {speaker} ({LANG_EN[lang]})"))
+    why.append(install_local())
     voice_name, espeak, rate = _lang.SAY[lang]
     if shutil.which("say") or shutil.which("espeak-ng"):
         return done({"provider": "say", "voice": voice_name, "espeak": espeak, "rate": rate, "lang": lang},
-                    f"系统自带朗读（{_lang.NAMES[lang]}，只够试跑）")
-    raise StageError(NO_VOICE)
+                    ui.t(f"系统自带朗读（{_lang.NAMES[lang]}，只够试跑）", f"system speech ({LANG_EN[lang]}, test runs only)"))
+    raise StageError(no_voice())

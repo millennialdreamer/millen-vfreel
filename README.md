@@ -22,7 +22,7 @@
 
 <p align="center"><sub>The openings of the three bundled examples: ready-made scripts, voiced and rendered without calling any model. The GIFs are silent.</sub></p>
 
-> **Chinese first, English and Japanese supported for ready-made scripts.** The skill pages and the pacing rules are written in Chinese and tuned for Chinese short video. A script can also be English or Japanese: set `"lang": "en"` or `"ja"` in `script.json`, and the voice, the read-back check, the caption splitting and the fonts follow. The two non-Chinese examples in this repo were made that way. Having the model write an English or Japanese script fully automatically has not been tried yet.
+> **Three languages.** The skill pages are in English (authoritative), Chinese and Japanese, and a video can be Chinese, English or Japanese: set `"lang": "en"` or `"ja"` in the topic file or `script.json`, and the voice, the read-back check, the caption splitting and the fonts follow. Chinese is the most tuned. One fully automatic English video and one Japanese video have been made end to end; see the honest notes below.
 
 - **What you give it:** a topic, a news URL, or a script you already wrote.
 - **What you get:** a publish package in `dist/<episode>/` with a 1080×1920 video, a cover image, subtitles, a source list and post copy. Uploading is up to you.
@@ -71,7 +71,11 @@ Then run `./vf doctor`. It lists what is required, which voice a run would use r
 
 > **Remotion licensing.** Frames are rendered with [Remotion](https://www.remotion.dev/), which `./setup.sh` installs. Remotion is not Apache-2.0: individuals (including commercial use) and for-profit organisations with up to 3 employees can use it for free; larger organisations need a Company License. Read [the licence of the pinned version](https://github.com/remotion-dev/remotion/blob/v4.0.529/LICENSE.md) before you start.
 
-To make your own video, open Claude Code in the repo and say (the skill is written in Chinese, so the Chinese prompt is the tested one):
+To make your own video, open Claude Code in the repo and say:
+
+> Use millen-vfreel to make a video about <topic or news URL>
+
+or, in Chinese:
 
 > 用 millen-vfreel 做一条片：<topic or news URL>
 
@@ -107,7 +111,7 @@ So: **it does not promise a polished video in one go. Watch and listen to the re
 | One command, fully automatic | `./vf hot produce --local <topic.json>`. Script writing, shot layout and review call your local `claude` CLI. Add `--no-agent` to skip the model; this requires a finished `episodes/<episode>/script.json` | You already have a topic file or a finished script |
 | Step by step | `./vf new <episode> --title "…"` → fill in `script.json` (including the top-level `base` and each line's `visual`) → `./vf validate <episode>` → `./vf scriptlint <episode>` → `./vf facts <episode>` → `./vf tts <episode>` → `./vf visuals <episode>` → `./vf mux <episode>` → `./vf qa <episode>` → `./vf publish <episode>` | You want to inspect every stage |
 
-- The topic file can be written by hand or by Claude. Format: [docs/topic-format.md](docs/topic-format.md) (Chinese); a starting point: [docs/选题示例.json](docs/选题示例.json).
+- The topic file can be written by hand or by Claude. Format: [docs/topic-format.md](docs/topic-format.md); a starting point: [docs/选题示例.json](docs/选题示例.json).
 - Running the automatic command again on the same topic **resumes**: finished steps are not redone. After changing the script, assets or voice, add `--from 剧本` (script), `配音` (voice), `画面` (shots), `出片` (mix), `自审` (review) or `打包` (package) to redo from that step. When a run gets stuck, the terminal says at which step and why, and the command exits non-zero.
 - To write your own React scenes instead of using the built-in shots, run `./vf scaffold <episode>` after `./vf tts` and fill in the generated components before rendering.
 
@@ -121,9 +125,9 @@ The program walks a fixed order, uses the first voice that works, and records "p
 
 | Route | What you need | Cost | Notes |
 |---|---|---|---|
-| **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `.venv/bin/python tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/millen-vfreel/voice/local-open-voice.md) (Chinese) |
-| Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `.venv/bin/python tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/millen-vfreel/voice/paid-voices.md) (Chinese). The integrations follow the official docs and have tests, but **have never been called with real keys** |
-| Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/millen-vfreel/voice/your-own-voice.md) (Chinese) |
+| **Local open-source voice (recommended)** | An Apple-silicon Mac. `./setup-voice.sh` installs Qwen3-TTS (MLX build, Apache-2.0) and the speech-recognition model used to check each line; about 4.5 GB to download | Free. No keys, no network while producing | Ships with 7 preset speakers; the default is `ryan`, switch with `.venv/bin/python tools/voices.py use <name>`. The install script has been run end to end in a fresh clone, on one machine only. See [the local open-source voice](.claude/skills/millen-vfreel/voice/local-open-voice.md) |
+| Paid official voices | Any OS. A Volcengine or Azure account and keys, kept in your own config directory, never in the repo. Once the keys are in place, `.venv/bin/python tools/voices.py use <name>` and every later run uses that voice | Cheap: Volcengine new API ¥3 per 10k characters, roughly ¥0.1 for a ~300-character video, with 20k free trial characters; Azure free tier 500k characters per month. Volcengine old API ¥5.5 per 1k calls (voices outside its free list cost an extra ¥1,000 per voice per month after the trial, so pick around them). Check the provider's console for current prices | The 21 narrator voices most often heard on Douyin and CapCut; activation steps and per-voice pricing are in [official voices and pricing](.claude/skills/millen-vfreel/voice/paid-voices.md). The integrations follow the official docs and have tests, but **have never been called with real keys** |
+| Your own voice | The local model above plus a cloning model (`./setup-voice.sh --clone`), and a recording of your own voice or one you are authorised to use | Free | See [using your own local voice](.claude/skills/millen-vfreel/voice/your-own-voice.md) |
 | System voice | `say` on macOS; `espeak-ng` on Linux | Free | Trial runs only, and slow: the Japanese example runs 107 s with `espeak-ng` versus 63 s with the local preset voice |
 
 Use only your own voice or a voice you have explicit permission to use. An open-source model licence does not give you the right to imitate a person.
@@ -153,7 +157,7 @@ If millen-tunereel is installed, it picks the music first (see above). Otherwise
 | D Line drawing | Warm white paper, thin black lines, a touch of orange | How does it work? |
 | E Financial paper | Salmon paper, serif headlines, hairline charts and sources | Where does the money go? How did the data move? |
 
-23 shots: evidence close-up, quote, big number, comparison, three steps, collage wall, timeline, line chart, balance, dot grid, bar chart, stick-figure scene, map, icon, mechanism chain, satellite map, crowd, money flow, share ring, ranking, chat log, accent word, chapter card. The news-photo opener is counted separately. Fields for every shot: [docs/script-schema.md](docs/script-schema.md) (Chinese).
+23 shots: evidence close-up, quote, big number, comparison, three steps, collage wall, timeline, line chart, balance, dot grid, bar chart, stick-figure scene, map, icon, mechanism chain, satellite map, crowd, money flow, share ring, ranking, chat log, accent word, chapter card. The news-photo opener is counted separately. Fields for every shot: [docs/script-schema.md](docs/script-schema.md).
 
 ## Local configuration
 
@@ -218,7 +222,7 @@ That stops the "one sentence on a web page makes the model run things on your ma
 
 ## Licence and third-party notices
 
-The project's own code and documentation are released under Apache-2.0; see [LICENSE](LICENSE). The bundled fonts (SIL OFL 1.1), the third-party stick-figure engine (MIT), the NASA base maps and the three NASA photos used by the Japanese example are outside the Apache-2.0 grant; see [NOTICE](NOTICE). Dependencies, optional models and voice services each have their own licence or terms; see [THIRD_PARTY.md](THIRD_PARTY.md). Remotion's licence is described under the quick start above. For responsibility of use, see the [disclaimer](DISCLAIMER.md) (Chinese).
+The project's own code and documentation are released under Apache-2.0; see [LICENSE](LICENSE). The bundled fonts (SIL OFL 1.1), the third-party stick-figure engine (MIT), the NASA base maps and the three NASA photos used by the Japanese example are outside the Apache-2.0 grant; see [NOTICE](NOTICE). Dependencies, optional models and voice services each have their own licence or terms; see [THIRD_PARTY.md](THIRD_PARTY.md). Remotion's licence is described under the quick start above. For responsibility of use, see the [disclaimer](DISCLAIMER.md).
 
 ## Roadmap
 
@@ -231,6 +235,6 @@ The project's own code and documentation are released under Apache-2.0; see [LIC
 
 ## More
 
-- [Topic file format](docs/topic-format.md) · [Script fields](docs/script-schema.md) (Chinese)
-- [The nine skill pages](.claude/skills/millen-vfreel/SKILL.md) (Chinese)
+- [Topic file format](docs/topic-format.md) · [Script fields](docs/script-schema.md)
+- [The nine skill pages](.claude/skills/millen-vfreel/SKILL.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

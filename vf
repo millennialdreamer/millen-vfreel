@@ -7,7 +7,17 @@ if [ -z "$PY" ] && [ -x "$ROOT_DIR/.venv/bin/python" ]; then
   PY="$ROOT_DIR/.venv/bin/python"
 fi
 if [ -z "$PY" ]; then
-  echo "还没装环境：先在仓库根目录跑 ./setup.sh（或用 VF_PYTHON 指定一个装好依赖的 Python）" >&2
+  # 提示语言和 vidfactory/ui.py 同一个顺序：VF_UI_LANG（环境变量 > local.env）> LC_ALL / LC_MESSAGES / LANG > 英文
+  UI=${VF_UI_LANG:-}
+  ENVF=${VF_LOCAL_ENV:-${HOME:-}/.config/vidfactory/local.env}
+  if [ -z "$UI" ] && [ -f "$ENVF" ]; then
+    UI=$(sed -n 's/^[[:space:]]*VF_UI_LANG[[:space:]]*=[[:space:]]*//p' "$ENVF" | tail -n 1 | tr -d "\"' \r")
+  fi
+  [ -n "$UI" ] || UI=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+  case "$UI" in
+    [Zz][Hh]*) echo "还没装环境：先在仓库根目录跑 ./setup.sh（或用 VF_PYTHON 指定一个装好依赖的 Python）" >&2 ;;
+    *) echo "The environment is not installed yet. Run ./setup.sh in the repo root (or point VF_PYTHON at a Python with the dependencies)." >&2 ;;
+  esac
   exit 1
 fi
 cd "$ROOT_DIR"

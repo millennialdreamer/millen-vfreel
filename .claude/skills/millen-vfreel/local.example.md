@@ -10,7 +10,7 @@ This page holds only what is true for **this machine and this account**. The oth
 ## Local voices
 
 - Which voices are in `voices/` under this machine's local voice-over model folder, whose voice each is, and whether it is licensed.
-- Which one is used by default (the one chosen with `.venv/bin/python tools/voices.py use <name>`; if none is chosen, `新闻播音腔` (news-anchor voice)).
+- Which one is used by default (the one chosen with `.venv/bin/python tools/voices.py use <name>`; if none is chosen, the local voice named by `VF_LOCAL_VOICE` in `local.env`).
 
 ## Local paths
 

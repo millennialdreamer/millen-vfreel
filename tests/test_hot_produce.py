@@ -119,6 +119,7 @@ def test_fast_voice_sets_quick_narration(tmp_path, monkeypatch):
     from vidfactory.tts import catalog
     monkeypatch.delenv("VF_VOICE", raising=False)
     monkeypatch.setattr(catalog, "PICK_FILE", tmp_path / "voice.txt")     # 这台机器自己选了哪个音色，不该影响这条测试
+    monkeypatch.setattr(catalog, "local_default", lambda: "my-voice")    # local.env 里 VF_LOCAL_VOICE 写的本机声音
     f = tmp_path / "script.json"
     f.write_text(json.dumps({"voice": {"provider": "qwen3", "speaker": "ryan"}, "lines": [
         {"id": "L01", "text": "特朗普签了新令，"}, {"id": "L02", "text": "承包商得先报白宫。"}, {"id": "T", "text": "", "silent": True}]}, ensure_ascii=False))
@@ -131,11 +132,11 @@ def test_fast_voice_sets_quick_narration(tmp_path, monkeypatch):
         produce.fast_voice(f)
         d = json.loads(f.read_text("utf-8"))
         assert d["voice"]["provider"] == "qwen3" and d["voice"]["tempo"] == 1.15 and "口播" in d["voice"]["instruct"]
-        (voices / produce.HOT_VOICE_NAME).mkdir(parents=True)
-        (voices / produce.HOT_VOICE_NAME / "ref.wav").write_bytes(b"x")
+        (voices / "my-voice").mkdir(parents=True)
+        (voices / "my-voice" / "ref.wav").write_bytes(b"x")
         produce.fast_voice(f)                           # 学好的固定声音在：用它，不再拉快
         d = json.loads(f.read_text("utf-8"))
-        assert d["voice"] == {"provider": "qwen3_clone", "name": produce.HOT_VOICE_NAME}
+        assert d["voice"] == {"provider": "qwen3_clone", "name": "my-voice"}
     finally:
         qwen3_clone.VOICES = qwen3_clone_voices
     assert [l.get("pause_after") for l in d["lines"]] == [0.06, 0.12, None]

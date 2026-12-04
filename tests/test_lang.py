@@ -23,6 +23,7 @@ def clean(tmp_path, monkeypatch):
     monkeypatch.delenv("VF_VOICE", raising=False)
     monkeypatch.setattr(catalog, "PICK_FILE", tmp_path / "voice.txt")
     monkeypatch.setattr(qwen3_clone, "VOICES", tmp_path / "voices")
+    monkeypatch.setattr(catalog, "local_default", lambda: "")      # 这台机器的 local.env 里写的默认声音不算数
     return tmp_path
 
 
@@ -35,9 +36,10 @@ def test_english_and_japanese_films_get_a_voice_that_speaks_the_language(clean, 
     assert v["speaker"] == "ono_anna" and v["lang"] == "ja" and "日文" in r["实际"]
     assert produce.hot_voice("aiden", "en")["speaker"] == "aiden"          # 点名的预置音色照用
     # 这台机器的默认是一个中文的本机声音：英文片不拿它读，改用英文默认，并说清原因
-    (clean / "voices" / "新闻播音腔").mkdir(parents=True)
-    (clean / "voices" / "新闻播音腔" / "ref.wav").write_bytes(b"x")
-    v, r = produce.hot_voice_report("新闻播音腔", "en")
+    monkeypatch.setattr(catalog, "local_default", lambda: "my-voice")
+    (clean / "voices" / "my-voice").mkdir(parents=True)
+    (clean / "voices" / "my-voice" / "ref.wav").write_bytes(b"x")
+    v, r = produce.hot_voice_report("my-voice", "en")
     assert v["speaker"] == "ryan" and "中文音色" in r["退回原因"]
     assert produce.hot_voice("", "zh")["provider"] == "qwen3_clone"        # 中文片不受影响
 

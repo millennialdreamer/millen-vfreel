@@ -10,7 +10,7 @@
 ## ローカル音声
 
 - このマシンのローカル音声モデルのフォルダの下にある `voices/` に、どの声が入っているか、それぞれ誰の声か、ライセンスがあるか。
-- 既定でどれを使うか（`.venv/bin/python tools/voices.py use <name>` で選んだもの。選んでいなければ `新闻播音腔`（ニュースアナウンサー調））。
+- 既定でどれを使うか（`.venv/bin/python tools/voices.py use <name>` で選んだもの。選んでいなければ `local.env` の `VF_LOCAL_VOICE` で指定したローカル音声）。
 
 ## ローカルのパス
 

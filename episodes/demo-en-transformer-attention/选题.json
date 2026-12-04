@@ -1,4 +1,5 @@
 {
+  "demo": true,
   "id": "t_demo_en_transformer_attention",
   "title": "Why can Transformer attention run in parallel?",
   "深度": "分析",
