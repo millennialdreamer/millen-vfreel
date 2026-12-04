@@ -9,7 +9,7 @@
 [![CI](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](https://nodejs.org/)
 [![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/millen-vfreel/ja/SKILL.ja.md)
 
 <table align="center">
@@ -64,7 +64,7 @@ cd millen-vfreel
 | システム | 入れるもの | 状況 |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | 確認済み。Apple シリコンでは続けて `./setup-voice.sh` を実行し、無料のローカル音声を入れてください。音声を何も設定しないと内蔵の `say` 音声にフォールバックします。試しに動かす程度の品質です |
-| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（ディストリのパッケージは古すぎることがあります。NodeSource か nvm を使ってください）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 2026-12-01、新しい Ubuntu 24.04 のクラウドランナーでゼロからインストールし、3本のサンプルをすべてレンダリングしました（`.github/workflows/smoke.yml`。Actions から手動で実行すれば再確認できます）。ローカルのオープンソース音声は Linux には入れられません。本番の動画には有料の公式音声を使ってください。`espeak-ng` は設定不要の試用音声です。これもほかの音声もない場合、パイプラインは止まり、理由を表示します |
+| Ubuntu / Debian | Python 3.11+、Node.js 20+（ディストリのパッケージは古すぎることがあります。NodeSource か nvm を使ってください）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 2026-12-01、新しい Ubuntu 24.04 のクラウドランナーでゼロからインストールし、3本のサンプルをすべてレンダリングしました（`.github/workflows/smoke.yml`。Actions から手動で実行すれば再確認できます）。ローカルのオープンソース音声は Linux には入れられません。本番の動画には有料の公式音声を使ってください。`espeak-ng` は設定不要の試用音声です。これもほかの音声もない場合、パイプラインは止まり、理由を表示します |
 | Windows | ネイティブでは非対応です（入口がシェルスクリプトのため）。WSL2 を使い、その中で Ubuntu の行に従ってください。レンダリング用ブラウザにはいくつかのシステムライブラリも必要で、`.github/workflows/smoke.yml` の Windows ジョブに一覧があります | 2026-12-01、新しい Windows のクラウドランナーで WSL（Ubuntu 24.04）内にインストールし、中国語サンプルをレンダリングしました |
 
 その後 `./vf doctor` を実行してください。必須のもの、今実行したらどの音声が使われるか、足りない任意部品を一覧で表示します。
@@ -173,10 +173,12 @@ millen-tunereel が入っていれば、まずそれが選びます（上を参�
 | `VF_CLAUDE_MODEL` | 自動ステップで使うモデル | `opus` |
 | `VF_PRODUCE_AGENT` | 書き手を自分のツールに置き換える（Python ファイルのパス） | `claude` CLI |
 | `VF_INSIGHT_URL` | 任意のクラウドのテーマ作業台（この公開版には含まれません） | 未接続 |
+| `VF_UI_LANG` | プログラムのメッセージと `./vf new` で作る台本の言語：`en` または `zh` | システムの言語が中国語なら中国語、それ以外は英語 |
+| `VF_PYTHON` | `./vf` が使う Python（環境変数のみ。これは `local.env` から読みません） | `./setup.sh` が作る `.venv/bin/python` |
 
 ## セキュリティについて
 
-自動モードでは、書き手とレビュー役のモデルが外部のウェブページ、投稿、画像のキャプションを読みます。そこにはモデルに向けた指示が紛れ込んでいるかもしれません。そのためモデルには制限がかかっています。読めるのはこのリポジトリだけ、書けるのは現在のエピソードフォルダだけ、実行できるのは名前の決まった7つの `./vf` サブコマンド（検証、出典の確認、lint、スクリーンショット、画像の一覧と取得、カバーのプレビュー）だけです。Python も任意のシェルもウェブツールもありません。音声 API のキーはそのプロセスに渡されません。画像とスクリーンショットの取得は公開アドレスだけを訪れます。
+自動モードでは、書き手とレビュー役のモデルが外部のウェブページ、投稿、画像のキャプションを読みます。そこにはモデルに向けた指示が紛れ込んでいるかもしれません。そのためモデルには制限がかかっています。読めるのはこのリポジトリだけ、書けるのは現在のエピソードフォルダだけ、実行できるのは名前の決まった7つの `./vf` サブコマンド（検証、出典の確認、lint、スクリーンショット、画像の一覧と取得、カバーのプレビュー）だけです。Python も任意のシェルもウェブツールもありません。音声 API のキーはそのプロセスに渡されません。あなた自身の Claude Code の設定（`~/.claude/settings.json` の許可ルールやフック）も、これらの実行では読み込まれません（`--setting-sources project`）。画像とスクリーンショットの取得は公開アドレスだけを訪れます。
 
 これで「ウェブページの一文がモデルにあなたのマシンで何かを実行させる」種類の問題は防げます。ただし、信頼できないテーマファイル、台本、エピソードフォルダを自分で渡した場合は守れません。他人から受け取ったパッケージは、実行する前に中身を見てください。脆弱性の報告は [SECURITY.md](SECURITY.md) をご覧ください。
 

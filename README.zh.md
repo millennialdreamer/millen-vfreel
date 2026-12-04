@@ -9,7 +9,7 @@
 [![CI](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](https://nodejs.org/)
 [![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/millen-vfreel/zh/SKILL.zh.md)
 
 <table align="center">
@@ -60,7 +60,7 @@ cd millen-vfreel
 | 系统 | 要装的 | 状态 |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | 实测跑通。Apple 芯片的 Mac 推荐再跑 `./setup-voice.sh` 装免费的本机声音；没配任何声音时用系统自带的 `say` 朗读（只够试跑） |
-| Ubuntu / Debian | Python 3.11+、Node.js 18.12+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 2026-12-01 在全新的 Ubuntu 24.04 云端机器上从零安装、把三条示例片各出了一遍（`.github/workflows/smoke.yml`，要再验时在 Actions 里手动点）。本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
+| Ubuntu / Debian | Python 3.11+、Node.js 20+（系统源里的版本可能太旧，用 NodeSource 或 nvm）、`sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | 2026-12-01 在全新的 Ubuntu 24.04 云端机器上从零安装、把三条示例片各出了一遍（`.github/workflows/smoke.yml`，要再验时在 Actions 里手动点）。本机开源声音在 Linux 上装不了，正式出片用付费官方音色；`espeak-ng` 是零配置试跑的声音，没有它又没配别的声音时程序会停下说明 |
 | Windows | 原生不支持（入口是 shell 脚本）。用 WSL2（Windows 自带的 Linux），在里面按 Ubuntu 那行装；渲染用的浏览器还要几样系统库，清单在 `.github/workflows/smoke.yml` 的 Windows 那段 | 2026-12-01 在全新的 Windows 云端机器的 WSL（Ubuntu 24.04）里从零安装、出了一条中文示例片 |
 
 装完跑 `./vf doctor`，它会列出必需的齐不齐、现在出片会用哪个声音、哪些可选的没装。
@@ -163,10 +163,12 @@ millen-vfreel 是 [millen-reels](https://github.com/millennialdreamer/millen-ree
 | `VF_CLAUDE_MODEL` | 全自动时用的模型 | `opus` |
 | `VF_PRODUCE_AGENT` | 把写稿工具换成你自己的（一个 Python 文件的路径） | 用 claude 命令行 |
 | `VF_INSIGHT_URL` | 可选的云端选题工作台地址（公开版不带这部分） | 不连接 |
+| `VF_UI_LANG` | 程序提示和 `./vf new` 新建剧本用的语言：`en` 或 `zh` | 系统语言是中文就用中文，否则英文 |
+| `VF_PYTHON` | `./vf` 用哪个 Python（只认环境变量，不读 `local.env`） | `./setup.sh` 建的 `.venv/bin/python` |
 
 ## 安全上要知道的
 
-全自动时，写稿和看片的模型会读到外面的网页、帖子和图片说明，里面可能藏着冲它来的指令。所以它被限制成：只能读这个仓库，只能写当前这一集的目录，只能跑 `./vf` 的 7 条指定子命令（校验、查出处、截图、取图、看封面）；没有 Python、没有任意命令、没有上网工具。配音密钥不带进它的进程。找图和截图只访问公网地址。
+全自动时，写稿和看片的模型会读到外面的网页、帖子和图片说明，里面可能藏着冲它来的指令。所以它被限制成：只能读这个仓库，只能写当前这一集的目录，只能跑 `./vf` 的 7 条指定子命令（校验、查出处、截图、取图、看封面）；没有 Python、没有任意命令、没有上网工具。配音密钥不带进它的进程；你自己的 Claude Code 设置（`~/.claude/settings.json` 里的放行规则、钩子）这几步不加载（`--setting-sources project`）。找图和截图只访问公网地址。
 
 这挡得住的是「网页里一句话就让模型在你电脑上乱跑」这一类；挡不住的是你自己把不可信的 `选题.json`、剧本或集目录直接喂给它。别人给的题包先看一眼再跑。报告漏洞见 [SECURITY.md](docs/zh/SECURITY.zh.md)。
 

@@ -14,8 +14,7 @@ try:
     WORKBENCH = True
 except ImportError:                                   # 没有工作台这部分时，只留「拿本地选题出片」
     insight = linker = runner = sync = None
-    from zoneinfo import ZoneInfo
-    TOKYO = ZoneInfo("Asia/Tokyo")
+    TOKYO = datetime.now().astimezone().tzinfo       # 本机时区（名字沿用工作台那边的）
     WORKBENCH = False
 
 

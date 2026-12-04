@@ -149,3 +149,47 @@ def test_warns_about_characters_the_bundled_serif_does_not_have():
     assert len(w) == 1 and "喆" in w[0] and "镕" in w[0] and "陶" not in w[0]
     cmap = pytest.importorskip("fontTools.ttLib").TTFont(str(Path(schema.__file__).parent / "visual/remotion/public/fonts/NotoSerifSC-GB.woff2")).getBestCmap()
     assert ord("喆") not in cmap and ord("陶") in cmap           # 提醒说的和字体里真有的对得上
+
+
+def test_structure_docs_name_only_real_shots():
+    """docs/structures.md（三种语言）推荐的镜头名必须都是真有的镜头：写了不存在的名字，照着写的剧本会被画成纯文字。"""
+    import re
+    from vidfactory import schema
+    root = Path(__file__).resolve().parents[1]
+    pages = [root / "docs/structures.md", root / "docs/zh/structures.md", root / "docs/ja/structures.md"]
+    for page in pages:
+        names = set(re.findall(r"`([A-Z][a-z]+(?:[A-Z][a-z]+)*)`", page.read_text("utf-8")))
+        assert names, page
+        assert names <= schema.SHOT_NAMES, (page.name, sorted(names - schema.SHOT_NAMES))
+
+
+def test_new_skeleton_does_not_pass_the_fact_check_until_filled(tmp_path):
+    """./vf new 的骨架是占位：主张没核过、来源是示例网址、素材文件不存在，facts 都要报出来，不能直接过。"""
+    from vidfactory import schema
+    raw = schema.skeleton("demo", "题")
+    assert raw["claims"][0]["status"] == "unverified"
+    assert raw["base"] and "theme" not in raw
+    visual = raw["lines"][0]["visual"]
+    assert visual["tpl"] in schema.SHOT_NAMES and visual["type"] == visual["tpl"]
+    script = parse_script(raw)
+    assert not [w for w in schema.warnings_for(script) if "tpl" in w]
+    report = facts.check(script, tmp_path)
+    assert any("status=unverified" in x for x in report["errors"])
+    assert any(x.startswith("S1:") and "example.com" in x for x in report["errors"])
+    assert any(x.startswith("A1:") and "assets/example.jpg" in x for x in report["errors"])
+
+
+def test_facts_refuses_example_urls_and_missing_asset_files(tmp_path):
+    raw = _raw(
+        sources=[{"id": "S1", "title": "a", "url": "https://www.example.org/x"},
+                 {"id": "S2", "title": "b", "url": "https://real.test/x"}],
+        claims=[{"id": "C1", "text": "x", "kind": "fact", "sources": ["S1", "S2"], "status": "verified"}],
+        assets=[{"id": "A1", "path": "assets/here.jpg", "license": "CC0", "commercial": True},
+                {"id": "A2", "path": "assets/gone.jpg", "license": "CC0", "commercial": True}],
+    )
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "here.jpg").write_bytes(b"x")
+    report = facts.check(parse_script(raw), tmp_path)
+    assert [x for x in report["errors"] if x.startswith("S")] == [x for x in report["errors"] if x.startswith("S1:")] != []
+    assert [x.split(":")[0] for x in report["errors"] if x.startswith("A")] == ["A2"]
+    assert not [x for x in facts.check(parse_script(raw))["errors"] if x.startswith("A")]   # 不给目录就不查文件在不在

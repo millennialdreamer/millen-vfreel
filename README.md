@@ -9,7 +9,7 @@
 [![CI](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml/badge.svg)](https://github.com/millennialdreamer/millen-vfreel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](https://www.python.org/)
-[![Node.js 18.12+](https://img.shields.io/badge/Node.js-18.12%2B-339933.svg)](https://nodejs.org/)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](https://nodejs.org/)
 [![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757.svg)](.claude/skills/millen-vfreel/SKILL.md)
 
 <table align="center">
@@ -64,7 +64,7 @@ Install these first:
 | System | What to install | Status |
 |---|---|---|
 | macOS | `brew install python@3.12 node ffmpeg` | Verified. On Apple silicon, run `./setup-voice.sh` next to install the free local voice; with no voice configured it falls back to the built-in `say` voice, which is only good enough for a trial run |
-| Ubuntu / Debian | Python 3.11+, Node.js 18.12+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | On 2026-12-01 a fresh Ubuntu 24.04 cloud runner installed from scratch and rendered all three examples (`.github/workflows/smoke.yml`; run it by hand from Actions to check again). The local open-source voice cannot be installed on Linux; use a paid official voice for real videos. `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
+| Ubuntu / Debian | Python 3.11+, Node.js 20+ (distro packages may be too old; use NodeSource or nvm), `sudo apt install ffmpeg espeak-ng fonts-noto-cjk` | On 2026-12-01 a fresh Ubuntu 24.04 cloud runner installed from scratch and rendered all three examples (`.github/workflows/smoke.yml`; run it by hand from Actions to check again). The local open-source voice cannot be installed on Linux; use a paid official voice for real videos. `espeak-ng` is the zero-config trial voice; without it and without any other voice the pipeline stops and tells you why |
 | Windows | Not supported natively (the entry point is a shell script). Use WSL2 and follow the Ubuntu row inside it; the render browser also needs a few system libraries, listed in the Windows job of `.github/workflows/smoke.yml` | On 2026-12-01 a fresh Windows cloud runner installed inside WSL (Ubuntu 24.04) and rendered the Chinese example |
 
 Then run `./vf doctor`. It lists what is required, which voice a run would use right now, and which optional parts are missing.
@@ -173,10 +173,12 @@ Put settings in `~/.config/vidfactory/local.env`, one `NAME=value` per line. Env
 | `VF_CLAUDE_MODEL` | Model used by the automatic steps | `opus` |
 | `VF_PRODUCE_AGENT` | Swap the writer for your own tool (path to a Python file) | The `claude` CLI |
 | `VF_INSIGHT_URL` | Optional cloud topic workspace (not part of this public release) | Not connected |
+| `VF_UI_LANG` | Language of the program's messages and of new `./vf new` scripts: `en` or `zh` | Chinese if the system language is Chinese, otherwise English |
+| `VF_PYTHON` | Python that `./vf` runs (environment variable only; `local.env` is not read for this one) | `.venv/bin/python` made by `./setup.sh` |
 
 ## Security notes
 
-In automatic mode the writing and reviewing model reads web pages, posts and image captions from outside, which may contain instructions aimed at it. It is therefore restricted: it can read only this repository, write only the current episode folder, and run only seven named `./vf` subcommands (validate, check sources, lint, screenshot, list and fetch images, preview the cover). No Python, no arbitrary shell, no web tools. Voice API keys are not passed into its process. Image and screenshot fetching only visits public addresses.
+In automatic mode the writing and reviewing model reads web pages, posts and image captions from outside, which may contain instructions aimed at it. It is therefore restricted: it can read only this repository, write only the current episode folder, and run only seven named `./vf` subcommands (validate, check sources, lint, screenshot, list and fetch images, preview the cover). No Python, no arbitrary shell, no web tools. Voice API keys are not passed into its process, and your own Claude Code settings (`~/.claude/settings.json`: allow rules, hooks) are not loaded for these runs (`--setting-sources project`). Image and screenshot fetching only visits public addresses.
 
 That stops the "one sentence on a web page makes the model run things on your machine" class of problem. It does not protect you if you feed it an untrusted topic file, script or episode folder yourself; look at packages from other people before running them. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

@@ -79,7 +79,7 @@
 ## まず自分で見る
 
 ```bash
-./vf cover <slug>          # dist/<slug>/cover.jpg と cover_主页小图.jpg を書き出し、プログラムが見つけた問題を表示する
+./vf cover <slug>          # dist/<slug>/cover.jpg とサムネイル（英語 UI では cover_thumb.jpg、中国語 UI では cover_主页小图.jpg）を書き出し、プログラムが見つけた問題を表示する
 ```
 
 ## まだ作っていないもの（あるふりをしない）

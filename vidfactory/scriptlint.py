@@ -6,7 +6,7 @@ lint_script(ep_dir) -> {"errs": [...], "warns": [...]}，每条按界面语言�
   结尾：最后一句旁白是说教句式 → 错误；没回扣钩子/片名/主角 → 警告
   选题：stop_reason 缺失或还是骨架占位 → 警告；structure 不在 docs/structures.md 结构库 → 警告；hero 缺失 → 警告
   三重重复：顶部大字（emph / on_screen / data 里的大字字段）是字幕原句的一部分、且 cap 不是 quiet/hidden → 警告
-  跨集：structure / hero / theme 与最近 2 集（按目录修改时间）相同 → 警告
+  跨集：structure / hero / base 与最近 2 集（按目录修改时间，不算仓库自带的示例 demo-*）相同 → 警告
   同模板：整集句长全部 ≤18 字且句数 12–14 → 警告
   时长：按语言包的念速（est_cps）估全片多长，和选题.json 的深度档（快讯 30–45 / 分析 45–75 / 深挖 60–90 秒）差一成以上 → 警告
 钩子、说教、回扣、同模板的长度都按这条片的语言查，词表在语言包 vidfactory/lang.py（觉得漏了往那里加）；
@@ -99,7 +99,8 @@ def _load(p: Path) -> dict | None:
 def _recent_others(ep_dir: Path, n: int = 2) -> list[tuple[str, dict]]:
     others = []
     for d in ep_dir.parent.iterdir():
-        if not d.is_dir() or d.resolve() == ep_dir.resolve() or d.name.startswith("."):
+        # 仓库自带的示例（demo-*，连同它们的 -run 拷贝）不是这个人做过的片，不拿来比
+        if not d.is_dir() or d.resolve() == ep_dir.resolve() or d.name.startswith((".", "demo-")):
             continue
         sj = d / "script.json"
         if sj.exists():
@@ -199,7 +200,7 @@ def lint_script(ep_dir: Path) -> dict:
 
     # ---- 跨集重复 ----
     recent = _recent_others(ep_dir, 2)
-    for key, label in (("structure", ui.t("结构", "structure")), ("hero", ui.t("画面主角", "hero")), ("theme", ui.t("风格 theme", "theme"))):
+    for key, label in (("structure", ui.t("结构", "structure")), ("hero", ui.t("画面主角", "hero")), ("base", ui.t("底座 base", "base"))):   # theme 是旧字段，现在长相由 base 定
         mine = str(raw.get(key) or "").strip()
         if not mine:
             continue

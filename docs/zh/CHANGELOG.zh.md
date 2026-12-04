@@ -1,5 +1,17 @@
 # 更新记录
 
+## 未发布
+
+- `docs/structures.md`（三种语言）推荐了约 20 个并不存在的镜头名（`LongTimeline`、`ArgumentMap`、`ExperimentBoard`……），都换成了最接近的真镜头；加了测试，这几页写的镜头名必须真有。
+- `./vf new` 的骨架不再原样就能过检查：主张是 `unverified`，`./vf facts` 现在不认 `example.com` / `example.org` / `example.net` 的来源和不存在的素材文件。骨架改成现在的写法：顶层 `base` 加 `visual.tpl`（原来是旧的 `"visual": {"type": "CausalChain"}`）。`./vf validate` 报底座而不是旧的主题。
+- 全自动时，几步 `claude` 只加载项目设置（`--setting-sources project`）：你自己的 `~/.claude/settings.json`（放行规则、钩子）不再作用于它们。README 写明了。
+- `./vf hot produce` 原来只有中文的提示（卡住的原因、找不到 `claude`、选题文件不对、配乐退路……）跟 `VF_UI_LANG` 走。`--no-agent` 不带 `--local` 时直接说要 `--local`，不再先打一句声音退路。
+- `./vf scriptlint` 不再拿新片和自带的 `demo-*` 示例比，比的是 `base` 而不是旧的 `theme`。
+- README：本机配置表加了 `VF_UI_LANG` 和 `VF_PYTHON`；Node.js 最低写成 20（18 已停止维护），`./setup.sh` 和 `./vf doctor` 也按 20 查。`./vf doctor` 指向 README 里真有的一节。
+- 封面页写明两种主页小图文件名：英文界面 `cover_thumb.jpg`，中文界面 `cover_主页小图.jpg`。
+- `./setup.sh`：浏览器没下下来时，提示单独重试这一步（整个重跑会重装 Node 依赖，浏览器就放在里面）。
+- 默认值去掉个人痕迹：热点片的日期按本机时区记（原来写死东京），取图的 User-Agent 改成 `millen-vfreel`，工具说明不再描述私人环境。
+
 ## v0.1.3
 
 - 分步命令也会说英文了：`./vf new`、`validate`、`scriptlint`、`facts`、`tts`、`visuals`、`mux`、`qa`、`publish`，各家配音和小工具，在 `VF_UI_LANG=en`（或系统语言不是中文）时打英文。`./vf new` 在英文界面下写英文占位句和 `"lang": "en"`，封面小图叫 `cover_thumb.jpg`。结构名、深度档和文件名是数据，不翻。

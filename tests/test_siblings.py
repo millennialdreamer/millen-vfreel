@@ -195,3 +195,22 @@ def test_pick_music_turns_a_platform_song_into_platform_mode(tmp_path, monkeypat
     ok, note = job.pick_music(ep)
     assert ok and "成片没混配乐" in note and "《站内歌》" in note
     assert json.loads((ep / "script.json").read_text("utf-8"))["music"]["mode"] == "platform"
+
+
+def test_scriptlint_ignores_bundled_demos_and_compares_base(tmp_path):
+    """跨集重复只比这个人自己做过的片：仓库自带的 demo-* 不算；比的是 base（theme 是旧字段）。"""
+    import os
+    from vidfactory import scriptlint
+    eps = tmp_path / "episodes"
+    for name, raw in (("demo-x", {"base": "B", "theme": "ink"}), ("demo-x-run", {"base": "B"}), ("old-ep", {"base": "B", "theme": "ink"})):
+        (eps / name).mkdir(parents=True)
+        (eps / name / "script.json").write_text(json.dumps({**raw, "lines": [{"id": "L01", "text": "一句话"}]}), "utf-8")
+    mine = eps / "new-ep"
+    mine.mkdir()
+    (mine / "script.json").write_text(json.dumps({"base": "B", "theme": "ink", "lines": [{"id": "L01", "text": "为什么月亮在走？"}]},
+                                                 ensure_ascii=False), "utf-8")
+    os.utime(eps / "old-ep", (1, 1))          # 自己的旧片最旧，两条示例更新：示例不该把它挤出“最近 2 集”
+    warns = scriptlint.lint_script(mine)["warns"]
+    same = [w for w in warns if "相同" in w]
+    assert len(same) == 1 and "base" in same[0] and "old-ep" in same[0] and "demo-" not in same[0]
+    assert not [w for w in warns if "theme" in w]

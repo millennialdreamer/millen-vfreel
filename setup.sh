@@ -62,17 +62,17 @@ if ! command -v node >/dev/null 2>&1; then
   die "没找到 Node.js。macOS 可执行 brew install node@20；Ubuntu 可按 NodeSource 官方说明安装 Node.js 20。装好后重新执行 ./setup.sh。" \
     "Node.js not found. macOS: brew install node@20. Ubuntu: install Node.js 20 following the NodeSource instructions. Then run ./setup.sh again."
 fi
-NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null) || die "Node.js 无法运行。请重新安装 Node.js 18.12 或更新版本。" \
-  "Node.js does not run. Reinstall Node.js 18.12 or newer."
+NODE_MAJOR=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null) || die "Node.js 无法运行。请重新安装 Node.js 20 或更新版本。" \
+  "Node.js does not run. Reinstall Node.js 20 or newer."
 case "$NODE_MAJOR" in
-  ''|*[!0-9]*) die "无法识别 Node.js 版本。请安装 Node.js 18.12 或更新版本。" "cannot read the Node.js version. Install Node.js 18.12 or newer." ;;
+  ''|*[!0-9]*) die "无法识别 Node.js 版本。请安装 Node.js 20 或更新版本。" "cannot read the Node.js version. Install Node.js 20 or newer." ;;
 esac
-if [ "$NODE_MAJOR" -lt 18 ]; then
-  die "Node.js 版本过低。需要 18.12 或更新版本；macOS 可执行 brew install node@20，Ubuntu 请按 NodeSource 官方说明安装 Node.js 20。" \
-    "Node.js is too old; 18.12 or newer is needed. macOS: brew install node@20. Ubuntu: install Node.js 20 following the NodeSource instructions."
+if [ "$NODE_MAJOR" -lt 20 ]; then
+  die "Node.js 版本过低。需要 20 或更新版本；macOS 可执行 brew install node@20，Ubuntu 请按 NodeSource 官方说明安装 Node.js 20。" \
+    "Node.js is too old; 20 or newer is needed. macOS: brew install node@20. Ubuntu: install Node.js 20 following the NodeSource instructions."
 fi
 if ! command -v npm >/dev/null 2>&1; then
-  die "没找到 npm。请重新安装与 Node.js 18.12 或更新版本配套的 Node.js。" "npm not found. Reinstall Node.js 18.12 or newer, which includes npm."
+  die "没找到 npm。请重新安装 Node.js 20 或更新版本（自带 npm）。" "npm not found. Reinstall Node.js 20 or newer, which includes npm."
 fi
 say "使用 Node.js：$(node --version)" "Using Node.js $(node --version)"
 
@@ -95,8 +95,8 @@ say "安装 Remotion 依赖…" "Installing Remotion packages…"
 # 画面是用一个无界面的浏览器渲染的。不在这里先下好的话，第一次出片会在渲染那步闷头下载，屏幕上没有任何提示，网慢时看起来像卡死。
 say "下载渲染用的浏览器（约 100MB，只下一次；网慢会久一点，下面有进度）…" \
   "Downloading the render browser (about 100 MB, only once; progress shows below)…"
-(cd "$REMOTION_DIR" && npx remotion browser ensure) || die "渲染用的浏览器没下载下来。请检查网络后重新执行 ./setup.sh（已经装好的不会重装）。" \
-  "the render browser did not download. Check your network, then run ./setup.sh again (finished parts are kept)."
+(cd "$REMOTION_DIR" && npx remotion browser ensure) || die "渲染用的浏览器没下载下来。请检查网络后单独重试这一步：cd vidfactory/visual/remotion && npx remotion browser ensure（重跑整个 ./setup.sh 会重装 Node 依赖、重下浏览器）。" \
+  "the render browser did not download. Check your network, then retry just this step: cd vidfactory/visual/remotion && npx remotion browser ensure (rerunning the whole ./setup.sh reinstalls the Node packages and downloads the browser again)."
 
 [ -x ./vf ] || die "找不到可执行的 ./vf。请确认仓库文件完整。" "./vf is missing or not executable. Make sure the repo is complete."
 say "运行环境体检…" "Checking this machine (./vf doctor)…"

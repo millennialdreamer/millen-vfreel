@@ -17,7 +17,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 from .paths import Episode
 from . import ui
 
-USER_AGENT = "video-factory-assets/0.1 (+local research tool)"
+USER_AGENT = "millen-vfreel/0.1 (+local research tool)"
 MAX_BYTES = 40 * 1024 * 1024
 
 

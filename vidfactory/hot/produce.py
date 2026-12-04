@@ -19,8 +19,6 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from zoneinfo import ZoneInfo
-
 from . import notify
 from .. import cover as cover_mod, local, net, picture, ui
 from .. import siblings     # 合集里的 millen-plotreel（故事骨架）、millen-tunereel（配乐）：装了就用上
@@ -29,7 +27,6 @@ try:
 except ImportError:
     sync = None
 
-TOKYO = ZoneInfo("Asia/Tokyo")   # 状态和 slug 里的日期统一按东京时间记
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "hot" / "成片"
@@ -49,7 +46,7 @@ ID_OK = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}")   # 题目编号会拼进
 
 
 def slug_for(topic_id: str, now: float | None = None) -> str:
-    day = datetime.fromtimestamp(now or time.time(), TOKYO).strftime("%m%d")
+    day = datetime.fromtimestamp(now or time.time()).strftime("%m%d")   # 本机时区
     tail = re.sub(r"[^a-z0-9]", "", topic_id.lower().removeprefix("t_"))[:8] or "topic"
     return f"hot{day}-{tail}"
 
@@ -58,7 +55,7 @@ def pick_angle(topic: dict) -> tuple[int, dict]:
     """人选了角度就用它；没选用第一个可用角度；都不可用就用第一个（剧本那步会按提醒修）。"""
     angles = (topic.get("insight") or {}).get("角度") or []
     if not angles:
-        raise ValueError("这题没有角度，做不了")
+        raise ValueError(ui.t("这题没有角度，做不了", "This topic has no angle (insight.角度), so it cannot be made"))
     choice = topic.get("angle_choice")
     if isinstance(choice, int) and 1 <= choice <= len(angles):
         return choice, angles[choice - 1]
@@ -104,7 +101,8 @@ def claude_cmd(claude: str, prompt: str, write: Path, shell: bool = True, cmds: 
         vf = os.path.relpath(ROOT / "vf", write)                       # 在本集目录里就是 ../../vf
         allow += [f"Bash({vf} {sub}:*)" for sub in cmds]
     return [claude, "-p", prompt, "--model", local.claude_model(), "--permission-mode", "acceptEdits",
-            "--tools", CLAUDE_TOOLS if shell else "Read,Glob,Grep,Write,Edit", "--allowedTools", *allow, "--strict-mcp-config"]
+            "--tools", CLAUDE_TOOLS if shell else "Read,Glob,Grep,Write,Edit", "--allowedTools", *allow, "--strict-mcp-config",
+            "--setting-sources", "project"]   # 不加载用户自己的 ~/.claude/settings.json（放行规则、钩子）：权限只按上面这组算
 
 
 def _claude(task_id: str, prompt: str, write: Path, shell: bool = True, **more) -> tuple[bool, str]:
@@ -112,13 +110,14 @@ def _claude(task_id: str, prompt: str, write: Path, shell: bool = True, **more) 
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT") + SECRET_ENV)}
     claude = local.claude_bin()
     if not claude:
-        return False, "找不到 claude 命令行（写剧本、排画面、看片这三步要用它）：装好 Claude Code，或用 VF_CLAUDE_BIN 指到它"
+        return False, ui.t("找不到 claude 命令行（写剧本、排画面、看片这三步要用它）：装好 Claude Code，或用 VF_CLAUDE_BIN 指到它",
+                           "The claude command line was not found (the script, shots and review steps need it). Install Claude Code, or point VF_CLAUDE_BIN at it")
     try:
         p = subprocess.run(claude_cmd(claude, prompt, write, shell, **more), cwd=write, env=env, capture_output=True, text=True, timeout=CODEX_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return False, f"{task_id} 超过 {CODEX_TIMEOUT} 秒没写完"
+        return False, ui.t(f"{task_id} 超过 {CODEX_TIMEOUT} 秒没写完", f"{task_id} did not finish within {CODEX_TIMEOUT} seconds")
     except OSError as exc:
-        return False, f"claude 命令行跑不起来（{claude}）：{exc}"
+        return False, ui.t(f"claude 命令行跑不起来（{claude}）：{exc}", f"The claude command line could not start ({claude}): {exc}")
     return p.returncode == 0, (p.stdout + p.stderr)[-2000:]
 
 
@@ -129,7 +128,7 @@ def _codex(task_id: str, prompt: str, write: Path, **more) -> tuple[bool, str]:
     import importlib.util
     plugin = Path(AGENT).expanduser()
     if not plugin.is_file():
-        return False, f"VF_PRODUCE_AGENT 指的文件不存在：{plugin}（不设就用 claude 命令行）"
+        return False, ui.t(f"VF_PRODUCE_AGENT 指的文件不存在：{plugin}（不设就用 claude 命令行）", f"The file VF_PRODUCE_AGENT points to does not exist: {plugin} (leave it unset to use the claude command line)")
     spec = importlib.util.spec_from_file_location("vf_produce_agent", plugin)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -504,7 +503,7 @@ class Job:
                 self.slug += "-" + hashlib.sha1(str(topic["id"]).encode("utf-8")).hexdigest()[:4]
 
     def save(self, **kw):
-        self.state.update(kw, slug=self.slug, 更新=datetime.now(TOKYO).isoformat(timespec="seconds"))
+        self.state.update(kw, slug=self.slug, 更新=datetime.now().astimezone().isoformat(timespec="seconds"))
         self.dir.mkdir(parents=True, exist_ok=True)
         self.state_file.write_text(json.dumps(self.state, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
@@ -517,9 +516,10 @@ class Job:
             try:
                 self.cloud._request("/api/produce", payload)
             except Exception as exc:  # 进度写不上不影响出片
-                print(f"[成片] 进度写回云端失败：{exc}", file=sys.stderr)
+                say(ui.t(f"进度写回云端失败：{exc}", f"Could not write progress back to the cloud: {exc}"))
         if state in ("待你看", "卡住"):
-            notify.banner("成片" + state, f"{self.topic.get('title', '')}：{note or stage}")
+            notify.banner(ui.t("成片" + state, "vfreel: " + ("ready to watch" if state == "待你看" else "stuck")),
+                          f"{self.topic.get('title', '')}：{note or stage}")
 
     def run(self, restart: str | None = None) -> str:
         done = self.state.get("完成", [])
@@ -558,7 +558,8 @@ class Job:
     def step_剧本(self):
         ep = ROOT / "episodes" / self.slug
         if not self.agent and not (ep / "script.json").exists():
-            return False, f"episodes/{self.slug}/script.json 不存在。--no-agent 不写稿，要先把写好的剧本放在那儿（字段见 docs/script-schema.md）；想让模型写就去掉 --no-agent"
+            return False, ui.t(f"episodes/{self.slug}/script.json 不存在。--no-agent 不写稿，要先把写好的剧本放在那儿（字段见 docs/script-schema.md）；想让模型写就去掉 --no-agent",
+                               f"episodes/{self.slug}/script.json does not exist. --no-agent does not write a script, so put a finished one there first (fields in docs/script-schema.md); to have the model write it, drop --no-agent")
         if not (ep / "script.json").exists():
             ok, out = _vf("new", self.slug, "--title", self.topic.get("title") or self.slug)
             if not ok:
@@ -576,13 +577,13 @@ class Job:
             except ImportError:
                 pass   # 找帖截图要用选题工作台那部分的抓取模块（或没装 playwright）：没有就跳过，剧本照写
             except Exception as exc:
-                print(f"[成片] 找帖截图失败（不影响出片）：{exc}", file=sys.stderr)
+                say(ui.t(f"找帖截图失败（不影响出片）：{exc}", f"Could not screenshot posts (the video is still made): {exc}"))
         errors = ""
         for i in range(TRIES if self.agent else 1):
             if self.agent:
                 ok, out = _codex(f"{self.slug}-剧本{i + 1}", script_prompt(self.slug, n, errors), ep, **plot_more())
                 if not ok:
-                    errors = "写稿工具没有完成：" + out
+                    errors = ui.t("写稿工具没有完成：", "The writing agent did not finish: ") + out
                     continue
             checks = [_vf("validate", self.slug), _vf("facts", self.slug),
                       _vf("scriptlint", self.slug)]
@@ -606,7 +607,8 @@ class Job:
                 plain_caps(ep / "script.json")
                 return True, ""
             errors = "\n\n".join(bad)
-        return False, ("剧本机器检查两轮没过：" if self.agent else "现成的 script.json 没过机器检查（--no-agent 不会替你改稿）：") + errors[-800:]
+        return False, (ui.t("剧本机器检查两轮没过：", "The script failed the machine checks twice: ") if self.agent
+                       else ui.t("现成的 script.json 没过机器检查（--no-agent 不会替你改稿）：", "The existing script.json failed the machine checks (--no-agent does not fix the script for you): ")) + errors[-800:]
 
     def step_配音(self):
         # 11-23：整段一次读完再切句，偶尔某处切不开（「没有可用的词边界」）；同一种子每次读得一样，换种子重读
@@ -637,20 +639,20 @@ class Job:
                 print(ui.t("[成片] 没装 playwright，不截出处网页（不影响出片；要截就 pip install -r requirements-optional.txt）",
                            "[vfreel] playwright is not installed, so source pages are not screenshotted (the video is still made; to get them: pip install -r requirements-optional.txt)"), file=sys.stderr)
             except Exception as exc:
-                print(f"[成片] 原文截图失败（不影响出片，模板会少用截图）：{exc}", file=sys.stderr)
+                say(ui.t(f"原文截图失败（不影响出片，模板会少用截图）：{exc}", f"Could not screenshot the source pages (the video is still made, with fewer screenshots): {exc}"))
         errors = ""
         for i in range(TRIES if self.agent else 1):
             if self.agent:
                 ok, out = _codex(f"{self.slug}-画面{i + 1}", scene_prompt(self.slug, errors), ep)
                 if not ok:
-                    errors = "写稿工具没有完成：" + out
+                    errors = ui.t("写稿工具没有完成：", "The writing agent did not finish: ") + out
                     continue
             picture.freeze(ep / "script.json")   # 程序配的铺底、色带写回剧本：之后返工只动点名的句子，别的句子不会跟着变
             ok, out = _vf("visuals", self.slug, timeout=7200)
             if ok:
                 return True, ""
             errors = out
-        return False, "画面两轮没渲出来：" + errors[-800:]
+        return False, ui.t("画面两轮没渲出来：", "The shots failed to render twice: ") + errors[-800:]
 
     def step_出片(self):
         ep = ROOT / "episodes" / self.slug
@@ -681,7 +683,7 @@ class Job:
                 try:
                     data = json.loads((ep / "script.json").read_text("utf-8"))
                 except (OSError, ValueError):
-                    return False, f"配乐生成失败：{why}"
+                    return False, ui.t(f"配乐生成失败：{why}", f"Music generation failed: {why}")
                 data.setdefault("music", {})["mode"] = mode = "score"
                 (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
                 note = f"本机配乐模型两次都没跑成（{why}），这条用的是程序合成的垫乐"
@@ -702,7 +704,7 @@ class Job:
             return True, note_file.read_text("utf-8").strip() if note_file.exists() else "配乐：millen-tunereel 选的现成音乐"
         ok, out = _vf("mux", self.slug, timeout=3600)
         if not ok:
-            return False, "不带音乐的那版没合成出来：" + out[-300:]
+            return False, ui.t("不带音乐的那版没合成出来：", "The version without music could not be mixed: ") + out[-300:]
         siblings.prepare_music(ep)
         root = siblings.find("tunereel")
         read, edit = siblings.agent_dirs()
@@ -717,7 +719,7 @@ class Job:
             data.setdefault("music", {})["mode"] = "platform"
             (ep / "script.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
             return True, "成片没混配乐。" + plat + said
-        return False, ("配乐的模型没写出点歌单：" + out[-300:]) if ok else out[-300:]
+        return False, (ui.t("配乐的模型没写出点歌单：", "The music agent did not write a cue sheet: ") + out[-300:]) if ok else out[-300:]
 
     # —— 自审循环——
     def review_frames(self, rnd: int, only: list[str] | None = None) -> Path:
@@ -813,7 +815,7 @@ class Job:
             try:
                 verdict = json.loads((shots / "自审.json").read_text("utf-8"))
             except (OSError, ValueError):
-                return False, f"第{rnd}轮看片没交出 自审.json：{out[-500:]}"
+                return False, ui.t(f"第{rnd}轮看片没交出 自审.json：{out[-500:]}", f"Review round {rnd} did not hand in 自审.json: {out[-500:]}")
             allp = [x for x in verdict.get("问题") or [] if isinstance(x, dict)]
             # 配音/剧本类毛病改画面修不了，不拿来卡循环，只记下来交给人
             notes = [x for x in allp if str(x.get("句")) in ("配音", "剧本")]
@@ -849,7 +851,7 @@ class Job:
             if fixed:
                 only = changed_lines(ep, [str(x.get("句")) for x in left])
             if not fixed:
-                return False, f"第{rnd}轮按看片意见改画面没渲出来：" + out[-600:]
+                return False, ui.t(f"第{rnd}轮按看片意见改画面没渲出来：", f"Round {rnd}: the shots fixed after review failed to render: ") + out[-600:]
         # 改到上限还有毛病：照样打包交给人，但把剩下的毛病写进说明
         self.save(遗留=[f"{x.get('句')}：{x.get('毛病')}" for x in left])
         return True, ""
@@ -956,13 +958,13 @@ def music_gen(slug: str) -> tuple[bool, str]:
     try:
         p = subprocess.run([str(local.ace_python()), "tools/gen_music.py", slug, "--n", "2"], cwd=ROOT, capture_output=True, text=True, timeout=1800)
     except subprocess.TimeoutExpired:
-        return False, "超过 30 分钟没生成完"
+        return False, ui.t("超过 30 分钟没生成完", "not finished after 30 minutes")
     except OSError as exc:
-        return False, f"启动不了：{exc}"
+        return False, ui.t(f"启动不了：{exc}", f"could not start: {exc}")
     if p.returncode == 0:
         return True, ""
     if p.returncode < 0:
-        return False, f"进程被系统中止（信号 {-p.returncode}；常见原因：模型所在的盘掉线、内存不够）"
+        return False, ui.t(f"进程被系统中止（信号 {-p.returncode}；常见原因：模型所在的盘掉线、内存不够）", f"the process was killed by the system (signal {-p.returncode}; common causes: the drive with the model disconnected, not enough memory)")
     lines = [x.strip() for x in (p.stdout + p.stderr).splitlines() if x.strip()]
     hit = next((x for x in reversed(lines) if any(k in x for k in ("Error", "Exception", "失败", "找不到"))), lines[-1] if lines else "没有任何输出")
     return False, hit[-200:]
@@ -1010,11 +1012,11 @@ def load_local(path: Path, copy: bool = True) -> dict:
     try:
         topic = json.loads(path.read_text("utf-8"))
     except (OSError, ValueError) as exc:
-        raise StageError(f"读不了选题文件 {path}：{exc}")
+        raise StageError(ui.t(f"读不了选题文件 {path}：{exc}", f"Cannot read the topic file {path}: {exc}"))
     if not isinstance(topic, dict) or not str(topic.get("title") or "").strip():
-        raise StageError(f"{path} 里没有 title（这条片讲什么）")
+        raise StageError(ui.t(f"{path} 里没有 title（这条片讲什么）", f"{path} has no title (what the video is about)"))
     if not ((topic.get("insight") or {}).get("角度")):
-        raise StageError(f"{path} 里没有 insight.角度（至少写一个角度，格式见 docs/topic-format.md）")
+        raise StageError(ui.t(f"{path} 里没有 insight.角度（至少写一个角度，格式见 docs/topic-format.md）", f"{path} has no insight.角度 (write at least one angle; format in docs/topic-format.md)"))
     inside = path.resolve().parent
     if inside.parent == (ROOT / "episodes").resolve():        # 放在 episodes/<slug>/选题.json：目录名就是 slug
         topic.setdefault("slug", inside.name)
@@ -1026,11 +1028,11 @@ def load_local(path: Path, copy: bool = True) -> dict:
             topic["slug"] = run.name
     slug = str(topic.get("slug") or "")
     if slug and not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,60}", slug):
-        raise StageError(f"slug 只能用小写英文、数字和连字符：{slug!r}")
+        raise StageError(ui.t(f"slug 只能用小写英文、数字和连字符：{slug!r}", f"slug may use only lowercase letters, digits and hyphens: {slug!r}"))
     if not str(topic.get("id") or "").strip():
         topic["id"] = "t_local_" + (re.sub(r"[^a-z0-9]", "", (slug or path.stem).lower())[:24] or "topic")
     if not isinstance(topic["id"], str) or not ID_OK.fullmatch(topic["id"]):
-        raise StageError(f"选题的 id 只能用英文、数字、下划线和连字符（它会变成目录名）：{topic['id']!r}")
+        raise StageError(ui.t(f"选题的 id 只能用英文、数字、下划线和连字符（它会变成目录名）：{topic['id']!r}", f"The topic id may use only letters, digits, underscores and hyphens (it becomes a folder name): {topic['id']!r}"))
     return topic
 
 
@@ -1048,6 +1050,11 @@ def voice_gate() -> str:
     return ""
 
 
+def NO_WORKBENCH() -> str:
+    return ui.t("这个版本不带云端选题工作台：用 ./vf hot produce --local <选题.json> 拿本地选题出片（格式见 docs/topic-format.md）",
+                "This version has no cloud topic desk: use ./vf hot produce --local <topic.json> to make a video from a local topic (format in docs/topic-format.md)")
+
+
 def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool = False, local_file: str | Path | None = None, agent: bool = True, restart: str | None = None) -> str:
     from ..util import StageError
     WORK.mkdir(parents=True, exist_ok=True)
@@ -1059,6 +1066,10 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
         if dry_run:
             n, a = pick_angle(topic)
             return f"会做：{topic['title']}（角度{n}：{a.get('观众问题') or a.get('钩子')}），slug {Job(topic, None).slug}"
+    if not local_file and not agent:
+        return ui.t("--no-agent 要和 --local <选题.json> 一起用", "--no-agent works only together with --local <topic.json>")
+    if not local_file and sync is None:
+        return NO_WORKBENCH()
     slot = next((f for f in (_try_lock(WORK / f".slot{i}") for i in range(PARALLEL)) if f), None) if not dry_run else True
     if not slot:
         return f"已有 {PARALLEL} 条在做，这次跳过"
@@ -1072,8 +1083,6 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
             return "这道题已经有别的进程在做，这次跳过"
         _HOLD.append(held)
         return Job(topic, None, agent=agent).run(restart)
-    if sync is None:
-        return "这个版本不带云端选题工作台：用 ./vf hot produce --local <选题.json> 拿本地选题出片（格式见 docs/topic-format.md）"
     cloud = sync.Cloud(ROOT, url)
     try:
         ids = [topic_id] if topic_id else pending(cloud)
@@ -1081,7 +1090,7 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
         # 云端读不了（如 D1 额度用光）：本机已经建过目录、还没做完的题照做（按建目录先后）
         dirs = sorted((d for d in WORK.iterdir() if d.is_dir() and d.name.startswith("t_")), key=lambda d: d.stat().st_mtime)
         ids = [d.name for d in dirs if (json.loads((d / "状态.json").read_text("utf-8")) if (d / "状态.json").exists() else {}).get("状态") not in ("待你看", "卡住", "放弃")]
-        print(f"云端取清单失败（{exc}），改做本机未完成的 {len(ids)} 题")
+        print(ui.t(f"云端取清单失败（{exc}），改做本机未完成的 {len(ids)} 题", f"Could not get the list from the cloud ({exc}); making the {len(ids)} unfinished local topic(s) instead"))
     if not dry_run:   # 别的进程正在做的题跳过（每题一把锁，进程退出自动释放）
         held = []
         for i in ids:
@@ -1105,10 +1114,10 @@ def produce(topic_id: str | None = None, url: str | None = None, dry_run: bool =
             raise
         saved = found[-1]
         topic = json.loads(saved.read_text("utf-8"))
-        print(f"云端取题失败（{exc}），改用本机 {saved.relative_to(ROOT)}")
+        print(ui.t(f"云端取题失败（{exc}），改用本机 {saved.relative_to(ROOT)}", f"Could not get the topic from the cloud ({exc}); using the local {saved.relative_to(ROOT)}"))
     if dry_run:
         n, a = pick_angle(topic)
         return f"会做：{topic['title']}（角度{n}：{a.get('观众问题') or a.get('钩子')}），slug {slug_for(topic['id'])}，排队 {len(ids)} 题"
     if not isinstance(topic.get("id"), str) or not ID_OK.fullmatch(topic["id"]):
-        return f"选题的 id 不合规（只能用英文、数字、下划线和连字符）：{topic.get('id')!r}"
+        return ui.t(f"选题的 id 不合规（只能用英文、数字、下划线和连字符）：{topic.get('id')!r}", f"The topic id is not valid (only letters, digits, underscores and hyphens): {topic.get('id')!r}")
     return Job(topic, cloud).run(restart)

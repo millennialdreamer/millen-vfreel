@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlparse
 from pathlib import Path
 from typing import Any
 
@@ -11,13 +12,21 @@ from . import ui
 
 
 _NUMBER = re.compile(r"\d")
+# 文档专用的示例域名（RFC 2606）：./vf new 的骨架里就是它，留着没改＝来源没填
+_PLACEHOLDER_HOSTS = ("example.com", "example.org", "example.net")
 
 
-def check(script: Script) -> dict[str, Any]:
+def _placeholder_url(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in _PLACEHOLDER_HOSTS)
+
+
+def check(script: Script, ep_dir: Path | None = None) -> dict[str, Any]:
     """返回事实检查报告；调用方决定如何展示和退出。
 
     这里刻意不把“句子没有 claim”当作错误：带数字的纯叙事或标题卡
     仍可能合理，但需要由作者看见警告后确认。
+    给了 ep_dir 就再查素材文件是不是真的在（路径相对这一集的目录）。
     """
     uses: dict[str, list[str]] = {claim["id"]: [] for claim in script.claims}
     for line in script.lines:
@@ -43,6 +52,10 @@ def check(script: Script) -> dict[str, Any]:
         if claim["kind"] == "fact" and not source_ids:
             errors.append(ui.t(f"{claim_id}: kind=fact 但没有 sources", f"{claim_id}: kind=fact but it has no sources. Add at least one source id."))
 
+    for source in script.sources:
+        if _placeholder_url(str(source.get("url") or "")):
+            errors.append(ui.t(f"{source['id']}: url 还是示例网址 {source['url']}，换成真实来源", f"{source['id']}: the url is still the placeholder {source['url']}. Use the real source."))
+
     for line in script.lines:
         if _NUMBER.search(line.text) and not line.claims:
             warnings.append(ui.t(f"{line.id}: 旁白含阿拉伯数字或年份，但没有挂 claims", f"{line.id}: the narration has a number or year but no claims attached."))
@@ -51,6 +64,9 @@ def check(script: Script) -> dict[str, Any]:
         asset_id = asset["id"]
         if not isinstance(asset.get("license"), str) or not asset["license"].strip():
             errors.append(ui.t(f"{asset_id}: 资产没有 license", f"{asset_id}: the asset has no license."))
+        path = str(asset.get("path") or "")
+        if ep_dir is not None and path and not (Path(ep_dir) / path).is_file():
+            errors.append(ui.t(f"{asset_id}: 素材文件不存在：{path}", f"{asset_id}: the asset file does not exist: {path}"))
         if asset.get("usage") == "新闻引用":
             # 要求首帧用新闻原图：按新闻报道引用处理，必须写来源页和署名；不是授权素材，只给提醒
             if not asset.get("origin") or not asset.get("credit"):
@@ -81,7 +97,7 @@ def sources_markdown(script: Script) -> str:
 def run(ep: Episode, dist_root: Path = DIST) -> dict[str, Any]:
     """检查一集并写出 ``dist/<slug>/sources.md``，供 CLI 与测试复用。"""
     script = load_script(ep.script)
-    report = check(script)
+    report = check(script, getattr(ep, "dir", None) or Path(ep.script).parent)
     output = dist_root / ep.slug / "sources.md"   # 和 publish 一样按集分目录
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(sources_markdown(script), encoding="utf-8")

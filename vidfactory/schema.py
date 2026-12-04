@@ -286,7 +286,8 @@ def _rare_chars(script) -> list[str]:
 
 def skeleton(slug: str, title: str) -> dict:
     return {
-        "slug": slug, "title": title, "lang": "zh-CN", "theme": "ink",
+        "slug": slug, "title": title, "lang": "zh-CN",
+        "base": "B",                         # 画面底座 A–E，排画面时按 .claude/skills/millen-vfreel/3-base.md 重新选
         "description": "", "tags": [],
         "stop_reason": "观众凭什么停下来（一句话，先填这个再写 lines）",
         "structure": "从 docs/structures.md 里选一个结构名",
@@ -295,8 +296,9 @@ def skeleton(slug: str, title: str) -> dict:
         "mechanisms": ["M001"],
         "main_claim": "一句话主张",
         "takeaway": "观众带走的判断工具",
+        # 占位：status 是 unverified、url 是示例网址、素材文件不存在，./vf facts 会一直报错，直到填成真的
         "sources": [{"id": "S1", "url": "https://example.com", "title": "来源标题", "org": "机构"}],
-        "claims": [{"id": "C1", "text": "一条可核查主张", "kind": "fact", "sources": ["S1"], "status": "verified"}],
+        "claims": [{"id": "C1", "text": "一条可核查主张", "kind": "fact", "sources": ["S1"], "status": "unverified"}],
         "assets": [{"id": "A1", "path": "assets/example.jpg", "license": "CC0", "commercial": True}],
         "format": dict(DEFAULT_FORMAT),      # 不写 voice：配音那步自己找这台机器上能用的声音（见 vidfactory/tts/catalog.py 的 auto_voice），找到后写回来
         "music": {**DEFAULT_MUSIC, "natural": True},
@@ -305,6 +307,7 @@ def skeleton(slug: str, title: str) -> dict:
             "visual_prompt": "描述画面：用什么组件、强调什么数字、什么动效",
             "broll_keywords": ["关键词"], "data": {},
             "en": "English subline", "emph": "", "sfx": [{"at": 0.0, "name": "tick"}],
-            "claims": ["C1"], "assets": ["A1"], "visual": {"type": "CausalChain"},
+            "claims": ["C1"], "assets": ["A1"],
+            "visual": {"type": "BigWord", "tpl": "BigWord", "word": "屏幕大字"},
         }],
     }

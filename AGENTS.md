@@ -9,7 +9,7 @@ One agent skill plus the program it drives. The skill is `.claude/skills/millen-
 ## Installing it for a user
 
 1. Clone the repo. The skill only works inside the clone, because its steps run `./vf` from the repo root. Open the agent in the repo folder; Claude Code loads the skill from `.claude/skills/` on its own.
-2. Run `./setup.sh`. It needs Python 3.11 or newer, Node.js 18.12 or newer, and `ffmpeg` and `ffprobe` on `PATH`. On Windows, use WSL2 and follow the Ubuntu line in the README.
+2. Run `./setup.sh`. It needs Python 3.11 or newer, Node.js 20 or newer, and `ffmpeg` and `ffprobe` on `PATH`. On Windows, use WSL2 and follow the Ubuntu line in the README.
 3. Run `./vf doctor`. It lists what is missing and which voice a video would use.
 4. Run `./vf hot produce --local episodes/demo-costco-hundred-dollars/选题.json --no-agent`. It needs no model and no keys. If it ends with a folder under `dist/`, the install works.
 5. Do not put voice keys anywhere for the user and do not print them. Each person puts their own keys in `~/.config/vidfactory/`; the program only reads them.

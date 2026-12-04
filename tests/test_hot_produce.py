@@ -588,6 +588,7 @@ def test_writer_model_gets_the_narrowest_permissions(tmp_path, monkeypatch):
     assert not [a for a in allow if a in ("Read", "Write", "Edit", "Bash") or "python" in a or a.startswith("Bash(./vf:")]
     assert all(a.startswith(("Read(", "Edit(", "Bash(../../vf ")) for a in allow) and "--add-dir" not in cmd
     assert cmd[cmd.index("--tools") + 1] == "Read,Glob,Grep,Write,Edit,Bash"                 # 没有上网、没有子代理
+    assert cmd[cmd.index("--setting-sources") + 1] == "project"                               # 用户自己的 ~/.claude/settings.json（放行规则、钩子）不加载
     review = produce.claude_cmd("claude", "看", ep / "qa", shell=False)
     assert "Bash" not in review[review.index("--tools") + 1] and not [a for a in review if a.startswith("Bash(")]
     seen = {}
@@ -665,3 +666,28 @@ def test_review_frames_only_extracts_changed_lines_and_neighbours(tmp_path, monk
     made.clear()
     job.review_frames(3, ["L01"])
     assert "首帧.jpg" in made and "L01-开头.jpg" not in made
+
+
+def test_no_agent_without_local_stops_before_the_voice_check(monkeypatch, tmp_path, capsys):
+    """--no-agent 只和 --local 一起用：没给 --local 时直接说清楚，不先跑声音检查（原来先打一句“退到系统朗读”再报错）。"""
+    monkeypatch.setattr(produce, "WORK", tmp_path)
+    monkeypatch.setattr(produce, "voice_gate", lambda: (_ for _ in ()).throw(AssertionError("voice checked")))
+    monkeypatch.setenv("VF_UI_LANG", "en")
+    out = produce.produce(agent=False)
+    assert out.startswith("--no-agent works only together with --local")
+    if produce.sync is None:
+        assert produce.produce().startswith("This version has no cloud topic desk")
+    assert capsys.readouterr().out == ""
+
+
+def test_produce_messages_follow_the_ui_language(monkeypatch, tmp_path):
+    import re
+    monkeypatch.setenv("VF_UI_LANG", "en")
+    monkeypatch.setattr(produce.local, "claude_bin", lambda: "")
+    ok, why = produce._claude("t", "p", tmp_path)
+    assert not ok and "claude command line was not found" in why and not re.search(r"[一-鿿]", why)
+    bad = tmp_path / "topic.json"
+    bad.write_text("{}", "utf-8")
+    assert "has no title" in produce.produce(local_file=bad, dry_run=True)
+    monkeypatch.setattr(produce.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(OSError("nope")))
+    assert produce.music_gen("x") == (False, "could not start: nope")

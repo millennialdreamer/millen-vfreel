@@ -79,7 +79,7 @@ In the fully automatic pipeline, self-review also renders a real `封面.jpg` (c
 ## Take a look yourself first
 
 ```bash
-./vf cover <slug>          # render dist/<slug>/cover.jpg and cover_主页小图.jpg, and print the problems the program found
+./vf cover <slug>          # render dist/<slug>/cover.jpg and the thumbnail (cover_thumb.jpg in the English UI, cover_主页小图.jpg in the Chinese UI), and print the problems the program found
 ```
 
 ## Not built yet (do not pretend it is)

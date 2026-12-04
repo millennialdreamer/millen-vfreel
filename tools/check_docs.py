@@ -1,7 +1,7 @@
 """三种语言的技能页、字段文档是不是同一份：每页的标题数、表格行数、代码块数要一样。
 
-python3 tools/check_docs.py            # 在公开版仓库根目录跑
-python3 tools/check_docs.py --main     # 在主仓库跑（英文在 en/、docs/en/，日文在 ja/、docs/ja/）
+python3 tools/check_docs.py            # 在仓库根目录跑
+python3 tools/check_docs.py --main     # 另一种摆法（英文在 en/、docs/en/，日文在 ja/、docs/ja/），见 tools/doc_pages.py
 有对不上的就列出来、返回 1。
 """
 from __future__ import annotations

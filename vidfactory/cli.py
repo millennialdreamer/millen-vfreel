@@ -51,6 +51,7 @@ def new_skeleton(slug: str, title: str) -> dict:
         sk["sources"][0].update({"title": "Source title", "org": "Organization"})
         sk["claims"][0]["text"] = "One checkable claim"
         sk["lines"][0].update(SKELETON_EN_LINE)
+        sk["lines"][0]["visual"]["word"] = SKELETON_EN_LINE["on_screen"]
     return sk
 
 
@@ -65,8 +66,10 @@ def cmd_validate(a):
     s = load_script(ep.script)
     for w in warnings_for(s):
         log("⚠ " + w)
-    log(t(f"剧本合法：{len(s.lines)} 句，主题 {s.theme}，{s.format['width']}x{s.format['height']}@{s.format['fps']}",
-          f"Script is valid: {len(s.lines)} lines, theme {s.theme}, {s.format['width']}x{s.format['height']}@{s.format['fps']}"))
+    look = read_json(ep.script).get("base")      # 长相由底座 base 定；没写 base 的老剧本才看 theme
+    look_zh, look_en = (f"底座 {look}", f"base {look}") if look else (f"主题 {s.theme}", f"theme {s.theme}")
+    log(t(f"剧本合法：{len(s.lines)} 句，{look_zh}，{s.format['width']}x{s.format['height']}@{s.format['fps']}",
+          f"Script is valid: {len(s.lines)} lines, {look_en}, {s.format['width']}x{s.format['height']}@{s.format['fps']}"))
     return s
 
 

@@ -1,8 +1,9 @@
 """技能页、字段文档的三种语言各在哪：英文为准，中文、日文是同内容的全文。
 
-主仓库里：英文在 en/ 和 docs/en/，中文就是原来那几页（本号流水线、别的对话框都读它们），日文在 ja/ 和 docs/ja/。
-公开版里排成 millen-tunereel 的样子：英文在技能目录根上，中文在 zh/，日文在 ja/。
-tools/release.py 按这里摆放，tools/check_docs.py 按这里比对。
+两种摆法：
+- 本仓库（公开版，和 millen-tunereel 一样）：英文在技能目录根上，中文在 zh/，日文在 ja/。
+- 另一种摆法（check_docs.py --main）：英文在 en/ 和 docs/en/，中文页在原位，日文在 ja/ 和 docs/ja/。
+tools/check_docs.py 按这里比对三种语言。
 """
 from __future__ import annotations
 from pathlib import Path
@@ -34,7 +35,7 @@ LANGS = ("en", "zh", "ja")
 
 
 def main_repo(lang: str, en: str, zh: str, kind: str) -> Path:
-    """主仓库里的相对路径。kind 是 skill 或 docs。"""
+    """另一种摆法（--main）里的相对路径。kind 是 skill 或 docs。"""
     base = Path(".claude/skills/millen-vfreel") if kind == "skill" else Path("docs")
     return {"en": base / "en" / en, "zh": base / zh, "ja": base / "ja" / en}[lang]
 

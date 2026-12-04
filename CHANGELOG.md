@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `docs/structures.md` (all three languages) recommended about 20 shot names that do not exist (`LongTimeline`, `ArgumentMap`, `ExperimentBoard`…); each is replaced with the closest real shot, and a test checks that every shot name on those pages is a real one.
+- `./vf new` no longer writes a skeleton that passes the checks as it is: the claim is `unverified`, and `./vf facts` now refuses `example.com` / `example.org` / `example.net` sources and asset files that do not exist. The skeleton uses the current format: top-level `base` and `visual.tpl` (it had the old `"visual": {"type": "CausalChain"}`). `./vf validate` names the base instead of the old theme.
+- In the fully automatic run, the `claude` steps load only project settings (`--setting-sources project`): your own `~/.claude/settings.json` (allow rules, hooks) no longer applies to them. The README says so.
+- `./vf hot produce` messages that were Chinese only (stuck reasons, missing `claude`, bad topic file, music fallbacks…) follow `VF_UI_LANG`. `--no-agent` without `--local` now says it needs `--local` straight away instead of first printing a voice fallback.
+- `./vf scriptlint` no longer compares a new episode with the bundled `demo-*` examples, and compares `base` instead of the old `theme`.
+- README: `VF_UI_LANG` and `VF_PYTHON` are in the local configuration table; Node.js 20 is the stated minimum (18 is end-of-life), and `./setup.sh` and `./vf doctor` check for it. `./vf doctor` points to a README section that exists.
+- The cover page names both thumbnail files: `cover_thumb.jpg` (English UI) and `cover_主页小图.jpg` (Chinese UI).
+- `./setup.sh`: if the browser download fails it says to retry just that step (rerunning everything reinstalls the Node packages, which hold the browser).
+- Neutral defaults: hot-topic dates use the machine's time zone instead of Tokyo, the image fetcher's User-Agent is `millen-vfreel`, and tool docstrings no longer describe a private setup.
+
 ## v0.1.3
 
 - The step-by-step commands speak English too: `./vf new`, `validate`, `scriptlint`, `facts`, `tts`, `visuals`, `mux`, `qa`, `publish`, the voice providers and the tools print English when `VF_UI_LANG=en` (or the system language is not Chinese). `./vf new` writes English placeholder lines and `"lang": "en"`, and the small cover image is `cover_thumb.jpg`. Structure names, depth names and file names stay as they are, because they are data.

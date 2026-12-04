@@ -20,7 +20,7 @@ BINARIES = (("ffmpeg", "合成声音和视频", "mixes sound and video"), ("ffpr
 
 
 def _install() -> str:
-    return ui.t("跑 ./setup.sh，或看 README「安装」", "run ./setup.sh, or see \"Install\" in the README")
+    return ui.t("跑 ./setup.sh，或看 README「几分钟出第一条示例片」一节", "run ./setup.sh, or see \"Your first example video in a few minutes\" in the README")
 
 
 def _node_version() -> tuple[int, int]:
@@ -67,10 +67,10 @@ def run(out: Callable[[str], object] = print) -> int:
                "not installed. macOS: brew install ffmpeg node; Ubuntu: sudo apt install ffmpeg nodejs npm"))
     if shutil.which("node"):
         major = _node_major()
-        ver = _node_version() if major == 18 else (major, 99)       # 画面依赖里有包要求 18.12 以上；主版本更高的不用再看次版本
-        need(major >= 18 and ver >= (18, 12), t(f"Node.js 版本 {major or '读不到'}", f"Node.js version {major or 'unknown'}"),
-             t("要 18.12 或更新（macOS：brew install node；Ubuntu 系统源太旧时用 NodeSource 或 nvm）",
-               "needs 18.12 or newer (macOS: brew install node; on Ubuntu, if the system package is too old, use NodeSource or nvm)"))
+        # 要 20 或更新：18 已停止维护，CI 和全新机器的自检都只在 20 上跑过
+        need(major >= 20, t(f"Node.js 版本 {major or '读不到'}", f"Node.js version {major or 'unknown'}"),
+             t("要 20 或更新（macOS：brew install node；Ubuntu 系统源太旧时用 NodeSource 或 nvm）",
+               "needs 20 or newer (macOS: brew install node; on Ubuntu, if the system package is too old, use NodeSource or nvm)"))
     need((REMOTION_DIR / "node_modules" / "remotion").exists(), t("Remotion 依赖", "Remotion packages"),
          t(f"在 {REMOTION_DIR.name} 目录里还没装：{install}", f"not installed in {REMOTION_DIR.name}: {install}"))
     need(_browser(), t("渲染用的浏览器", "Render browser"),
