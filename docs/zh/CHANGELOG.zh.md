@@ -1,5 +1,10 @@
 # 更新记录
 
+## v0.1.2
+
+- Python 3.11 能用了：`vidfactory/assets.py` 里有一处 f-string 用了只有 Python 3.12 才认的写法，3.11 上所有命令都报错，而说明书写的是 3.11 起都能用。自动测试现在也在 Python 3.11 上跑。
+- 配音模型目录不在时的提示也有英文了。
+
 ## v0.1.1
 
 - 程序会说英文了：`./setup.sh`、`./setup-voice.sh`、`./vf doctor`、`--help`、进度和常见报错跟 `VF_UI_LANG` 走（`zh` 或 `en`，写在环境变量或 `~/.config/vidfactory/local.env`）；没写时，系统语言是中文才用中文。`./vf hot produce --from` 也认英文步骤名。

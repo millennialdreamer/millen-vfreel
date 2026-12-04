@@ -984,7 +984,7 @@ def pending(cloud: sync.Cloud) -> list[str]:
         # 外置盘没插这种卡住不算题的毛病，盘插回来就接着做
         if d.get("状态") == "放弃":   # 人删掉的题不自动重做
             continue
-        if d.get("状态") not in ("待你看", "卡住") or (d.get("状态") == "卡住" and "外置 SSD" in str(d.get("说明"))):
+        if d.get("状态") not in ("待你看", "卡住") or (d.get("状态") == "卡住" and any(k in str(d.get("说明")) for k in ("外置 SSD", "external drive"))):
             out.append(r["id"])
     return out
 
@@ -1039,7 +1039,7 @@ def voice_gate() -> str:
     from ..util import StageError
     home = local.qwen3_home()
     if local.is_set("VF_QWEN3_HOME") and not home.exists():
-        return f"配音模型目录 {home} 不在（外置 SSD 没插？），这次不开工"
+        return ui.t(f"配音模型目录 {home} 不在（外置 SSD 没插？），这次不开工", f"The voice model folder {home} is missing (external drive not mounted?), so this run does not start")
     try:
         hot_voice_report()
     except StageError as exc:

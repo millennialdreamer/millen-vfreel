@@ -206,7 +206,8 @@ def fetch(slug: str, source: str, identifier: str, asset_id: str | None = None, 
         raise AssetError("script.json 的 assets 必须是列表")
     ids = {a.get("id") for a in assets if isinstance(a, dict)}
     if asset_id is None:
-        asset_id = f"A{max((int(x[1:]) for x in ids if isinstance(x, str) and re.fullmatch(r'A\d+', x)), default=0) + 1}"
+        last = max((int(x[1:]) for x in ids if isinstance(x, str) and re.fullmatch(r"A\d+", x)), default=0)
+        asset_id = f"A{last + 1}"          # 反斜杠不放进 f-string 的花括号里：Python 3.11 不认
     if not re.fullmatch(r"A\d+", asset_id):
         raise AssetError("素材 id 必须是 A 加数字，例如 A3")
     if asset_id in ids:

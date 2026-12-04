@@ -12,13 +12,17 @@ concurrency:
 
 jobs:
   python:
-    name: Python 测试（${{ matrix.os }}）
+    name: Python 测试（${{ matrix.os }}，Python ${{ matrix.python }}）
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        python: ["3.12"]
+        include:                       # README 写的是 3.11 起都能用：最低版本也跑一遍
+          - os: ubuntu-latest
+            python: "3.11"
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
@@ -29,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: 安装 ffmpeg
         if: runner.os == 'Linux'
         run: |

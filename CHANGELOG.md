@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.2
+
+- Python 3.11 works again: one f-string in `vidfactory/assets.py` used syntax that only Python 3.12 accepts, so every command failed on 3.11 although the README says 3.11 or newer. CI now also runs the tests on Python 3.11.
+- The message for a missing voice model folder is in English too.
+
 ## v0.1.1
 
 - The program speaks English: `./setup.sh`, `./setup-voice.sh`, `./vf doctor`, `--help`, progress lines and the common errors follow `VF_UI_LANG` (`zh` or `en`, in the environment or `~/.config/vidfactory/local.env`); when it is unset, Chinese is used only if the system language is Chinese. `./vf hot produce --from` also takes English step names.
