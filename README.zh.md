@@ -164,6 +164,9 @@ millen-vfreel 是 [millen-reels](https://github.com/millennialdreamer/millen-ree
 | `VF_PRODUCE_AGENT` | 把写稿工具换成你自己的（一个 Python 文件的路径） | 用 claude 命令行 |
 | `VF_INSIGHT_URL` | 可选的云端选题工作台地址（公开版不带这部分） | 不连接 |
 | `VF_UI_LANG` | 程序提示和 `./vf new` 新建剧本用的语言：`en` 或 `zh` | 系统语言是中文就用中文，否则英文 |
+| `VF_CAPTION_STYLE` | 自动出片的字幕：`plain`（白字黑边，不配英文副字幕）或 `keep`（每句自己的样式）。片子 `script.json` 里的 `caption_style` 优先 | `plain` |
+| `VF_NARRATION_PACE` | 自动出片的口播：`fast` 或 `keep`（保留剧本里写的停顿和节奏）。片子的 `narration_pace` 优先 | `fast` |
+| `VF_VOICE_SPEED` | 声音提速倍数，0.5–2.0。片子的 `voice_speed` 优先 | `1.15`（`keep` 时 `1.0`） |
 | `VF_PYTHON` | `./vf` 用哪个 Python（只认环境变量，不读 `local.env`） | `./setup.sh` 建的 `.venv/bin/python` |
 
 ## 安全上要知道的

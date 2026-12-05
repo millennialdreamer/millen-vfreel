@@ -35,6 +35,7 @@
 | `voice` | いいえ | 音声の設定オブジェクト。既定値はこのマシンで使える音声から決まります。`provider`、`speaker` などは提供元によって異なります。 |
 | `voice_pick` | いいえ | この動画用に選んだ音声の名前。ローカルの既定より優先されます。設定されていても使えない場合、自動レンダリングは公開版の音声の順に従って代わりの音声に戻り、その理由を記録します。 |
 | `voice_report` | プログラムが書く | 実際の音声の記録：`选的`（選んだもの）、`实际`（実際）、`退回原因`（戻した理由）。引き渡しメモはこの記録をもとに書きます。 |
+| `caption_style`、`narration_pace`、`voice_speed` | いいえ | この動画だけ、全自動の流れの既定を変えます（SKILL.ja.md の「既定」を参照）。`caption_style`：`plain`（既定。すべての文を `cap: "plain"` にし、英語の副字幕なし）または `keep`（各文の `cap` と `en` をそのまま残す）。`narration_pace`：`fast`（既定。文の間を短くし、音楽のセクションを早口ナレーションに合わせ、セルフレビューで話速の下限を確かめる）または `keep`（ここに書いた間と速さを残す。下限なし）。`voice_speed`：0.5〜2.0、声をどれだけ速く読ませるか（既定は `fast` で 1.15、`keep` で 1.0）。どれもマシンの設定 `VF_CAPTION_STYLE`、`VF_NARRATION_PACE`、`VF_VOICE_SPEED` より優先です。 |
 | `music` | いいえ | 次の節を参照してください。 |
 | `description`、`tags` | いいえ | 公開用の説明文とタグ。`tags` は文字列の配列です。 |
 | `stop_reason`、`structure`、`hero` | いいえ | 視聴者が手を止める理由の一文、構成の名前（millen-plotreel で選んだ骨組みは `plotreel:<番号> <名前>` と書きます）、画面全体を通る具体的な主役。 |
@@ -45,11 +46,12 @@
 | `claims` | いいえ | 主張の配列。各項目には重複しない `id`、`text`、`kind`、`status` が必要です。`sources` には宣言済みの出典の ID を入れます。`kind` は `fact`、`inference`、`analogy`、`hypothesis`、`simulation` のいずれか。`status` は `verified`、`unverified`、`disputed` のいずれかです。事実は `fact` とし、推論、たとえ、仮説、シミュレーションはそれぞれそのとおりに付け、混ぜません。任意：`excerpt`、`scope`、`counter`、`formula`。 |
 | `assets` | いいえ | 素材の配列。各項目には重複しない `id` と `path` が必要です。任意：`origin`、`author`、`license`、`commercial`（真偽値）、`credit`、`sha256`、`retrieved`。`./vf facts` を通すにはライセンスも必要です。下の「出典はどこまで必要か」を参照してください。 |
 
-現在 `schema.py` が厳密にチェックしているのは、表のフィールドの一部だけです。`base`、`cover`、`voice_pick`、`voice_report` は `Script` オブジェクトに入りません。後の手順が `script.json` を直接読み、四つとも使われます。
+現在 `schema.py` が厳密にチェックしているのは、表のフィールドの一部だけです。`base`、`cover`、`voice_pick`、`voice_report`、`caption_style`、`narration_pace`、`voice_speed` は `Script` オブジェクトに入りません。後の手順が `script.json` を直接読み、どれも使われます。
 
 - `base`：タイムラインを組むときに読まれ、画面に渡されます（`vidfactory/timeline.py`）。
 - `cover`：公開パックと `./vf cover <slug>` が読み、`base` と合わせてカバーをレンダリングします（`vidfactory/cover.py`、`vidfactory/publish.py`）。
 - `voice_pick`：音声の前に読まれ、使う音声を決めます（`vidfactory/cli.py` の `pick_voice` と `vidfactory/hot/produce.py`）。
+- `caption_style`、`narration_pace`、`voice_speed`：自動レンダリングが台本の段階の終わりに読みます（`vidfactory/hot/produce.py` の `caption_style`、`narration_pace`、`voice_speed`）。単独のコマンドはこれらを適用しません。
 - `voice_report`：自動レンダリングでは台本の段階で書かれます。手動の音声では、台本が音声を指定しておらず、ローカルの既定音声も選ばれておらず、プログラムが自分で選んだときだけ書かれます。
 
 ## 出典はどこまで必要か

@@ -35,6 +35,7 @@
 | `voice` | 否 | 配音参数对象。默认值见本机可用的声音；`provider`、`speaker` 等随供应方变。 |
 | `voice_pick` | 否 | 这条片指定的音色名字，优先于本机默认选择。写了但不可用时，自动出片按公开版的声音顺序回退并记录原因。 |
 | `voice_report` | 程序写 | 实际配音记录：`选的`、`实际`、`退回原因`。交片说明应照这份记录写。 |
+| `caption_style`、`narration_pace`、`voice_speed` | 否 | 只对这条片改全自动流程的默认做法（见 SKILL.md 的「默认做法」）。`caption_style`：`plain`（默认；每句都是 `cap: "plain"`，不配英文副字幕）或 `keep`（保留每句自己的 `cap` 和 `en`）。`narration_pace`：`fast`（默认；句间停顿短、配乐按快口播分段、自审查语速下限）或 `keep`（保留这里写的停顿和节奏，不查下限）。`voice_speed`：0.5–2.0，声音读快多少（`fast` 时默认 1.15，`keep` 时默认 1.0）。各自压过机器设置 `VF_CAPTION_STYLE`、`VF_NARRATION_PACE`、`VF_VOICE_SPEED`。 |
 | `music` | 否 | 见下一节。 |
 | `description`、`tags` | 否 | 发布说明和标签。`tags` 是字符串数组。 |
 | `stop_reason`、`structure`、`hero` | 否 | 一句停留理由、结构名（用 millen-plotreel 挑的骨架写 `plotreel:<编号> <名字>`）、贯穿画面的具体主角。 |
@@ -45,11 +46,12 @@
 | `claims` | 否 | 主张数组。每项必须有唯一 `id`、`text`、`kind`、`status`；`sources` 放已声明来源的 ID。`kind` 取 `fact`、`inference`、`analogy`、`hypothesis`、`simulation`；`status` 取 `verified`、`unverified`、`disputed`。事实写 `fact`，推断、类比、假设、模拟各标各的，不混写。可补 `excerpt`、`scope`、`counter`、`formula`。 |
 | `assets` | 否 | 素材数组。每项必须有唯一 `id` 和 `path`；可补 `origin`、`author`、`license`、`commercial`（布尔值）、`credit`、`sha256`、`retrieved`。要过 `./vf facts` 还得写授权，见下面「出处要做到哪一步」。 |
 
-`schema.py` 当前只严格校验表里的一部分字段。`base`、`cover`、`voice_pick`、`voice_report` 不进 `Script` 对象，后面的步骤直接读 `script.json`，四项都有用：
+`schema.py` 当前只严格校验表里的一部分字段。`base`、`cover`、`voice_pick`、`voice_report`、`caption_style`、`narration_pace`、`voice_speed` 不进 `Script` 对象，后面的步骤直接读 `script.json`，每项都有用：
 
 - `base`：排时间轴时读出来交给画面（`vidfactory/timeline.py`）。
 - `cover`：打发布包和 `./vf cover <slug>` 读它渲封面，并带上 `base`（`vidfactory/cover.py`、`vidfactory/publish.py`）。
 - `voice_pick`：配音前读它定声音（`vidfactory/cli.py` 的 `pick_voice`、`vidfactory/hot/produce.py`）。
+- `caption_style`、`narration_pace`、`voice_speed`：自动出片在剧本那步最后读（`vidfactory/hot/produce.py` 里的 `caption_style`、`narration_pace`、`voice_speed`）；单步命令不套用它们。
 - `voice_report`：自动出片在剧本那步写；手动配音只在剧本没写声音、本机也没选过默认音色、由程序自动挑时才写。
 
 ## 出处要做到哪一步

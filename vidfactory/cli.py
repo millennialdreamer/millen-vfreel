@@ -60,6 +60,18 @@ def _need_script(ep: Episode) -> None:
         raise StageError(t(f"找不到剧本: {ep.script}", f"No script at {ep.script}. Create it first: ./vf new {ep.slug} --title \"...\""))
 
 
+def _need_episode(a) -> None:
+    """带 slug 的命令（new 除外）都要这一集已经在：不在就说一句人话、返回非零，不甩 traceback，
+    也不留下空的集目录（plot / music / shot / asset 会顺手建目录）。"""
+    slug = getattr(a, "slug", None)
+    if not slug or a.cmd == "new":
+        return
+    ep = Episode(slug)
+    if not ep.dir.is_dir():
+        raise StageError(t(f"没有这一集：{ep.dir} 不存在。先用 ./vf new {slug} --title \"...\" 建，或检查 slug 拼写",
+                           f"No episode \"{slug}\": {ep.dir} does not exist. Create it with ./vf new {slug} --title \"...\", or check the spelling."))
+
+
 def cmd_validate(a):
     ep = Episode(a.slug)
     _need_script(ep)
@@ -322,6 +334,8 @@ def main(argv=None):
     def cmd_shot(a):
         from .hot import shots as shots_mod
         ep = Episode(a.slug)
+        if not a.url:
+            _need_script(ep)
         rows = shots_mod.grab(ep.dir, a.url) if a.url else shots_mod.for_episode(ep.dir)
         for row in rows:
             print(json.dumps(row, ensure_ascii=False))
@@ -331,6 +345,7 @@ def main(argv=None):
         from . import cover as cover_mod
         from .paths import DIST
         ep = Episode(a.slug)
+        _need_script(ep)
         script = read_json(ep.script)
         out = DIST / ep.slug
         out.mkdir(parents=True, exist_ok=True)
@@ -398,6 +413,7 @@ def main(argv=None):
 
     a = p.parse_args(argv)
     try:
+        _need_episode(a)
         a.fn(a)
     except (StageError, ScriptError, ValueError) as e:
         log(f"✗ {e}")

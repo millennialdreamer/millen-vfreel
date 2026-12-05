@@ -36,7 +36,7 @@ def test_validate_missing_script_in_english(en, capsys):
         cli.main(["validate", "no-such-episode"])
     assert e.value.code == 1
     err = capsys.readouterr().err
-    assert "No script at" in err and "./vf new no-such-episode" in err
+    assert "No episode" in err and "./vf new no-such-episode" in err
     assert not CJK.search(err)
 
 

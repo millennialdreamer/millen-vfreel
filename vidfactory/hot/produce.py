@@ -150,40 +150,105 @@ FAST_SILENCE = {"drop": 0.35, "payoff": 0.3, "min_count": 1}
 HOT_SPEED = 1.15      # 清单里的官方音色用服务端原生语速，约 5.2–5.8 字/秒
 
 
-def hot_voice(pick: str = "", lang: str = "zh") -> dict:
-    return hot_voice_report(pick, lang)[0]
+# 下面三样是出片的默认做法，不是规矩：人可以按一条片（script.json 顶层字段）或按这台机器（环境变量 / local.env）改掉。
+# 都不设时和以前一模一样。说明在技能页 SKILL.md「默认做法」一节和其中的设置表。
+CAPTION_STYLES = ("plain", "keep")      # plain：每句 cap=plain、去掉英文副字幕；keep：照剧本每句自己写的 cap / en
+NARRATION_PACES = ("fast", "keep")      # fast：快口播（语速、句间停顿、配乐段落都按快的来）；keep：不动剧本里写的
+SPEED_RANGE = (0.5, 2.0)
 
 
-def hot_voice_report(pick: str = "", lang: str = "zh") -> tuple[dict, dict]:
+def _choice(data: dict, key: str, env: str, allowed: tuple[str, ...]) -> str:
+    """这条片的 script.json 顶层字段 > 环境变量 / local.env > 默认（allowed 的第一个）。写错了不悄悄猜：说一句，用默认。"""
+    raw = data.get(key) if isinstance(data, dict) else None
+    where = f"script.json {key}"
+    if raw in (None, ""):
+        raw, where = local.get(env), env
+    v = str(raw or "").strip().lower()
+    if not v:
+        return allowed[0]
+    if v not in allowed:
+        print(ui.t(f"{where} 写的「{raw}」不认识（只能是 {' / '.join(allowed)}），这次用默认 {allowed[0]}",
+                   f"{where} is \"{raw}\", which is not one of {' / '.join(allowed)}; using the default {allowed[0]}"), flush=True)
+        return allowed[0]
+    return v
+
+
+def caption_style(data: dict) -> str:
+    """字幕：这条片的 caption_style > VF_CAPTION_STYLE > plain。"""
+    return _choice(data, "caption_style", "VF_CAPTION_STYLE", CAPTION_STYLES)
+
+
+def narration_pace(data: dict) -> str:
+    """口播节奏：这条片的 narration_pace > VF_NARRATION_PACE > fast。"""
+    return _choice(data, "narration_pace", "VF_NARRATION_PACE", NARRATION_PACES)
+
+
+def voice_speed(data: dict) -> float:
+    """语速倍数：这条片的 voice_speed > VF_VOICE_SPEED > 快口播 1.15（narration_pace=keep 时 1.0，不拉快）。"""
+    default = HOT_SPEED if narration_pace(data) == "fast" else 1.0
+    raw = data.get("voice_speed") if isinstance(data, dict) else None
+    where = "script.json voice_speed"
+    if raw in (None, ""):
+        raw, where = local.get("VF_VOICE_SPEED"), "VF_VOICE_SPEED"
+    if raw in (None, ""):
+        return default
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        v = -1.0
+    if not SPEED_RANGE[0] <= v <= SPEED_RANGE[1]:
+        print(ui.t(f"{where} 写的「{raw}」不是 {SPEED_RANGE[0]}–{SPEED_RANGE[1]} 之间的数，这次用默认 {default}",
+                   f"{where} is \"{raw}\", not a number from {SPEED_RANGE[0]} to {SPEED_RANGE[1]}; using the default {default}"), flush=True)
+        return default
+    return v
+
+
+def hot_voice(pick: str = "", lang: str = "zh", pace: str = "fast", speed: float | None = None) -> dict:
+    return hot_voice_report(pick, lang, pace, speed)[0]
+
+
+def hot_voice_report(pick: str = "", lang: str = "zh", pace: str = "fast", speed: float | None = None) -> tuple[dict, dict]:
     """热点片用哪个声音，外加一份记录 {选的, 实际, 退回原因}。找声音的顺序只写在 vidfactory/tts/catalog.py 的 auto_voice 一处，
     这里只给本机默认声音和本机预置音色带上热点片的语速和口吻。都没有时抛 StageError（说清三条路怎么走）。
-    lang：这条片的语言；英文、日文片用那种语言的预置音色（见 catalog.foreign_voice）。"""
+    lang：这条片的语言；英文、日文片用那种语言的预置音色（见 catalog.foreign_voice）。
+    pace / speed：见 narration_pace、voice_speed。fast 是默认的快口播；keep 时本机声音用模型自己的口吻，speed 不设就不拉快。"""
     from ..tts import catalog
-    voice, report = catalog.auto_voice(pick, HOT_SPEED, preset=OLD_FAST_VOICE, local_voice=FAST_VOICE, lang=lang)
+    if speed is None:
+        speed = HOT_SPEED if pace == "fast" else 1.0
+    if pace == "fast":
+        preset = {**OLD_FAST_VOICE, "tempo": speed}
+        local_voice = FAST_VOICE
+    else:
+        preset = {**catalog.PRESET, "tempo": speed} if speed != 1.0 else None
+        local_voice = None
+    voice, report = catalog.auto_voice(pick, speed, preset=preset, local_voice=local_voice, lang=lang)
     if report["退回原因"]:
         print(ui.t(f"这条片的声音退到「{report['实际']}」：{report['退回原因']}", f"This video falls back to the voice \"{report['实际']}\": {report['退回原因']}"), flush=True)
     return voice, report
 
 
 def fast_voice(path: Path) -> None:
+    """定这条片的声音；默认（narration_pace=fast）再把语速、句间停顿、配乐段落调成快口播。keep 时只定声音，别的照剧本。"""
     if not path.exists():
         return
     data = json.loads(path.read_text("utf-8"))
     from .. import lang as _lang
-    voice, report = hot_voice_report(data.get("voice_pick") or "", _lang.of(data))
+    pace = narration_pace(data)
+    voice, report = hot_voice_report(data.get("voice_pick") or "", _lang.of(data), pace, voice_speed(data))
     data["voice"] = {**voice}
     data["voice_report"] = report          # 自审和交片说明照它写：选的和实际不一样时必须说
-    music = data.setdefault("music", {})
-    music["pace"] = {**FAST_PACE}
-    music["silence"] = {**FAST_SILENCE}
-    for line in data.get("lines", []):
-        if not line.get("silent"):
-            line["pause_after"] = 0.06 if str(line.get("text", "")).rstrip().endswith(("，", ",", "、")) else 0.12
-    extra = _lang.pack(data).pause_extra      # 英文、日文逐句合成，句和句之间停得比中文稍长才不像抢话（语言包定）
-    if extra:
+    if pace == "fast":
+        music = data.setdefault("music", {})
+        music["pace"] = {**FAST_PACE}
+        music["silence"] = {**FAST_SILENCE}
         for line in data.get("lines", []):
             if not line.get("silent"):
-                line["pause_after"] = round(float(line["pause_after"]) + extra, 2)
+                line["pause_after"] = 0.06 if str(line.get("text", "")).rstrip().endswith(("，", ",", "、")) else 0.12
+        extra = _lang.pack(data).pause_extra      # 英文、日文逐句合成，句和句之间停得比中文稍长才不像抢话（语言包定）
+        if extra:
+            for line in data.get("lines", []):
+                if not line.get("silent"):
+                    line["pause_after"] = round(float(line["pause_after"]) + extra, 2)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
@@ -375,10 +440,12 @@ def beat_sfx(line: dict, index: int, length: float | None, band: bool | None = N
 
 
 def plain_caps(path: Path) -> None:
-    """选的是字幕「A 经典白字黑边」：热点片每句 cap=plain，不配英文副字幕。"""
+    """默认字幕「A 经典白字黑边」：每句 cap=plain，不配英文副字幕。caption_style=keep 时不动，照剧本每句自己写的。"""
     if not path.exists():
         return
     data = json.loads(path.read_text("utf-8"))
+    if caption_style(data) == "keep":
+        return
     for ln in data.get("lines") or []:
         ln["cap"] = "plain"
         ln["en"] = ""
@@ -406,13 +473,14 @@ def script_prompt(slug: str, n: int, errors: str = "") -> str:
     return f"""你在 {ROOT} 这个仓库里给一条竖屏热点短视频写剧本。当前目录就是 episodes/{slug}/，只许写这个目录。
 
 先读（规矩全在这几页，照做）：
-1. {SKILL}/SKILL.md（总览、全账号不变的东西）
-2. {SKILL}/1-script.md（三问、四段结构、钩子、事实链、每句写什么）
+1. {SKILL}/SKILL.md（总览、默认做法和怎么改）
+2. {SKILL}/1-script.md（三问、默认的四段结构、钩子、事实链、每句写什么）
 3. {ROOT}/docs/script-schema.md（字段）
 4. 当前目录的 选题.json：人选的是 insight.角度 第 {n} 个（从 1 数）；有「深度」「深度分析」字段就照 1-script.md 用。
 5. 当前目录已有的 script.json 是 ./vf new 建的骨架，保留 slug，整份改写。
 6. 当前目录 assets/shots/帖子.json（有就读）：程序已经截好的推文和外网讨论帖，「原文」是帖子文字、「指向」是帖子链到的外网原文；怎么引、怎么自己再去截，照 1-script.md「出处」一节。
 7. 选题.json 顶层写了 lang（en 英文 / ja 日文）就用那种语言写，script.json 顶层写同样的 lang，照 1-script.md「英文、日文稿」一节。
+8. {SKILL}/ 下的 local.md（或 本机.md）、taste.md（或 口味档案.md）：有就读。谁说了算：选题.json 里人这次写的 > local.md > taste.md > 技能页的默认做法。
 {_plot_note(slug)}这一步只写文字：不选底座（不写顶层 base）、不挑图，第一句 visual 也先写成 Say；素材和底座在排画面那步定。
 
 写 script.json 和 brief.md，写完在当前目录跑 {VF} validate {slug}、{VF} scriptlint {slug}、{VF} facts {slug}，错误清零。{TOOLS_NOTE}
@@ -434,7 +502,7 @@ def _plot_note(slug: str) -> str:
     return f"""另：这台机器装了故事骨架技能 millen-plotreel（{root}）。写稿前先用它挑骨架、排拍子，再照拍写句子：
   a. 读 {root}/zh/SKILL.zh.md（英文稿读 {root}/SKILL.md）里口播（voiceover）那条路。它的命令在这里写成 {VF} plot {slug} <fit|check|narrate|blindread> …，当前目录是本集的 plot/，文件都放在那里。
   b. {VF} plot {slug} fit --idea "<这条的角度：观众的问题、钩子、主张，一句话>" --seconds <目标秒数> --type voiceover --out . ；退出码 2 是等回答：照它在 plot/ 里留的提示自己写回答文件，再带 --answer 跑一次。只在解说骨架里挑（X1–X13、F7、F5、F14、F1），挑一个，不问人。
-  c. 照选中骨架的每一拍写句子：四段（新闻→分析→升华→回到新闻）照旧是外壳，骨架排的是里面的顺序和转折；每句照旧挂出处、照旧守 1-script.md 的规矩，两边冲突时听 1-script.md。script.json 顶层 structure 写成 "plotreel:<骨架编号> <骨架名>"。
+  c. 照选中骨架的每一拍写句子：1-script.md 的结构（默认四段：新闻→分析→升华→回到新闻；local.md / taste.md 改过就照改过的）照旧是外壳，骨架排的是里面的顺序和转折；每句照旧挂出处、照旧守 1-script.md 的规矩，两边冲突时听 1-script.md。script.json 顶层 structure 写成 "plotreel:<骨架编号> <骨架名>"。
   d. 把写好的句子照 plotreel 的口播句格式存成 plot/lines.json（文字和 script.json 一字不差，标上属于哪一拍、留下了什么问题、回答了哪句的问题），跑 {VF} plot {slug} narrate lines.json --check，没过就改句子（script.json 一起改）。
 """
 
@@ -596,10 +664,12 @@ class Job:
                 except (OSError, ValueError):
                     got = None
                 if got is not None and got != _lang.code(want):
-                    bad.append(f"选题.json 要的是{_lang.NAMES[_lang.code(want)]}（lang: {want}），script.json 顶层 lang 是「{got}」：照选题的语言写稿，并在 script.json 顶层写 \"lang\": \"{want}\"")
+                    bad.append(ui.t(f"选题.json 要的是{_lang.NAMES[_lang.code(want)]}（lang: {want}），script.json 顶层 lang 是「{got}」：照选题的语言写稿，并在 script.json 顶层写 \"lang\": \"{want}\"",
+                                    f"选题.json asks for lang: {want}, but the top-level lang of script.json is \"{got}\": write the script in the topic's language and put \"lang\": \"{want}\" at the top level of script.json"))
             plot_bad = siblings.plot_check(ep) if not bad else ""
             if plot_bad and i < (TRIES if self.agent else 1) - 1:
-                bad.append("口播检查（millen-plotreel）没过，照它说的改句子（plot/lines.json 和 script.json 一起改）：\n" + plot_bad)
+                bad.append(ui.t("口播检查（millen-plotreel）没过，照它说的改句子（plot/lines.json 和 script.json 一起改）：\n",
+                                "The voiceover check (millen-plotreel) failed; change the lines as it says (change plot/lines.json and script.json together):\n") + plot_bad)
             elif plot_bad:
                 self.save(骨架检查="millen-plotreel 的口播检查最后一轮仍有没过的：" + plot_bad[-300:])
             if not bad:
@@ -764,10 +834,12 @@ class Job:
         moved = measure_motion(ep / "final.mp4", segs)   # 11-29：画面动没动、空不空，用数说话
         from .. import lang as _lang
         try:
-            script_lang = _lang.of(json.loads((ep / "script.json").read_text("utf-8")))
+            script_data = json.loads((ep / "script.json").read_text("utf-8"))
+            script_lang = _lang.of(script_data)
         except (OSError, ValueError):
-            script_lang = "zh"
-        floor = _lang.pack(script_lang).rate_floor          # 全片语速下限跟语言走（语言包定）
+            script_data, script_lang = {}, "zh"
+        # 全片语速下限跟语言走（语言包定）；人把口播节奏改成 keep（不用快口播）时不查下限，写 null
+        floor = _lang.pack(script_lang).rate_floor if narration_pace(script_data) == "fast" else None
         heard = {}                                          # 日文这类带提示听写的语言，配音时还不带提示听过一遍
         for f in (ep / "audio" / "lines").glob("*.asr.json"):
             try:

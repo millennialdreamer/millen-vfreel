@@ -174,6 +174,9 @@ millen-tunereel が入っていれば、まずそれが選びます（上を参�
 | `VF_PRODUCE_AGENT` | 書き手を自分のツールに置き換える（Python ファイルのパス） | `claude` CLI |
 | `VF_INSIGHT_URL` | 任意のクラウドのテーマ作業台（この公開版には含まれません） | 未接続 |
 | `VF_UI_LANG` | プログラムのメッセージと `./vf new` で作る台本の言語：`en` または `zh` | システムの言語が中国語なら中国語、それ以外は英語 |
+| `VF_CAPTION_STYLE` | 自動実行での字幕：`plain`（白文字、黒い縁取り、英語の副字幕なし）または `keep`（各文のスタイルのまま）。`script.json` の動画ごとの `caption_style` が優先 | `plain` |
+| `VF_NARRATION_PACE` | 自動実行でのナレーション：`fast` または `keep`（台本に書いた間と速さ）。動画ごとの `narration_pace` が優先 | `fast` |
+| `VF_VOICE_SPEED` | 声の速さの倍率、0.5〜2.0。動画ごとの `voice_speed` が優先 | `1.15`（`keep` では `1.0`） |
 | `VF_PYTHON` | `./vf` が使う Python（環境変数のみ。これは `local.env` から読みません） | `./setup.sh` が作る `.venv/bin/python` |
 
 ## セキュリティについて

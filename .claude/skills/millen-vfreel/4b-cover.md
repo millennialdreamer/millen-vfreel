@@ -21,7 +21,7 @@ Three things, each with one job. Do not let them say the same sentence:
 - One layout only (bottom band): subject on top, two lines of large text below.
 - **Always white text on a dark background**, whatever base the video uses: bases are black, white or beige, and if the cover followed the base the profile grid would look messy.
 - One extra-bold sans-serif typeface; a small accent-colour badge (the subject's name) in the same top-left position; the first line of large text, and the second line on a slanted accent-colour band (the same mark used for conclusions on a band inside the video).
-- All text and the subject sit in the **central 3:4** of the frame: Douyin's profile page crops portrait covers to a centred 3:4, so 240 pixels at the top and bottom are not visible.
+- All text and the subject sit in the **central 3:4** of the frame: Douyin's profile page, for example, crops portrait covers to a centred 3:4, so 240 pixels at the top and bottom are not visible there; other apps crop less, so the central 3:4 is safe everywhere.
 - Only two things change with the topic: the **accent colour** (badge, band, bars) follows the video's base, which was already chosen by topic; the **subject** is chosen from the material you have (next section). For bases whose accent colour is too dark (Swiss Grid's dark blue, Financial Newspaper's wine red), big numbers automatically turn white.
 
 ## Choose the subject from the material (`kind`; if you leave it out, the program decides from what is there)

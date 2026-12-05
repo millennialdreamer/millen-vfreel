@@ -174,6 +174,9 @@ Put settings in `~/.config/vidfactory/local.env`, one `NAME=value` per line. Env
 | `VF_PRODUCE_AGENT` | Swap the writer for your own tool (path to a Python file) | The `claude` CLI |
 | `VF_INSIGHT_URL` | Optional cloud topic workspace (not part of this public release) | Not connected |
 | `VF_UI_LANG` | Language of the program's messages and of new `./vf new` scripts: `en` or `zh` | Chinese if the system language is Chinese, otherwise English |
+| `VF_CAPTION_STYLE` | Captions in the automatic run: `plain` (white, black outline, no English sub-caption) or `keep` (each line's own style). A video's `caption_style` in `script.json` wins | `plain` |
+| `VF_NARRATION_PACE` | Narration in the automatic run: `fast` or `keep` (the pauses and pace written in the script). A video's `narration_pace` wins | `fast` |
+| `VF_VOICE_SPEED` | Voice speed multiplier, 0.5–2.0. A video's `voice_speed` wins | `1.15` (`1.0` with `keep`) |
 | `VF_PYTHON` | Python that `./vf` runs (environment variable only; `local.env` is not read for this one) | `.venv/bin/python` made by `./setup.sh` |
 
 ## Security notes

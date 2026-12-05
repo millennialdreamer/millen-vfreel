@@ -35,6 +35,7 @@ This example shows the shape of the fields. It passes the parse and reference ch
 | `voice` | No | Voice-over settings object. Defaults come from the voices available on this machine; `provider`, `speaker` and others vary by provider. |
 | `voice_pick` | No | Name of the voice chosen for this video; it overrides the local default. If it is set but not available, the automatic render falls back in the public version's voice order and records why. |
 | `voice_report` | Written by the program | Record of the actual voice-over: `选的` (chosen), `实际` (actual), `退回原因` (fallback reason). Base the hand-off notes on this record. |
+| `caption_style`, `narration_pace`, `voice_speed` | No | Change the defaults of the fully automatic flow for this video only (see "Defaults" in SKILL.md). `caption_style`: `plain` (default; every line `cap: "plain"`, no English sub-caption) or `keep` (each line's own `cap` and `en` stay). `narration_pace`: `fast` (default; short pauses between lines, music sections for fast narration, speech-rate floor in self-review) or `keep` (the pauses and pace written here stay; no floor). `voice_speed`: 0.5–2.0, how much faster the voice reads (default 1.15 with `fast`, 1.0 with `keep`). Each beats the machine settings `VF_CAPTION_STYLE`, `VF_NARRATION_PACE`, `VF_VOICE_SPEED`. |
 | `music` | No | See the next section. |
 | `description`, `tags` | No | Release description and tags. `tags` is an array of strings. |
 | `stop_reason`, `structure`, `hero` | No | One sentence on why viewers stop, the structure name (a skeleton picked with millen-plotreel is written `plotreel:<id> <name>`), and the concrete main subject that runs through the picture. |
@@ -45,11 +46,12 @@ This example shows the shape of the fields. It passes the parse and reference ch
 | `claims` | No | Array of claims. Each item must have a unique `id`, `text`, `kind` and `status`; `sources` holds IDs of declared sources. `kind` is one of `fact`, `inference`, `analogy`, `hypothesis`, `simulation`; `status` is one of `verified`, `unverified`, `disputed`. Mark facts `fact`; mark inferences, analogies, hypotheses and simulations each as what they are, and do not mix them. Optional: `excerpt`, `scope`, `counter`, `formula`. |
 | `assets` | No | Array of material. Each item must have a unique `id` and `path`; optional: `origin`, `author`, `license`, `commercial` (boolean), `credit`, `sha256`, `retrieved`. To pass `./vf facts` you also need the licence; see "How far sourcing must go" below. |
 
-`schema.py` currently checks only some of the fields in the table strictly. `base`, `cover`, `voice_pick` and `voice_report` do not go into the `Script` object; later steps read `script.json` directly, and all four are used:
+`schema.py` currently checks only some of the fields in the table strictly. `base`, `cover`, `voice_pick`, `voice_report`, `caption_style`, `narration_pace` and `voice_speed` do not go into the `Script` object; later steps read `script.json` directly, and all of them are used:
 
 - `base`: read when building the timeline and passed to the picture (`vidfactory/timeline.py`).
 - `cover`: read by the release pack and by `./vf cover <slug>` to render the cover, together with `base` (`vidfactory/cover.py`, `vidfactory/publish.py`).
 - `voice_pick`: read before the voice-over to decide the voice (`pick_voice` in `vidfactory/cli.py`, and `vidfactory/hot/produce.py`).
+- `caption_style`, `narration_pace`, `voice_speed`: read by the automatic render at the end of the script step (`caption_style`, `narration_pace`, `voice_speed` in `vidfactory/hot/produce.py`); the single-step commands do not apply them.
 - `voice_report`: the automatic render writes it at the script step; a manual voice-over writes it only when the script names no voice, no local default voice has been chosen, and the program picks one itself.
 
 ## How far sourcing must go

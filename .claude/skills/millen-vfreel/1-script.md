@@ -21,7 +21,7 @@ Before writing, set these three, both at the top level of `script.json` and at t
 
 ## Hook: lines 1 and 2 use one of these five kinds
 
-The first line must be the news itself; the hook grows inside the news, not as a separate abstract question:
+By default the first line is the news itself (a default, not a rule: see "Defaults" in SKILL.md); the hook grows inside the news, not as a separate abstract question:
 1. **An unexpected number**: 「号称 100 万，实测只到 25.6 万」 ("Claimed 1 million, measured only 256,000").
 2. **Hard stuff in plain words**: swap the term for something everyone understands, 「给大模型装了个刹车」 ("put brakes on a large model").
 3. **A pain point everyone has had**: money, face, overtime, being cheated, a near miss.
@@ -39,7 +39,9 @@ Overused mechanisms (entropy, prisoner's dilemma, survivorship bias, Murphy's la
 - Write only sourced facts; no exaggerated words.
 - The big cover text is written later, in the shots step, and pairs with the title (the cover gives the result or number, the title gives who and what); the rules are in `4b-cover.md`. This step only needs to finish the title.
 
-## Structure: four parts, order fixed
+## Structure: four parts (the default order)
+
+This is the default structure (see "Defaults" in SKILL.md). If the person asked for another order this time, or `local.md` / `taste.md` sets one, follow that; the three questions above still apply.
 
 1. **The news** (1–3 lines): who, when, did what, and why it is worth watching now. The first line is the news itself; it can be gripping, but do not open with an abstract question.
 2. **Analysis**: from the news, lead into the viewer question of the chosen angle; explain it step by step following the chain of reasoning and evidence in `选题.json`, and bring in the strongest counter-argument.
@@ -55,7 +57,7 @@ In the analysis, each time you explain an abstract mechanism, give it, in the sa
 ## Tone and length
 
 - The tone of a news commentary creator: short sentences, flowing on, like telling someone about it; do not write page-turning words like 「先看」「再看」「我们来看」 ("first look", "next look", "let's look").
-- Total length follows `深度`: brief 30–45 seconds, analysis 45–75 seconds, deep dive 60–90 seconds; do not add lines to fill time. Overall speech rate ≥ 4.8 characters/second.
+- Total length follows `深度`: brief 30–45 seconds, analysis 45–75 seconds, deep dive 60–90 seconds; do not add lines to fill time. With the default fast narration, overall speech rate ≥ 4.8 characters/second (`narration_pace: "keep"` turns this floor off).
 
 ## English and Japanese scripts
 

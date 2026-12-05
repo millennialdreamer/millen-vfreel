@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
+
+- The author's own preferences are no longer stated as rules. SKILL.md's "Fixed for the whole account" is now "Defaults (change them to make it yours)": each default (plain white-outlined captions, the news as the first line, news → analysis → takeaway → back to the news, fast narration, voice order, music order) has a line on why it is a reasonable start and where to change it. Douyin, CapCut and the per-video price are given as facts, not as the only target. `taste.example.md` and `local.example.md` show how to override each default. Same in Chinese and Japanese.
+- New settings, each with today's behaviour as the default: per video in `script.json`, `caption_style` (`plain` / `keep`), `narration_pace` (`fast` / `keep`) and `voice_speed` (0.5–2.0); per machine, `VF_CAPTION_STYLE`, `VF_NARRATION_PACE` and `VF_VOICE_SPEED` (environment or `~/.config/vidfactory/local.env`). With `narration_pace: "keep"`, self-review no longer applies the fast-narration speech-rate floor. Nothing changes when none is set.
+- SKILL.md opens with "The method (by hand or in any tool)": the six rules that make these videos work, usable without the toolkit.
+- The skill description is narrower (trending story or article → short vertical code-animated explainer) and points story structure and editing to millen-plotreel and music to millen-tunereel.
+- `./vf cover`, `shot`, `plot`, `music`, `asset` and every other command that takes a slug now stop with a plain message and exit 1 when the episode does not exist, instead of a traceback (and no longer leave an empty episode folder behind).
+- Messages that were Chinese in the English interface go through the interface language: the local voice model's setup errors and progress lines, the picture-provider error, the topic/script language mismatch and the plotreel check note in `./vf hot produce`.
+- The fully automatic writer is told to read `local.md` and `taste.md` too, and the platform-music message no longer assumes Douyin.
 
 - `docs/structures.md` (all three languages) recommended about 20 shot names that do not exist (`LongTimeline`, `ArgumentMap`, `ExperimentBoard`…); each is replaced with the closest real shot, and a test checks that every shot name on those pages is a real one.
 - `./vf new` no longer writes a skeleton that passes the checks as it is: the claim is `unverified`, and `./vf facts` now refuses `example.com` / `example.org` / `example.net` sources and asset files that do not exist. The skeleton uses the current format: top-level `base` and `visual.tpl` (it had the old `"visual": {"type": "CausalChain"}`). `./vf validate` names the base instead of the old theme.

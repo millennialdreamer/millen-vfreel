@@ -13,7 +13,7 @@ In the fully automatic pipeline (`./vf hot produce`) all sound is automatic, and
 
 ## Choosing a voice
 
-Most of the fixed narration voices common on Douyin are Jianying (CapCut) "文本朗读" (text-to-speech) voices, which are Volcano Engine speech synthesis voices; three others are Microsoft's (云希 Yunxi, 云健 Yunjian, 云扬 Yunyang). Jianying names and official names can differ. For example, Jianying's 「沉稳解说」 (calm narrator) is the official 「擎苍」 (Qingcang, BV701); 「娱乐扒妹」 (gossip girl) is 「活泼女声」 (lively female voice, BV005); 「知识讲解」 (knowledge explainer) is 「儒雅青年」 (refined young man, BV102); 「网文解说」 (web-novel narrator) is 「超自然音色-梓梓」 (Supernatural voice - Zizi, BV406); Jianying's 「新闻男声」 (news male voice) is 「通用男声」 (general male voice, BV002). The mapping comes from a public list of Jianying voices and the official voice tables.
+Most of the narration voices commonly heard on Douyin (useful to know if you post there) are Jianying (CapCut) "文本朗读" (text-to-speech) voices, which are Volcano Engine speech synthesis voices; three others are Microsoft's (云希 Yunxi, 云健 Yunjian, 云扬 Yunyang). Jianying names and official names can differ. For example, Jianying's 「沉稳解说」 (calm narrator) is the official 「擎苍」 (Qingcang, BV701); 「娱乐扒妹」 (gossip girl) is 「活泼女声」 (lively female voice, BV005); 「知识讲解」 (knowledge explainer) is 「儒雅青年」 (refined young man, BV102); 「网文解说」 (web-novel narrator) is 「超自然音色-梓梓」 (Supernatural voice - Zizi, BV406); Jianying's 「新闻男声」 (news male voice) is 「通用男声」 (general male voice, BV002). The mapping comes from a public list of Jianying voices and the official voice tables.
 
 The skill folder has two things (fetch the first one first):
 
@@ -48,8 +48,8 @@ Good to know:
 
 Tuning rules:
 
-- Choose the voice before tuning; one account keeps one voice and does not change it per video.
-- Make the speed fast at synthesis time (Volcano `speed` 1.1–1.2, target 5.2–5.8 characters per second); stretching afterwards sounds robotic. When you tune the local model yourself, stretch no more than 1.1× (the fully automatic pipeline sets 1.15× for the preset voice `ryan`; a personal cloned voice follows the speed of its reference recording).
+- Choose the voice before tuning. Suggested: keep one voice across a channel's videos so viewers recognise it (a suggestion; record your own choice in `local.md`).
+- For the default fast narration, make the speed fast at synthesis time (Volcano `speed` 1.1–1.2, target 5.2–5.8 characters per second); stretching afterwards sounds robotic. When you tune the local model yourself, stretch no more than 1.1× (the fully automatic pipeline sets 1.15× for the preset voice `ryan`, changed with `voice_speed` / `VF_VOICE_SPEED`, or not at all with `narration_pace: "keep"`; a personal cloned voice follows the speed of its reference recording).
 - Write numbers and English in `tts_text` the way they are read ("1.16万亿" → "一点一六万亿" (1.16 trillion, spelled out)).
 - The anchor tone of a local voice: the Qwen clone model learns the reference recording's manner too (stress, line endings, rhythm). **Whatever tone the reference has, the reading has.**
 - When the model sits on an external drive, the drive occasionally crashes the voice process outright (exit code 138): rerun that step; lines already made are not redone.

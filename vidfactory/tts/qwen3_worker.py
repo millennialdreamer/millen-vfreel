@@ -16,7 +16,7 @@ import numpy as np
 from mlx_audio.tts.utils import load_model
 
 sys.path.insert(0, str(Path(__file__).parent))
-from breeze_worker import _similarity, transcribe, save_wav, emit  # noqa: E402
+from breeze_worker import _similarity, _t, transcribe, save_wav, emit  # noqa: E402
 from natural_cut import build_text, snap_cuts  # noqa: E402
 
 
@@ -36,7 +36,7 @@ def synth(model, text: str, speaker: str, instruct: str, temperature, seed: int,
         chunks.append(np.array(r.audio, dtype=np.float32).reshape(-1))
         sr = r.sample_rate
     if not chunks:
-        raise RuntimeError("Qwen3-TTS 没有返回音频")
+        raise RuntimeError(_t("Qwen3-TTS 没有返回音频", "Qwen3-TTS returned no audio"))
     return np.concatenate(chunks), sr
 
 

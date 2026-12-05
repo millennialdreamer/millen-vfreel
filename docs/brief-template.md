@@ -25,7 +25,7 @@ Sound: Chinese voice-over + music (use a generated track if this machine has a m
 
 <hook>
 Frame 0: a complete picture carrying a conflict of its own (the number is already lit / something is about to go wrong). No fade-up from black.
-First line: must be the news itself; the hook grows from the news, not from a separate abstract question.
+First line: by default the news itself (see Defaults in SKILL.md); the hook grows from the news, not from a separate abstract question.
 The hook sits in the first or second line; pick one of five kinds: an abnormal number / a hard fact in plain words / a pain everyone has had / a celebrity or big company / second person (see the "Hook" section of .claude/skills/millen-vfreel/1-script.md).
 Numbers and statements in the hook must have a claim; do not exaggerate to grab attention.
 </hook>
@@ -34,7 +34,7 @@ Numbers and statements in the hook must have a claim; do not exaggerate to grab 
 
 <caption_layers>
 Headline text carries only the layer of meaning the caption does not: if the caption says "平均要买 11.4 万年" (on average you'd buy for 114,000 years), the headline does not say "11.4万年" (114,000 years); it says something like "×23 部人类文明史" (×23 histories of human civilisation) — a conversion, consequence or comparison.
-Hot-topic captions are always white text with a black outline, shown as a whole line (cap: "plain", no English sub-caption). The automatic render writes every line this way, so do not rely on cap: "quiet" to make captions step aside. If the headline text repeats the line, change the headline; do not let voice-over, caption and headline say the same thing three times.
+By default captions are white text with a black outline, shown as a whole line (cap: "plain", no English sub-caption): the automatic render writes every line this way, so do not rely on cap: "quiet" to make captions step aside, unless this video sets "caption_style": "keep" (see Defaults in SKILL.md). If the headline text repeats the line, change the headline; do not let voice-over, caption and headline say the same thing three times.
 </caption_layers>
 
 <structure>

@@ -1,6 +1,14 @@
 # 更新记录
 
-## 未发布
+## v0.2.0
+
+- 作者自己的偏好不再写成规矩。SKILL.md 的「全账号固定不变的」改成「默认做法（改掉它们，变成你自己的）」：每条默认（白字黑边整段字幕、第一句就是新闻、新闻 → 分析 → 升华 → 回到新闻、快口播、声音顺序、配乐顺序）都写了一句为什么这样起步合理、在哪改。抖音、剪映和一条片的价格当作事实写，不再当成唯一目标。`口味档案.example.md` 和 `本机.example.md` 示范了怎么改掉每条默认。中文、日文同步。
+- 新设置，默认都是现在的行为：单条片在 `script.json` 里设 `caption_style`（`plain` / `keep`）、`narration_pace`（`fast` / `keep`）和 `voice_speed`（0.5–2.0）；整台机器设 `VF_CAPTION_STYLE`、`VF_NARRATION_PACE`、`VF_VOICE_SPEED`（环境变量或 `~/.config/vidfactory/local.env`）。`narration_pace: "keep"` 时，自审不再套用快口播的语速下限。什么都不设就什么都不变。
+- SKILL.md 开头加了「方法（手做或用任何工具都行）」：让这类片子管用的六条规矩，不用这套工具也能照做。
+- 技能说明收窄了（热点新闻或文章 → 竖屏代码动画讲解短片），讲故事结构和剪辑指向 millen-plotreel，配乐指向 millen-tunereel。
+- `./vf cover`、`shot`、`plot`、`music`、`asset` 以及其它带 slug 的命令，这一集不存在时现在直接说明白、返回 1，不再甩出 traceback（也不再留下一个空的集目录）。
+- 英文界面里原来是中文的提示改走界面语言：本机配音模型的安装报错和进度行、出图服务的报错、`./vf hot produce` 里选题和剧本语言不一致的提示、plotreel 检查的说明。
+- 全自动写稿的模型现在也会被要求读 `local.md` 和 `taste.md`，平台配乐的提示也不再默认是抖音。
 
 - `docs/structures.md`（三种语言）推荐了约 20 个并不存在的镜头名（`LongTimeline`、`ArgumentMap`、`ExperimentBoard`……），都换成了最接近的真镜头；加了测试，这几页写的镜头名必须真有。
 - `./vf new` 的骨架不再原样就能过检查：主张是 `unverified`，`./vf facts` 现在不认 `example.com` / `example.org` / `example.net` 的来源和不存在的素材文件。骨架改成现在的写法：顶层 `base` 加 `visual.tpl`（原来是旧的 `"visual": {"type": "CausalChain"}`）。`./vf validate` 报底座而不是旧的主题。

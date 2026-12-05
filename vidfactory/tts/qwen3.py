@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from ..util import log, run, need, StageError
 from . import breeze
-from .. import local
+from .. import local, ui
 
 HOME = local.qwen3_home()
 PY = breeze.PY                                   # 和 Breeze 共用一个 Python 环境（mlx-audio、mlx-whisper、cn2an 都在）
@@ -26,11 +26,12 @@ DEFAULT_INSTRUCT = "像知识博主讲解，自然流畅，语速正常偏快，
 
 def check() -> None:
     if not HOME.exists():
-        raise StageError(f"找不到 {HOME}（没装本机配音模型，或者外置盘没插？目录用 VF_QWEN3_HOME 指定）")
+        raise StageError(ui.t(f"找不到 {HOME}（没装本机配音模型，或者外置盘没插？目录用 VF_QWEN3_HOME 指定）",
+                              f"{HOME} not found (the local voice model is not installed, or an external drive is not mounted? Set the folder with VF_QWEN3_HOME)"))
     if not PY.exists():
-        raise StageError(f"缺少配音用的 Python 环境 {PY}")
+        raise StageError(ui.t(f"缺少配音用的 Python 环境 {PY}", f"The Python environment for the voice model is missing: {PY}"))
     if not (MODEL_DIR / "config.json").exists():
-        raise StageError(f"缺少模型 {MODEL_DIR}")
+        raise StageError(ui.t(f"缺少模型 {MODEL_DIR}", f"The voice model is missing: {MODEL_DIR}"))
 
 
 def ready() -> str:
@@ -65,9 +66,9 @@ def synthesize_batch(items: list[tuple[str, Path]], speaker: str = DEFAULT_SPEAK
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(job, f, ensure_ascii=False)
         job_path = f.name
-    log(f"Qwen3-TTS（{speaker}）合成 {len(items)} 句")
+    log(ui.t(f"Qwen3-TTS（{speaker}）合成 {len(items)} 句", f"Qwen3-TTS ({speaker}): synthesising {len(items)} lines"))
     proc = subprocess.Popen([str(PY), str(WORKER), job_path] + (["onepass"] if onepass else []), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                            env={**os.environ, "HF_HOME": str(breeze.HOME / "hf_home"), "HF_HUB_OFFLINE": "1"})
+                            env={**os.environ, "HF_HOME": str(breeze.HOME / "hf_home"), "HF_HUB_OFFLINE": "1", "VF_UI_LANG": ui.lang()})
     assert proc.stdout
     for line in proc.stdout:
         try:
@@ -76,20 +77,23 @@ def synthesize_batch(items: list[tuple[str, Path]], speaker: str = DEFAULT_SPEAK
             continue
         if ev.get("event") == "line":
             name = Path(ev['out']).name.split('.')[0]
-            flag = "✓" if ev.get("ok", True) else "⚠ 听写不符"
-            log(f"  {flag} {name}: {ev['audio_sec']}s 音频 / 用时 {ev['seconds']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard','')}」")
+            flag = "✓" if ev.get("ok", True) else ui.t("⚠ 听写不符", "⚠ read-back does not match")
+            log(ui.t(f"  {flag} {name}: {ev['audio_sec']}s 音频 / 用时 {ev['seconds']}s / 听写相似度 {ev.get('score')}  「{ev.get('heard','')}」",
+                         f"  {flag} {name}: {ev['audio_sec']}s audio / took {ev['seconds']}s / read-back similarity {ev.get('score')}  \"{ev.get('heard','')}\""))
             Path(ev["out"]).with_suffix(".asr.json").write_text(json.dumps(ev, ensure_ascii=False), encoding="utf-8")
         elif ev.get("event") == "try":
             sc = ev.get("score", ev.get("min_score", 1))
             if "scores" in ev:   # 整篇一次合成：每句听写分
-                log(f"    整篇第 {ev['k']+1} 次：{ev['audio_sec']}s，逐句听写 {ev['scores']}")
+                log(ui.t(f"    整篇第 {ev['k']+1} 次：{ev['audio_sec']}s，逐句听写 {ev['scores']}",
+                         f"    Whole text, try {ev['k']+1}: {ev['audio_sec']}s, read-back per line {ev['scores']}"))
             elif sc < min_score:
-                log(f"    第 {ev['k']+1} 次 {sc}：「{ev.get('heard','')}」→ 换种子重来")
+                log(ui.t(f"    第 {ev['k']+1} 次 {sc}：「{ev.get('heard','')}」→ 换种子重来",
+                         f"    Try {ev['k']+1} {sc}: \"{ev.get('heard','')}\" → retrying with a new seed"))
         else:
             log(f"  {ev}")
     err = proc.stderr.read() if proc.stderr else ""
     if proc.wait() != 0:
-        raise StageError(f"Qwen3 worker 失败:\n{err[-2000:]}")
+        raise StageError(ui.t(f"Qwen3 worker 失败:\n{err[-2000:]}", f"The Qwen3 worker failed:\n{err[-2000:]}"))
     os.unlink(job_path)
     for _, out in items:
         src = Path(out).with_suffix(".24k.wav")

@@ -197,11 +197,11 @@ def build_mix(ep: Episode, script: Script) -> Path:
         bed = _natural_gen_bed(best[0], voice) if natural else genbed.automate(best[0], SR, secs, duration, voice=voice)
         log(ui.t(f"配乐：ACE-Step 生成曲 {best[2].name}，副歌对到第一个爆点 {drop_t:.2f}s", f"Music: ACE-Step track {best[2].name}, chorus aligned to the first drop at {drop_t:.2f}s"))
     elif platform:
-        # 抖音曲库的歌只授权在站内用、不能下载混进成片：成片只留旁白 + 音效，发布时在抖音里「选择音乐」加上
+        # 平台曲库（例如抖音）的歌只授权在站内用、不能下载混进成片：成片只留旁白 + 音效，发布时在平台里「选择音乐」加上
         if music.get("mode") == "pick":
             log(ui.t("配乐交给 millen-tunereel：这一步只混旁白和音效，出完再铺它挑的现成音乐", "Music is left to millen-tunereel: this step mixes only voice and sound effects; the chosen track is laid afterwards."))
         else:
-            log(ui.t("BGM 走平台曲库：成片不混配乐，发布时在抖音里添加（见 episodes/<slug>/发布配乐.md）", "BGM comes from the platform library: no music in the video; add it when posting (see episodes/<slug>/发布配乐.md)."))
+            log(ui.t("BGM 走平台曲库：成片不混配乐，发布时在平台里添加（见 episodes/<slug>/发布配乐.md）", "BGM comes from the platform library: no music in the video; add it when posting (see episodes/<slug>/发布配乐.md)."))
         bed = np.zeros((n, 2), dtype=np.float32)
     elif human_bgm:
         log(ui.t(f"BGM 用人工提供的 {human_bgm.name}（循环裁到 {duration:.1f}s）", f"BGM: using the supplied {human_bgm.name} (looped and trimmed to {duration:.1f}s)"))

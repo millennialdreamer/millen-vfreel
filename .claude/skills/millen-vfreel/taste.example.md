@@ -13,6 +13,15 @@ How to record:
 
 - (Example) Do not open the hook with a question; give the result directly. — from two instances of exact words, 11-21 《××》 and 11-24 《××》
 
+## Defaults I change
+
+The skill starts from the defaults in the "Defaults" section of SKILL.md. Write here the ones this person wants different, one line each, and say which setting carries it, so the program does the same thing as the pages:
+
+- (Example) Captions: keep each line's own `cap` and the English sub-caption. → `VF_CAPTION_STYLE=keep` in `~/.config/vidfactory/local.env`
+- (Example) Narration: calm, not fast; keep the pauses written in the script. → `VF_NARRATION_PACE=keep`, and `VF_VOICE_SPEED=1.0`
+- (Example) Open with the viewer's question, then the news in line 2. (Pages only; no setting needed.)
+- (Example) Structure: question → three steps of evidence → answer, instead of news → analysis → takeaway → back to the news. (Pages only.)
+
 ## Exact words (by date, newest first)
 
 - 2026-11-24｜《××》｜script｜「……」
