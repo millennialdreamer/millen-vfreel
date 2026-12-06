@@ -108,3 +108,6 @@ say "安装完成。先出一条示例片试试：./vf hot produce --local episo
 if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
   say "推荐接着装免费的本机声音（下载约 4.5GB）：./setup-voice.sh" "Recommended next: install the free local voice (about 4.5 GB download): ./setup-voice.sh"
 fi
+
+say "觉得有用就给仓库点个星，别人才找得到：https://github.com/millennialdreamer/millen-vfreel" \
+  "If it helps, a star is how others find it: https://github.com/millennialdreamer/millen-vfreel"

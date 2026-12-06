@@ -244,3 +244,21 @@ millen-tunereel が入っていれば、まずそれが選びます（上を参�
 - [テーマファイルの形式](docs/ja/topic-format.md) · [台本のフィールド](docs/ja/script-schema.md)
 - [9つのスキルページ](.claude/skills/millen-vfreel/ja/SKILL.ja.md)
 - [変更履歴](CHANGELOG.md) · [コントリビュート](docs/ja/CONTRIBUTING.ja.md) · [セキュリティ](SECURITY.md)
+
+<!-- more-from-author:start -->
+
+## 役に立ったら
+
+[millen-vfreel](https://github.com/millennialdreamer/millen-vfreel) に ⭐ を付けてもらえると、ほかの人が見つけやすくなります。質問・アイデア・作ったものは [Discussions](https://github.com/millennialdreamer/millen-vfreel/discussions) へどうぞ。
+
+同じ作者のほかのプロジェクト：
+
+- [millen-prism](https://github.com/millennialdreamer/millen-prism): いいね数ではなく保存率で SNS 投稿を分析（小紅書・ビリビリ・抖音）
+- [millen-cheaplane](https://github.com/millennialdreamer/millen-cheaplane): 雑務を安いモデルに回してメインモデルの枠を節約する MCP サーバー
+- [millen-reels](https://github.com/millennialdreamer/millen-reels): 構成・映像・音楽の 3 スキルで短い解説動画を作る
+- [millen-plotreel](https://github.com/millennialdreamer/millen-plotreel): 一行のアイデアから物語構成とナレーションを作る
+- [millen-tunereel](https://github.com/millennialdreamer/millen-tunereel): 既存の曲で動画に BGM を付ける
+- [millen-mirage](https://github.com/millennialdreamer/millen-mirage): ブラウザ自動化が絞られ始めたら BAN の前に気づく
+- [millen-projtree](https://github.com/millennialdreamer/millen-projtree): チーム・目標・プロジェクトを、全ノードが同じ問いに答えるツリーに分解
+
+<!-- more-from-author:end -->

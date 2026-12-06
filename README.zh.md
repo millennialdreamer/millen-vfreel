@@ -235,3 +235,21 @@ millen-vfreel 是 [millen-reels](https://github.com/millennialdreamer/millen-ree
 - [九页制作规矩（技能页）](.claude/skills/millen-vfreel/zh/SKILL.zh.md)
 - [配音与声音配置](.claude/skills/millen-vfreel/zh/5-声音.md) · [素材筛选规矩](.claude/skills/millen-vfreel/zh/2-素材.md)
 - [更新记录](docs/zh/CHANGELOG.zh.md) · [参与贡献](docs/zh/CONTRIBUTING.zh.md) · [安全](docs/zh/SECURITY.zh.md)
+
+<!-- more-from-author:start -->
+
+## 觉得有用
+
+给 [millen-vfreel](https://github.com/millennialdreamer/millen-vfreel) 点个 ⭐，别人才搜得到它。有问题、想法，或者用它做了什么，欢迎[发个讨论](https://github.com/millennialdreamer/millen-vfreel/discussions)。
+
+同一作者的其他项目：
+
+- [millen-prism](https://github.com/millennialdreamer/millen-prism): 按收藏率而不是点赞给小红书、B站、抖音内容排序
+- [millen-cheaplane](https://github.com/millennialdreamer/millen-cheaplane): MCP 服务：把杂活交给便宜模型，省下主力模型的额度
+- [millen-reels](https://github.com/millennialdreamer/millen-reels): 三个技能合起来做一条解说短片：结构、画面、配乐
+- [millen-plotreel](https://github.com/millennialdreamer/millen-plotreel): 一句想法排成故事结构，逐句写口播
+- [millen-tunereel](https://github.com/millennialdreamer/millen-tunereel): 给视频挑一首现成的配乐并铺好
+- [millen-mirage](https://github.com/millennialdreamer/millen-mirage): 浏览器自动化被限流时提前知道，别等到封号
+- [millen-projtree](https://github.com/millennialdreamer/millen-projtree): 把团队、目标、项目拆成树，每个节点回答同样几个问题
+
+<!-- more-from-author:end -->
